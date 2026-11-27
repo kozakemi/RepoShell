@@ -2,6 +2,18 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+/// A folder or file opened from the Files tab. Value-based, so the stack's path can be cleared in one step.
+enum FileRoute: Hashable {
+    case folder(path: String, name: String)
+    case file(path: String, name: String)
+}
+
+/// Pages reached from the repository's toolbar that sit in the same path as the file routes,
+/// so one reset clears them together.
+enum RepositoryRoute: Hashable {
+    case fileSearch
+}
+
 struct RepoDetailView: View {
     @EnvironmentObject private var store: RepoStore
     @Environment(\.scenePhase) private var scenePhase
@@ -43,6 +55,7 @@ struct RepoDetailView: View {
     @State private var statusText = ""
     @State private var showOperations = false
     @State private var cherryPickTarget: CommitInfo?
+    @FocusState private var composerFocused: Bool
     @State private var branchTarget: CommitInfo?
     @State private var newBranchName = ""
     @State private var checkoutTarget: CommitInfo?
@@ -68,7 +81,8 @@ struct RepoDetailView: View {
                     DetachedHeadNotice(oid: detachedOID)
                     NavigationLink("Create Branch to Keep Work") { DetachedBranchPage(name: name) }
                         .font(.footnote)
-                } else if !branch.isEmpty {
+                } else if !branch.isEmpty && section != 3 {
+                    // On the Console tab the branch sits in the terminal's own button row.
                     Text(branch)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -148,6 +162,23 @@ struct RepoDetailView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: RepositoryRoute.self) { route in
+            switch route {
+            case .fileSearch:
+                FileSearchPage(repo: repoURL).environmentObject(store)
+            }
+        }
+        .navigationDestination(for: FileRoute.self) { route in
+            switch route {
+            case .folder(let path, let title):
+                FileBrowser(repo: repoURL, directory: path, terminal: terminal)
+                    .environmentObject(store)
+                    .navigationTitle(title)
+            case .file(let path, let title):
+                FilePreview(repo: repoURL, relative: path, name: title)
+                    .environmentObject(store)
+            }
+        }
         .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {
             TextField("Branch name", text: $newBranchName)
                 .textInputAutocapitalization(.never)
@@ -206,7 +237,7 @@ struct RepoDetailView: View {
                     Label("Compare Commits", systemImage: "arrow.left.arrow.right")
                 }.accessibilityIdentifier("comparison.open")
             } else if section == 0 {
-                NavigationLink { FileSearchPage(repo: repoURL) } label: { Label("Search Files", systemImage: "magnifyingglass") }
+                NavigationLink(value: RepositoryRoute.fileSearch) { Label("Search Files", systemImage: "magnifyingglass") }
             }
             Menu {
                 Section {
@@ -318,6 +349,7 @@ struct RepoDetailView: View {
             }
         }
         .onChange(of: section) { _, newSection in
+            composerFocused = false
             terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
             if newSection == 1 {
                 requestLoad(showSpinner: false)
@@ -520,6 +552,7 @@ struct RepoDetailView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 4, for: .scrollContent)
         .refreshable { await reload() }
+        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { commitComposer }
     }
 
@@ -540,11 +573,22 @@ struct RepoDetailView: View {
         VStack(spacing: 8) {
             TextField("Commit message", text: $message, axis: .vertical)
                 .lineLimit(1...4)
+                .focused($composerFocused)
+                .accessibilityIdentifier("status.commit.message")
                 .padding(10)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+                // Return adds a line in a multi-line field, and the keyboard covers the tab bar,
+                // so without this there is no way to reach the other tabs.
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { composerFocused = false }
+                    }
+                }
             Button {
                 store.commit(name: name, message: message)
                 message = ""
+                composerFocused = false
             } label: {
                 Text("Commit").frame(maxWidth: .infinity)
             }
@@ -608,7 +652,7 @@ struct RepoDetailView: View {
     }
 
     private var consoleView: some View {
-        RepositoryTerminalView(repo: repoURL, model: terminal)
+        RepositoryTerminalView(repo: repoURL, model: terminal, branch: detachedOID == nil ? branch : "")
     }
 
     private func label(_ entry: StatusEntry) -> String {
@@ -827,6 +871,7 @@ private struct FileBrowser: View {
     @State private var entries: [WorkEntry] = []
     @State private var error: String?
     @State private var loaded = false
+    @Environment(\.popToTopLevel) private var popToTopLevel
 
     var body: some View {
         Group {
@@ -839,16 +884,11 @@ private struct FileBrowser: View {
             } else {
                 List(entries) { entry in
                     if entry.isDirectory {
-                        NavigationLink {
-                            FileBrowser(repo: repo, directory: entry.path, terminal: terminal)
-                                .navigationTitle(entry.name)
-                        } label: {
+                        NavigationLink(value: FileRoute.folder(path: entry.path, name: entry.name)) {
                             Label(entry.name, systemImage: "folder")
                         }
                     } else {
-                        NavigationLink {
-                            FilePreview(repo: repo, relative: entry.path, name: entry.name)
-                        } label: {
+                        NavigationLink(value: FileRoute.file(path: entry.path, name: entry.name)) {
                             Label(entry.name, systemImage: "doc.text")
                         }
                     }
@@ -861,6 +901,15 @@ private struct FileBrowser: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
+        .toolbar {
+            // From the second folder down the tab bar is far away, so offer a way straight back to it.
+            if directory.contains("/"), let popToTopLevel {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Back to Top Level", systemImage: "arrow.up.to.line") { popToTopLevel() }
+                        .accessibilityIdentifier("files.top-level")
+                }
+            }
+        }
         .task(id: "\(repo.path):\(directory):\(store.revision):\(terminal.nativeAccessReady)") {
             guard terminal.nativeAccessReady else { return }
             if directory.isEmpty, !loaded, let cached = RepoDetailCache.load(repo.lastPathComponent)?.rootEntries {

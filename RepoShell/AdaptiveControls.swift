@@ -1,13 +1,42 @@
 import SwiftUI
 
+/// Jumps back to the first level of the repository, where the tab bar is visible. Nil outside a
+/// repository stack, so pages can hide their button there.
+struct PopToTopLevel {
+    let action: () -> Void
+    func callAsFunction() { action() }
+}
+
+private struct PopToTopLevelKey: EnvironmentKey {
+    static let defaultValue: PopToTopLevel? = nil
+}
+
+extension EnvironmentValues {
+    var popToTopLevel: PopToTopLevel? {
+        get { self[PopToTopLevelKey.self] }
+        set { self[PopToTopLevelKey.self] = newValue }
+    }
+}
+
 struct RepositoryDetailNavigation<Content: View>: View {
     let selection: String?
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        NavigationStack(root: content)
-            // Fold/resize preserves state; choosing another repository resets it.
+        RepositoryNavigationHost(content: content)
+            // Fold/resize preserves state; choosing another repository resets it, including the path.
             .id(selection)
+    }
+}
+
+/// Owns the stack's path. It lives inside the `.id` above, so a new repository starts with an empty one.
+private struct RepositoryNavigationHost<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @State private var path = NavigationPath()
+
+    var body: some View {
+        NavigationStack(path: $path, root: content)
+            .environment(\.popToTopLevel, PopToTopLevel { path = NavigationPath() })
     }
 }
 

@@ -38,6 +38,7 @@ struct FilePreview: View {
     let relative: String
     let name: String
     @State private var section = FileInspectSection.contents
+    @Environment(\.popToTopLevel) private var popToTopLevel
 
     var body: some View {
         DiffPanelLayout(spacing: 12) {
@@ -58,6 +59,15 @@ struct FilePreview: View {
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
+        .toolbar {
+            // A file directly in the top folder is one back-tap away; deeper ones get the shortcut.
+            if relative.contains("/"), let popToTopLevel {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Back to Top Level", systemImage: "arrow.up.to.line") { popToTopLevel() }
+                        .accessibilityIdentifier("files.top-level")
+                }
+            }
+        }
     }
 }
 

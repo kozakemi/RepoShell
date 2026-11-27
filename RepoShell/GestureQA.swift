@@ -12,7 +12,7 @@ struct GestureQAView: View {
             Text(verbatim: String(describing: terminal.phase)).font(.caption)
                 .accessibilityIdentifier("gesture.qa.phase")
             if let store {
-                NavigationStack { RepoDetailView(name: "Gesture QA", terminal: terminal) }.environmentObject(store)
+                RepositoryDetailNavigation(selection: "Gesture QA") { RepoDetailView(name: "Gesture QA", terminal: terminal) }.environmentObject(store)
             } else if let error { Text(verbatim: error) }
             else { ProgressView() }
         }.onChange(of: terminal.phase) { _, phase in
@@ -27,6 +27,10 @@ struct GestureQAView: View {
                 let repo = root.appendingPathComponent("Gesture QA")
                 try Data("# Gesture preview\n\nSwipe the middle of this file to see its history and blame.\n".utf8)
                     .write(to: repo.appendingPathComponent("gesture.md"))
+                // Three folders deep, to exercise the way back to the first level.
+                let deep = repo.appendingPathComponent("docs/guides/deep")
+                try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
+                try Data("A note three folders down.\n".utf8).write(to: deep.appendingPathComponent("note.txt"))
                 try GitClient.stageAll(at: repo)
                 try GitClient.commit(at: repo, message: "Gesture fixture", name: "QA", email: "qa@example.invalid")
                 RepoDetailCache.remove("Gesture QA")

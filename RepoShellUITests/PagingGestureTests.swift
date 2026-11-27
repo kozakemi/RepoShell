@@ -110,6 +110,92 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["commit.detail.files"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
     }
 
+    private func openDeepFolder() {
+        for folder in ["docs", "guides", "deep"] {
+            let row = app.staticTexts[folder].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "\(folder): " + app.debugDescription)
+            row.tap()
+        }
+        XCTAssertTrue(app.staticTexts["note.txt"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Files"].isHittable, "Three folders down the tab bar is covered")
+    }
+
+    func testDeepFolderReturnsToTheFirstLevelInOneTap() {
+        XCTAssertTrue(app.staticTexts["docs"].firstMatch.waitForExistence(timeout: 15))
+        openDeepFolder()
+        capture("Three folders down")
+        let top = app.buttons["files.top-level"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5)); top.tap()
+        XCTAssertTrue(app.tabBars.buttons["Files"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Files"].isHittable, "The tab bar must be back")
+        XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["note.txt"].exists)
+        capture("Back at the first level")
+        // One or two folders down the ordinary back button is enough; the shortcut appears from the second folder.
+        app.staticTexts["docs"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["guides"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["files.top-level"].exists, "One folder down needs no shortcut")
+        app.staticTexts["guides"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["files.top-level"].firstMatch.waitForExistence(timeout: 10), "Two folders down needs the shortcut")
+    }
+
+    func testDeepFileReturnsToTheFirstLevelToo() {
+        XCTAssertTrue(app.staticTexts["docs"].firstMatch.waitForExistence(timeout: 15))
+        openDeepFolder()
+        app.staticTexts["note.txt"].firstMatch.tap()
+        let top = app.buttons["files.top-level"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 10), app.debugDescription); top.tap()
+        XCTAssertTrue(app.tabBars.buttons["Files"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Files"].isHittable)
+        XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.exists)
+    }
+
+    func testFileOpenedFromSearchAlsoReturnsToTheFirstLevel() {
+        // Search pages are pushed the older way, not through the path, so check they pop too.
+        let search = app.buttons["Search Files"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 15)); search.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 8)); field.tap(); field.typeText("note")
+        let hit = app.staticTexts["docs/guides/deep/note.txt"].firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10)); field.typeText("\n"); hit.tap()
+        let top = app.buttons["files.top-level"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 10)); top.tap()
+        XCTAssertTrue(app.tabBars.buttons["Files"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.tabBars.buttons["Files"].isHittable)
+        XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.exists)
+    }
+
+    func testConsoleBranchAndControlsShareOneRow() {
+        let console = app.tabBars.buttons["Console"].firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        let branch = app.staticTexts["terminal.branch"].firstMatch
+        XCTAssertTrue(branch.waitForExistence(timeout: 10), app.debugDescription)
+        let hide = app.buttons["terminal.keyboard.hide"].firstMatch
+        let font = app.buttons["terminal.font"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 5)); XCTAssertTrue(font.exists)
+        XCTAssertEqual(branch.frame.midY, hide.frame.midY, accuracy: 6, "The branch name and the controls must be on one line")
+        XCTAssertEqual(branch.frame.midY, font.frame.midY, accuracy: 6)
+        let sameName = app.staticTexts.matching(NSPredicate(format: "label == %@", branch.label))
+        XCTAssertEqual(sameName.count, 1, "The branch must not also be shown on a separate line above")
+        capture("Console header on one line")
+    }
+
+    func testStatusCommitFieldReleasesTheKeyboardSoOtherTabsStayReachable() {
+        let status = app.tabBars.buttons["Status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 15)); status.tap()
+        let field = app.descendants(matching: .any).matching(identifier: "status.commit.message").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        field.tap(); field.typeText("draft message")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5)); done.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "Done must dismiss the keyboard")
+        let commits = app.tabBars.buttons["Commits"].firstMatch
+        commits.tap()
+        waitFor("selected == true", element: commits)
+        capture("Reached another tab after dismissing the keyboard")
+    }
+
     func testReturningFromShellReloadsTheCachedFileTree() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()

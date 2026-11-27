@@ -150,9 +150,7 @@ struct FileSearchPage: View {
                 Text("Searches files throughout the working folder, including hidden and untracked files. Git metadata and symbolic links are excluded.")
             }
             ForEach(model.items) { entry in
-                NavigationLink {
-                    FilePreview(repo: repo, relative: entry.path, name: entry.name)
-                } label: {
+                NavigationLink(value: FileRoute.file(path: entry.path, name: entry.name)) {
                     Label { Text(entry.path).font(.body.monospaced()) } icon: { Image(systemName: "doc.text") }
                 }
             }

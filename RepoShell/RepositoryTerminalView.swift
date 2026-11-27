@@ -153,6 +153,8 @@ enum TerminalFont {
 struct RepositoryTerminalView: View {
     let repo: URL
     @ObservedObject var model: RepositoryTerminalModel
+    /// Shown at the leading edge of the button row so the branch and the controls share one line.
+    var branch: String = ""
     @AppStorage(TerminalFont.storageKey) private var storedFontSize = TerminalFont.fallback
     @State private var showFontSize = false
     @AppStorage(TerminalEnvironmentStore.pendingKey) private var resetPending = false
@@ -187,6 +189,15 @@ struct RepositoryTerminalView: View {
     }
     private var buttons: some View {
         HStack(spacing: 14) {
+            if !branch.isEmpty {
+                Text(branch)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    // Match the 16 pt inset the other tabs use for the branch line.
+                    .padding(.leading, 4)
+                    .accessibilityIdentifier("terminal.branch")
+            }
             Spacer(minLength: 8)
             // The keyboard covers the tab bar while the terminal has focus, and the keyboard's own
             // toggle only switches layouts, so this is the way back to the tabs.
