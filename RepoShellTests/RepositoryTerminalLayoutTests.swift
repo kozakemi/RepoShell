@@ -179,10 +179,9 @@ private struct FontPreviewHost: View {
         XCTAssertEqual(model.phase, .stopped, "Files must not boot a terminal or wait for it to park")
         XCTAssertTrue(model.nativeAccessReady)
         XCTAssertNoThrow(try GitClient.status(at: root.appendingPathComponent(name)))
-        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
-        let picker = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UISegmentedControl }.first { $0.numberOfSegments == 4 })
+        let tabs = try XCTUnwrap(Self.tabController(in: host))
         func select(to section: Int) {
-            picker.selectedSegmentIndex = section; picker.sendActions(for: .valueChanged)
+            Self.select(section, in: tabs)
             host.view.layoutIfNeeded()
         }
         select(to: 3)
@@ -263,13 +262,8 @@ private struct FontPreviewHost: View {
         var host: UIHostingController<AnyView>? = UIHostingController(rootView: AnyView(
             RepoDetailView(name: name, terminal: owner).environmentObject(store).environment(\.scenePhase, .active)))
         window.rootViewController = host; window.makeKeyAndVisible(); host?.view.layoutIfNeeded()
-        func selectConsole(_ view: UIView) -> Bool {
-            if let picker = view as? UISegmentedControl, picker.numberOfSegments == 4 {
-                picker.selectedSegmentIndex = 3; picker.sendActions(for: .valueChanged); return true
-            }
-            return view.subviews.contains { selectConsole($0) }
-        }
-        XCTAssertTrue(selectConsole(host!.view))
+        // Do not keep the tab controller in a local; it would retain the very scope this test releases.
+        XCTAssertTrue(Self.selectSection(3, in: host!))
         for _ in 0..<3000 { if owner?.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertEqual(owner?.phase, .running, owner?.error ?? "Console must start on selection")
         owner?.setTerminalVisible(false)
@@ -306,34 +300,14 @@ private struct FontPreviewHost: View {
         XCTAssertEqual(preview.font.pointSize, 16, accuracy: 0.5, "The sample should follow the slider while it is moving")
     }
 
-    func testTerminalHorizontalPanYieldsToRepositoryPaging() {
+    func testTerminalHorizontalPanYieldsToSystemNavigation() {
         let model = RepositoryTerminalModel()
         let terminal = model.terminalSurface()
         terminal.frame = CGRect(x: 0, y: 0, width: 346, height: 500)
         let pan = HorizontalTestPan()
         terminal.addGestureRecognizer(pan)
-        XCTAssertFalse(terminal.gestureRecognizerShouldBegin(pan), "Horizontal input must reach the repository pager")
+        XCTAssertFalse(terminal.gestureRecognizerShouldBegin(pan), "Horizontal input must reach the navigation stack's edge swipe")
         terminal.removeGestureRecognizer(pan)
-    }
-
-    func testCachedTerminalDisablesItsPanWhileAnotherSectionIsVisible() throws {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let model = RepositoryTerminalModel()
-        let host = UIHostingController(rootView: RepositoryTerminalView(repo: URL(fileURLWithPath: "/unused"), model: model))
-        let window = UIWindow(windowScene: scene); window.rootViewController = host; window.makeKeyAndVisible()
-        host.view.layoutIfNeeded()
-        defer { window.isHidden = true; window.rootViewController = nil }
-        let terminal = try XCTUnwrap(model.surface as? PagedTerminalView)
-        XCTAssertNotNil(terminal.window)
-        XCTAssertTrue(terminal.horizontalPaging.pan.isEnabled)
-        model.setTerminalVisible(false)
-        XCTAssertNotNil(terminal.window, "Cached pages can remain in the window while hidden")
-        XCTAssertFalse(terminal.horizontalPaging.pan.isEnabled)
-        model.setForeground(false); model.setForeground(true)
-        XCTAssertFalse(terminal.horizontalPaging.pan.isEnabled, "Foregrounding must not reactivate a hidden page's pan")
-        model.setTerminalVisible(true)
-        XCTAssertTrue(terminal.horizontalPaging.pan.isEnabled)
-        XCTAssertFalse(model.active, "Gesture lifecycle must not boot a shell")
     }
 
     func testTransientPageSizesDoNotSplitTheInitialPromptAndScrollbackStaysPut() throws {
@@ -374,6 +348,21 @@ private struct FontPreviewHost: View {
         if let label = view as? UILabel, let text = label.text { result.append(text) }
         for child in view.subviews { result.append(contentsOf: labels(in: child)) }
         return result
+    }
+
+    /// SwiftUI's TabView is hosted by a UITabBarController, the same control a user taps.
+    private static func tabController(in controller: UIViewController) -> UITabBarController? {
+        if let tabs = controller as? UITabBarController, tabs.tabBar.items?.count == 4 || tabs.tabs.count == 4 { return tabs }
+        for child in controller.children { if let found = tabController(in: child) { return found } }
+        return nil
+    }
+    private static func selectSection(_ section: Int, in controller: UIViewController) -> Bool {
+        guard let tabs = tabController(in: controller) else { return false }
+        select(section, in: tabs)
+        return true
+    }
+    private static func select(_ section: Int, in tabs: UITabBarController) {
+        if tabs.tabs.indices.contains(section) { tabs.selectedTab = tabs.tabs[section] } else { tabs.selectedIndex = section }
     }
 
     private static func control(identifier: String, in root: UIView) -> UIView? {

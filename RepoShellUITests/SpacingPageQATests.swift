@@ -18,7 +18,7 @@ final class SpacingPageQATests: XCTestCase {
         capture("Search files", app)
         app.navigationBars["Search Files"].buttons.firstMatch.tap()
 
-        let commits = app.segmentedControls.buttons["Commits"].firstMatch
+        let commits = app.tabBars.buttons["Commits"].firstMatch
         XCTAssertTrue(commits.waitForExistence(timeout: 8))
         commits.tap()
         let searchHistory = app.buttons["Search History"].firstMatch

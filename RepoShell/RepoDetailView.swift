@@ -42,6 +42,7 @@ struct RepoDetailView: View {
     @State private var sync: SyncCounts?
     @State private var statusText = ""
     @State private var showOperations = false
+    @State private var selectedRemote = ""
     @State private var spinnerLoads = 0
     @State private var loadGeneration = 0
     @State private var cacheRestored = false
@@ -93,22 +94,27 @@ struct RepoDetailView: View {
                 if pendingSubmodules {
                     NavigationLink("Resume Submodule Update") { SubmodulePage(name: name) }
                 }
-                RepositorySectionPicker(selection: $section)
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
             .padding(.bottom, 4)
 
-            RepositorySectionPages(
-                selection: $section,
-                pagingEnabled: true,
-                files: FileBrowser(repo: repoURL, directory: "", terminal: terminal).environmentObject(store),
-                commits: historyList.environmentObject(store),
-                status: statusView.environmentObject(store),
-                terminal: consoleView.environmentObject(store)
-            )
+            TabView(selection: $section) {
+                Tab("Files", systemImage: "folder", value: 0) {
+                    FileBrowser(repo: repoURL, directory: "", terminal: terminal).environmentObject(store)
+                }
+                Tab("Commits", systemImage: "clock.arrow.circlepath", value: 1) {
+                    historyList.environmentObject(store)
+                }
+                Tab("Status", systemImage: "plus.forwardslash.minus", value: 2) {
+                    statusView.environmentObject(store)
+                }
+                .badge(statusLoaded ? changeCount : 0)
+                Tab("Console", systemImage: "terminal", value: 3) {
+                    consoleView.environmentObject(store)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea(.container, edges: section == 3 ? [] : .bottom)
 
             if let loadError {
                 Text(loadError)
@@ -148,11 +154,27 @@ struct RepoDetailView: View {
             } else if section == 0 {
                 NavigationLink { FileSearchPage(repo: repoURL) } label: { Label("Search Files", systemImage: "magnifyingglass") }
             }
-            Button("Operations", systemImage: "ellipsis.circle") {
-                if branches.isEmpty {
-                    requestLoad(showSpinner: true)
+            Menu {
+                Section {
+                    Button("Fetch", systemImage: "arrow.triangle.2.circlepath") {
+                        store.fetch(name: name, username: username, secret: secret, remoteName: remoteChoice)
+                    }
+                    Button("Pull", systemImage: "arrow.down.circle") {
+                        store.pull(name: name, username: username, secret: secret)
+                    }
+                    Button("Push", systemImage: "arrow.up.circle") {
+                        store.push(name: name, username: username, secret: secret, remoteName: remoteChoice)
+                    }
                 }
-                showOperations = true
+                .disabled(!canSync)
+                Button("Repository", systemImage: "slider.horizontal.3") {
+                    if branches.isEmpty {
+                        requestLoad(showSpinner: true)
+                    }
+                    showOperations = true
+                }
+            } label: {
+                Label("Operations", systemImage: "ellipsis.circle")
             }
             .disabled(store.isBusy || !terminal.nativeAccessReady)
         }
@@ -172,7 +194,7 @@ struct RepoDetailView: View {
                 remotes: remotes,
                 username: $username,
                 secret: $secret,
-                message: $message,
+                selectedRemote: $selectedRemote,
                 savedAccount: savedAccount,
                 linked: linkedFolder != nil,
                 onLink: {
@@ -269,6 +291,9 @@ struct RepoDetailView: View {
     }
 
     private var repoURL: URL { store.repoURL(name) }
+    private var changeCount: Int { changes.count }
+    private var canSync: Bool { !store.isBusy && terminal.nativeAccessReady && !remotes.isEmpty }
+    private var remoteChoice: String? { selectedRemote.isEmpty ? nil : selectedRemote }
 
     private var selectedBranchInfo: BranchInfo? {
         guard let selectedBranch else { return nil }
@@ -412,7 +437,6 @@ struct RepoDetailView: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .contentMargins(.top, 4, for: .scrollContent)
-                .withoutBottomScrollEdgeEffect()
             }
         }
     }
@@ -473,27 +497,68 @@ struct RepoDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Section("Staged Changes") {
+            Section {
                 if statusLoaded && changes.filter(\.staged).isEmpty {
                     Text("No changes").foregroundStyle(.secondary)
                 }
                 ForEach(changes.filter(\.staged)) { entry in
                     statusRow(entry, staged: true)
                 }
+            } header: {
+                bulkHeader("Staged Changes", action: "Unstage All", enabled: changes.contains(where: \.staged)) {
+                    store.unstageAll(name: name)
+                }
             }
-            Section("Unstaged Changes") {
+            Section {
                 if statusLoaded && !changes.contains(where: { $0.unstaged || $0.untracked }) {
                     Text("No changes").foregroundStyle(.secondary)
                 }
                 ForEach(changes.filter { $0.unstaged || $0.untracked }) { entry in
                     statusRow(entry, staged: false)
                 }
+            } header: {
+                bulkHeader("Unstaged Changes", action: "Stage All", enabled: changes.contains(where: { $0.unstaged || $0.untracked })) {
+                    store.stageAll(name: name)
+                }
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 4, for: .scrollContent)
-        .withoutBottomScrollEdgeEffect()
+        .safeAreaInset(edge: .bottom, spacing: 0) { commitComposer }
+    }
+
+    /// Section title with a trailing bulk action, the way Settings and Mail pair a header with a button.
+    private func bulkHeader(_ title: LocalizedStringKey, action: LocalizedStringKey, enabled: Bool, perform: @escaping () -> Void) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Button(action, action: perform)
+                .textCase(nil)
+                .font(.footnote)
+                .disabled(!enabled || store.isBusy || !terminal.nativeAccessReady)
+        }
+    }
+
+    /// The commit field stays above the tab bar so committing never needs a trip through a menu.
+    private var commitComposer: some View {
+        VStack(spacing: 8) {
+            TextField("Commit message", text: $message, axis: .vertical)
+                .lineLimit(1...4)
+                .padding(10)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+            Button {
+                store.commit(name: name, message: message)
+                message = ""
+            } label: {
+                Text("Commit").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isBusy || !terminal.nativeAccessReady)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
     }
 
     @ViewBuilder
@@ -810,7 +875,6 @@ private struct FileBrowser: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .contentMargins(.top, 4, for: .scrollContent)
-                .withoutBottomScrollEdgeEffect()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1066,6 +1130,8 @@ struct CommitDetailView: View {
     }
 }
 
+/// Repository management. Fetch, Pull and Push live in the toolbar menu, and Stage All and
+/// Commit live on the Status tab, so this sheet is a short index of grouped pages.
 private struct RepoOperationsSheet: View {
     @EnvironmentObject private var store: RepoStore
     @Environment(\.dismiss) private var dismiss
@@ -1077,14 +1143,13 @@ private struct RepoOperationsSheet: View {
     let remotes: [RemoteInfo]
     @Binding var username: String
     @Binding var secret: String
-    @Binding var message: String
+    @Binding var selectedRemote: String
     let savedAccount: String?
     let linked: Bool
     let onLink: () -> Void
     let isLoading: Bool
 
     @State private var newBranch = ""
-    @State private var selectedRemote = ""
     @State private var mergeTarget = ""
     @State private var rebaseTarget = ""
     @State private var cherryPickCommit = ""
@@ -1098,143 +1163,51 @@ private struct RepoOperationsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Sync") {
-                    accountFields
-                    Picker("Remote", selection: $selectedRemote) {
-                        Text("Automatic (upstream)").tag("")
-                        ForEach(remotes) { remote in Text(remote.name).tag(remote.name) }
+                Section {
+                    NavigationLink { ConflictResolutionPage(name: name) } label: {
+                        Label("Resolve conflicts", systemImage: "exclamationmark.triangle")
                     }
-                    LabeledContent("Upstream", value: upstream ?? String(localized: "None"))
-                    Text("Pull follows the upstream branch.").font(.caption).foregroundStyle(.secondary)
-                    Button("Fetch") { sync(fetch: true) }
-                        .disabled(store.isBusy || remotes.isEmpty)
-                    Button("Pull") { sync(fetch: false) }
-                        .disabled(store.isBusy || remotes.isEmpty)
-                    Button("Push") {
-                        store.push(name: name, username: username, secret: secret, remoteName: selectedRemote.isEmpty ? nil : selectedRemote)
-                        dismiss()
+                    NavigationLink { DiffPage(repo: store.repoURL(name)) } label: {
+                        Label("Diff", systemImage: "plus.forwardslash.minus")
                     }
-                    .disabled(store.isBusy || remotes.isEmpty)
+                    NavigationLink { StashPage(name: name) } label: {
+                        Label("Stash", systemImage: "tray.and.arrow.down")
+                    }
+                    NavigationLink { SubmodulePage(name: name) } label: {
+                        Label("Submodules", systemImage: "shippingbox")
+                    }
+                    NavigationLink { TagsPage(name: name) } label: {
+                        Label("Tags", systemImage: "tag")
+                    }
                 }
-                Section("Changes") {
-                    NavigationLink("Resolve conflicts") { ConflictResolutionPage(name: name) }
-                    TextField("Commit message", text: $message, axis: .vertical)
-                        .lineLimit(2...4)
-                    Button("Stage All") { store.stageAll(name: name); dismiss() }
-                    Button("Unstage All") { store.unstageAll(name: name); dismiss() }
-                    Button("Commit") {
-                        store.commit(name: name, message: message)
-                        message = ""
-                        dismiss()
-                    }
-                    .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    NavigationLink("Diff") { DiffPage(repo: store.repoURL(name)) }
-                    NavigationLink("Stash") { StashPage(name: name) }
-                    NavigationLink("Submodules") { SubmodulePage(name: name) }
-                    NavigationLink("Tags") { TagsPage(name: name) }
-                    Button("Reset (HARD)", role: .destructive) { confirmReset = true }
-                }
-                Section("Branches") {
-                    NavigationLink("Manage Branches and Upstream") { BranchManagementPage(name: name) }
-                    ForEach(branches) { item in
-                        Button {
-                            guard !item.isCurrent else { return }
-                            if item.isRemote {
-                                store.checkoutRemote(name: name, branch: item.name)
-                            } else {
-                                store.checkout(name: name, branch: item.name)
-                            }
-                            dismiss()
+                Section {
+                    NavigationLink {
+                        List { branchesContent }
+                            .navigationTitle("Branches")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        LabeledContent {
+                            Text(branch).foregroundStyle(.secondary)
                         } label: {
-                            LabeledContent(item.name) {
-                                if item.isCurrent { Text("Current") }
-                                else if item.isRemote { Text("Checkout as Local") }
-                            }
-                        }
-                        .disabled(item.isCurrent)
-                    }
-                    TextField("New Branch", text: $newBranch)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Create Branch") {
-                        store.createBranch(name: name, branch: newBranch)
-                        dismiss()
-                    }
-                    .disabled(newBranch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    if branches.contains(where: { !$0.isRemote && !$0.isCurrent }) {
-                        Picker("Merge", selection: $mergeTarget) {
-                            Text("Choose a branch").tag("")
-                            ForEach(branches.filter { !$0.isRemote && !$0.isCurrent }) { item in
-                                Text(item.name).tag(item.name)
-                            }
-                        }
-                        Button("Merge") {
-                            store.merge(name: name, branch: mergeTarget)
-                            dismiss()
-                        }
-                        .disabled(mergeTarget.isEmpty)
-                        Picker("Rebase onto", selection: $rebaseTarget) {
-                            Text("Choose a branch").tag("")
-                            ForEach(branches.filter { !$0.isRemote && !$0.isCurrent }) { item in
-                                Text(item.name).tag(item.name)
-                            }
-                        }
-                        Button("Rebase") {
-                            store.rebase(name: name, onto: rebaseTarget)
-                            dismiss()
-                        }
-                        .disabled(rebaseTarget.isEmpty)
-                    }
-                    TextField("Commit to cherry-pick", text: $cherryPickCommit)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Cherry-pick") {
-                        store.cherryPick(name: name, commit: cherryPickCommit)
-                        dismiss()
-                    }
-                    .disabled(cherryPickCommit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                Section("Files") {
-                    TextField("File name", text: $itemName)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Toggle("Directory", isOn: $itemIsDirectory)
-                    Button("Create") {
-                        store.createWorkItem(name: name, itemName: itemName, directory: itemIsDirectory)
-                        dismiss()
-                    }
-                    .disabled(itemName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                Section("Remotes") {
-                    ForEach(remotes) { remote in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(remote.name)
-                            Text(remote.url).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .swipeActions {
-                            Button("Remove", role: .destructive) {
-                                store.removeRemote(name: name, remote: remote.name)
-                                dismiss()
-                            }
+                            Label("Branches", systemImage: "arrow.triangle.branch")
                         }
                     }
-                    TextField("Remote name", text: $remoteName)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("Remote URL", text: $remoteURL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                    Button("Add Remote") {
-                        store.addRemote(name: name, remote: remoteName, url: remoteURL)
-                        dismiss()
+                    NavigationLink {
+                        List { remotesContent }
+                            .navigationTitle("Remotes")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("Remotes", systemImage: "network")
                     }
-                    .disabled(remoteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || remoteURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    NavigationLink {
+                        List { filesContent }
+                            .navigationTitle("Files")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("New File", systemImage: "doc.badge.plus")
+                    }
                 }
                 Section("Repository") {
-                    if !branch.isEmpty {
-                        LabeledContent("Branch", value: branch)
-                    }
                     if linked {
                         Button("Unlink Folder", role: .destructive) { confirmUnlink = true }
                     } else {
@@ -1246,27 +1219,10 @@ private struct RepoOperationsSheet: View {
                     NavigationLink("Raw config") {
                         ConfigPage(repo: store.repoURL(name))
                     }
+                    Button("Reset (HARD)", role: .destructive) { confirmReset = true }
                 }
             }
-            .overlay {
-                if isLoading || store.isBusy {
-                    if let progress = store.operationProgress, store.isBusy {
-                        OperationProgressOverlay(state: progress)
-                    } else {
-                        ZStack {
-                            Color.black.opacity(0.12)
-                                .ignoresSafeArea()
-                            ProgressView()
-                                .controlSize(.large)
-                                .padding(24)
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-                        }
-                        .allowsHitTesting(true)
-                    }
-                }
-            }
-            .animation(.easeInOut(duration: 0.15), value: isLoading || store.isBusy)
-            .navigationTitle("Operations")
+            .navigationTitle("Repository")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1292,6 +1248,149 @@ private struct RepoOperationsSheet: View {
                 Text("This discards every uncommitted change in the working folder.")
             }
         }
+        // Covers pushed pages too, so a running operation blocks every control beneath it.
+        .overlay {
+            if isLoading || store.isBusy {
+                if let progress = store.operationProgress, store.isBusy {
+                    OperationProgressOverlay(state: progress)
+                } else {
+                    ZStack {
+                        Color.black.opacity(0.12)
+                            .ignoresSafeArea()
+                        ProgressView()
+                            .controlSize(.large)
+                            .padding(24)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                    .allowsHitTesting(true)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: isLoading || store.isBusy)
+    }
+
+    @ViewBuilder
+    private var branchesContent: some View {
+        Section {
+            NavigationLink("Manage Branches and Upstream") { BranchManagementPage(name: name) }
+            ForEach(branches) { item in
+                Button {
+                    guard !item.isCurrent else { return }
+                    if item.isRemote {
+                        store.checkoutRemote(name: name, branch: item.name)
+                    } else {
+                        store.checkout(name: name, branch: item.name)
+                    }
+                    dismiss()
+                } label: {
+                    LabeledContent(item.name) {
+                        if item.isCurrent { Text("Current") }
+                        else if item.isRemote { Text("Checkout as Local") }
+                    }
+                }
+                .disabled(item.isCurrent)
+            }
+        }
+        Section("Create Branch") {
+            TextField("New Branch", text: $newBranch)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Create Branch") {
+                store.createBranch(name: name, branch: newBranch)
+                dismiss()
+            }
+            .disabled(newBranch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        if branches.contains(where: { !$0.isRemote && !$0.isCurrent }) {
+            Section("Combine") {
+                Picker("Merge", selection: $mergeTarget) {
+                    Text("Choose a branch").tag("")
+                    ForEach(branches.filter { !$0.isRemote && !$0.isCurrent }) { item in
+                        Text(item.name).tag(item.name)
+                    }
+                }
+                Button("Merge") {
+                    store.merge(name: name, branch: mergeTarget)
+                    dismiss()
+                }
+                .disabled(mergeTarget.isEmpty)
+                Picker("Rebase onto", selection: $rebaseTarget) {
+                    Text("Choose a branch").tag("")
+                    ForEach(branches.filter { !$0.isRemote && !$0.isCurrent }) { item in
+                        Text(item.name).tag(item.name)
+                    }
+                }
+                Button("Rebase") {
+                    store.rebase(name: name, onto: rebaseTarget)
+                    dismiss()
+                }
+                .disabled(rebaseTarget.isEmpty)
+            }
+        }
+        Section("Cherry-pick") {
+            TextField("Commit to cherry-pick", text: $cherryPickCommit)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cherry-pick") {
+                store.cherryPick(name: name, commit: cherryPickCommit)
+                dismiss()
+            }
+            .disabled(cherryPickCommit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    @ViewBuilder
+    private var remotesContent: some View {
+        Section("Sync") {
+            accountFields
+            Picker("Remote", selection: $selectedRemote) {
+                Text("Automatic (upstream)").tag("")
+                ForEach(remotes) { remote in Text(remote.name).tag(remote.name) }
+            }
+            LabeledContent("Upstream", value: upstream ?? String(localized: "None"))
+            Text("Pull follows the upstream branch.").font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Remotes") {
+            ForEach(remotes) { remote in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(remote.name)
+                    Text(remote.url).font(.caption).foregroundStyle(.secondary)
+                }
+                .swipeActions {
+                    Button("Remove", role: .destructive) {
+                        store.removeRemote(name: name, remote: remote.name)
+                        dismiss()
+                    }
+                }
+            }
+            TextField("Remote name", text: $remoteName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            TextField("Remote URL", text: $remoteURL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+            Button("Add Remote") {
+                store.addRemote(name: name, remote: remoteName, url: remoteURL)
+                dismiss()
+            }
+            .disabled(remoteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || remoteURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    @ViewBuilder
+    private var filesContent: some View {
+        Section {
+            TextField("File name", text: $itemName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Toggle("Directory", isOn: $itemIsDirectory)
+            Button("Create") {
+                store.createWorkItem(name: name, itemName: itemName, directory: itemIsDirectory)
+                dismiss()
+            }
+            .disabled(itemName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
     }
 
     private var accountFields: some View {
@@ -1306,15 +1405,6 @@ private struct RepoOperationsSheet: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func sync(fetch: Bool) {
-        if fetch {
-            store.fetch(name: name, username: username, secret: secret, remoteName: selectedRemote.isEmpty ? nil : selectedRemote)
-        } else {
-            store.pull(name: name, username: username, secret: secret)
-        }
-        dismiss()
     }
 }
 

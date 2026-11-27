@@ -232,14 +232,20 @@ private struct InspectPagesFixture: View {
         defer { window.isHidden = true; window.rootViewController = nil }
         store.focusName = name
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { descendants($0) } }
+        // SwiftUI's TabView is a UITabBarController. Never hold it in a local: it would outlive the window.
+        func selectConsole(in controller: UIViewController) -> Bool {
+            if let tabs = controller as? UITabBarController, tabs.tabs.count == 4 {
+                tabs.selectedTab = tabs.tabs[3]
+                return true
+            }
+            return controller.children.contains { selectConsole(in: $0) }
+        }
+        var selected = false
         for _ in 0..<240 {
-            if descendants(host!.view).contains(where: { ($0 as? UISegmentedControl)?.numberOfSegments == 4 }) { break }
+            if selectConsole(in: host!) { selected = true; break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        do {
-        let picker = try XCTUnwrap(descendants(host!.view).compactMap { $0 as? UISegmentedControl }.first { $0.numberOfSegments == 4 })
-        picker.selectedSegmentIndex = 3; picker.sendActions(for: .valueChanged)
-        }
+        XCTAssertTrue(selected, "The repository tab bar never appeared")
         for _ in 0..<300 {
             if descendants(host!.view).contains(where: { $0.accessibilityIdentifier == "terminal.surface" }) { break }
             try await Task.sleep(for: .milliseconds(50))

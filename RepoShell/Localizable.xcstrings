@@ -2022,6 +2022,22 @@
         }
       }
     },
+    "Combine" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        }
+      }
+    },
     "Commands: status, log, diff, branch, help. This console runs those Git commands. It is not a shell." : {
       "localizations" : {
         "ja" : {
@@ -6236,6 +6252,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建分支"
+          }
+        }
+      }
+    },
+    "New File" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規ファイル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建文件"
           }
         }
       }

@@ -43,21 +43,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
     }
 
-    func testRepositorySelectionNavigatesAllFourPages() async throws {
-        let selection = SectionSelection()
-        let host = UIHostingController(rootView: SectionSwipeHost(selection: selection))
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene); window.rootViewController = host; window.makeKeyAndVisible()
-        host.view.layoutIfNeeded()
-        defer { window.isHidden = true; window.rootViewController = nil }
-        for expected in [1, 2, 3, 2, 1, 0] {
-            selection.section = expected
-            try await Task.sleep(for: .milliseconds(600))
-            let title = ["Files page", "Commits page", "Status page", "Terminal page"][expected]
-            XCTAssertNotNil(Self.find(identifier: title, in: host.view))
-        }
-    }
-
     func testSectionSwipeChangesOneTabAndPreservesVerticalScrollingAndEdges() {
         let pages = FileInspectSection.allCases
         XCTAssertEqual(SectionSwipe.destination(from: .contents, values: pages, translation: CGSize(width: -100, height: 5)), .history)
@@ -79,17 +64,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         XCTAssertEqual(edge.fraction, 0.11, accuracy: 0.001)
         XCTAssertNil(edge.neighborOffset)
         XCTAssertEqual(SectionSwipe.dragPlacement(translationX: -800, width: 400, canRetreat: true, canAdvance: true).fraction, -1, accuracy: 0.001)
-    }
-
-    func testSectionPickerFitsNarrowDetailAndAccessibilitySizes() {
-        for textSize in [DynamicTypeSize.large, .xxxLarge, .accessibility3] {
-            for width: CGFloat in [240, 346, 466, 619] {
-                let size = measure(RepositorySectionPicker(selection: .constant(2))
-                    .environment(\.dynamicTypeSize, textSize), width: width)
-                XCTAssertLessThanOrEqual(size.width, width + 0.5)
-                XCTAssertGreaterThan(size.height, 20)
-            }
-        }
     }
 
     func testCommitRowsGrowForLargeTextAndDenseGraphStaysBounded() {
@@ -175,35 +149,6 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
     }
 
-    private final class SectionSelection: ObservableObject {
-    @Published var section = 0
-}
-
-private struct SectionPage: UIViewRepresentable {
-    var title: String
-    func makeUIView(context: Context) -> UILabel {
-        let label = UILabel()
-        label.text = title
-        label.accessibilityIdentifier = title
-        return label
-    }
-    func updateUIView(_ label: UILabel, context: Context) { label.text = title }
-}
-
-private struct SectionSwipeHost: View {
-    @ObservedObject var selection: SectionSelection
-    var body: some View {
-        RepositorySectionPages(
-            selection: $selection.section,
-            pagingEnabled: true,
-            files: SectionPage(title: "Files page"),
-            commits: SectionPage(title: "Commits page"),
-            status: SectionPage(title: "Status page"),
-            terminal: SectionPage(title: "Terminal page")
-        )
-    }
-}
-
     private final class Selection: ObservableObject {
         @Published var name = "first"
         @Published var compact = false
@@ -255,13 +200,5 @@ private struct SectionSwipeHost: View {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertNotEqual(try XCTUnwrap(selection.identities["first"]), first)
-    }
-
-    private static func find(identifier: String, in root: UIView) -> UIView? {
-        if root.accessibilityIdentifier == identifier { return root }
-        for child in root.subviews {
-            if let found = find(identifier: identifier, in: child) { return found }
-        }
-        return nil
     }
 }

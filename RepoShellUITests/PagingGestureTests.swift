@@ -28,8 +28,8 @@ final class PagingGestureTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
-    func testTerminalMiddleSwipeChangesTabAndKeepsTheShell() {
-        let console = app.segmentedControls.buttons["Console"].firstMatch
+    func testSwitchingTabsParksAndResumesTheSameShell() {
+        let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
         let phase = app.staticTexts["gesture.qa.phase"]
         waitFor("label == 'running'", element: phase, timeout: 120)
@@ -37,14 +37,12 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(surface.waitForExistence(timeout: 10))
         surface.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
-        dragMiddle(surface, left: false)
-        waitFor("selected == true", element: app.segmentedControls.buttons["Status"].firstMatch)
+        app.tabBars.buttons["Status"].firstMatch.tap()
+        waitFor("selected == true", element: app.tabBars.buttons["Status"].firstMatch)
         waitFor("label == 'suspended'", element: phase)
         waitFor("exists == true", element: app.staticTexts["repository.status.summary"].firstMatch, timeout: 10)
-        capture("Terminal middle swipe reaches status")
-        let pages = app.otherElements["repository.sections"].firstMatch
-        XCTAssertTrue(pages.waitForExistence(timeout: 10))
-        dragMiddle(pages, left: true)
+        capture("Status tab parks the terminal")
+        console.tap()
         waitFor("selected == true", element: console)
         waitFor("label == 'running'", element: phase)
         capture("Returning to the same terminal")
@@ -109,13 +107,13 @@ final class PagingGestureTests: XCTestCase {
     }
 
     func testReturningFromShellReloadsTheCachedFileTree() {
-        let console = app.segmentedControls.buttons["Console"].firstMatch
+        let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
         waitFor("label == 'running'", element: app.staticTexts["gesture.qa.phase"], timeout: 120)
         let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
         XCTAssertTrue(surface.waitForExistence(timeout: 10)); surface.tap()
         surface.typeText("touch /shared/from-shell.txt\n")
-        app.segmentedControls.buttons["Files"].firstMatch.tap()
+        app.tabBars.buttons["Files"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["from-shell.txt"].firstMatch.waitForExistence(timeout: 15))
     }
 }

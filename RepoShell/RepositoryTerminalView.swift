@@ -88,7 +88,6 @@ enum TerminalFont {
         })
     }
     func setTerminalVisible(_ value: Bool) {
-        (surface as? PagedTerminalView)?.sectionPagingActive = value && foreground
         guard visible != value else { return }
         visible = value
         if value && foreground && active { nativeAccessReady = false }
@@ -98,7 +97,6 @@ enum TerminalFont {
         }
     }
     func setForeground(_ value: Bool) {
-        (surface as? PagedTerminalView)?.sectionPagingActive = visible && value
         guard foreground != value else { return }
         foreground = value
         if !value && active && phase != .suspended { beginBackgroundTask() }
@@ -147,7 +145,6 @@ enum TerminalFont {
     func terminalSurface() -> TerminalView {
         if let surface { return surface }
         let view = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 480, height: 300), font: .monospacedSystemFont(ofSize: CGFloat(TerminalFont.fallback), weight: .regular))
-        view.sectionPagingActive = visible && foreground
         surface = view
         return view
     }
@@ -255,26 +252,9 @@ struct TerminalFontPreview: UIViewRepresentable {
     }
 }
 
-/// Vertical pans scroll the terminal. Horizontal pans belong to the containing
-/// repository pager, including when a terminal application enables mouse input.
+/// Vertical pans scroll the terminal. Horizontal pans are left to the system, so
+/// edge swipes still pop the navigation stack.
 final class PagedTerminalView: TerminalView {
-    let horizontalPaging = TerminalPagingGesture()
-    var sectionPagingActive = false {
-        didSet { horizontalPaging.pan.isEnabled = window != nil && sectionPagingActive }
-    }
-    func configureHorizontalPaging() {
-        if horizontalPaging.pan.view == nil {
-            addGestureRecognizer(horizontalPaging.pan)
-            panGestureRecognizer.require(toFail: horizontalPaging.pan)
-        }
-    }
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        // An offscreen terminal must not block the current page's pan. The
-        // delegate establishes priority only for touches on the live surface.
-        horizontalPaging.pan.isEnabled = window != nil && sectionPagingActive
-    }
-
     var requestedFontSize: CGFloat = CGFloat(TerminalFont.fallback)
     override func layoutSubviews() {
         guard bounds.width >= 80, bounds.height >= 40 else { return }
@@ -285,9 +265,6 @@ final class PagedTerminalView: TerminalView {
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        if gestureRecognizer === horizontalPaging.pan {
-            return horizontalPaging.gestureRecognizerShouldBegin(gestureRecognizer)
-        }
         if let pan = gestureRecognizer as? UIPanGestureRecognizer {
             let velocity = pan.velocity(in: self)
             let motion = velocity == .zero ? pan.translation(in: self) : velocity
@@ -295,39 +272,6 @@ final class PagedTerminalView: TerminalView {
             if pan === panGestureRecognizer, abs(motion.y) > abs(motion.x) { return true }
         }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
-    }
-}
-
-/// Own the terminal's horizontal pan instead of depending on a nested scroll
-/// view to pass it through. Its vertical pan waits only until this recognizer
-/// rejects a vertical movement, then scrolls normally. Movement is forwarded
-/// for the whole gesture so the repository page can track the finger.
-final class TerminalPagingGesture: NSObject, UIGestureRecognizerDelegate {
-    lazy var pan: UIPanGestureRecognizer = {
-        let recognizer = UIPanGestureRecognizer(target: self, action: #selector(moved(_:)))
-        recognizer.delegate = self
-        recognizer.cancelsTouchesInView = true
-        return recognizer
-    }()
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-        let velocity = pan.velocity(in: pan.view)
-        // Match the repository pager: a rightward touch at the left edge stays
-        // with the navigation back gesture.
-        if velocity.x > 0, pan.location(in: pan.view).x < 24 { return false }
-        let motion = velocity == .zero ? pan.translation(in: pan.view) : velocity
-        return abs(motion.x) > abs(motion.y) * 1.5
-    }
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === pan, otherGestureRecognizer is UIPanGestureRecognizer,
-              let ancestor = otherGestureRecognizer.view, let surface = pan.view else { return false }
-        return surface !== ancestor && surface.isDescendant(of: ancestor)
-    }
-    @objc private func moved(_ pan: UIPanGestureRecognizer) {
-        guard let view = pan.view, let pager = SectionPagerController.containing(view) else { return }
-        // Translate in the pager, which does not move. The terminal itself is
-        // inside the page being dragged, so its own coordinates would collapse.
-        pager.receiveHorizontalPan(translation: pan.translation(in: pager.view), velocity: pan.velocity(in: pager.view), state: pan.state)
     }
 }
 
@@ -355,7 +299,6 @@ struct TerminalSurface: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: TerminalView, context: Context) {
-        (view as? PagedTerminalView)?.configureHorizontalPaging()
         (view as? PagedTerminalView)?.requestedFontSize = fontSize
         view.setNeedsLayout()
     }
