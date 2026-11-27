@@ -1112,7 +1112,7 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
         window.isHidden = true
     }
 
-    func testEncodingAndMarkdownControlsFitDuoWidths() {
+    func testMarkdownPageFitsDuoWidths() {
         struct Harness: View {
             @State var mode = PreviewMarkdownMode.rendered
             var body: some View {
@@ -1124,6 +1124,7 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
                     markdownMode: $mode,
                     choose: { _ in }
                 )
+                .environmentObject(PreviewFindCoordinator())
             }
         }
         for width: CGFloat in [240, 346, 466, 951] {
@@ -1133,6 +1134,19 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
             XCTAssertGreaterThan(size.height, 20)
             XCTAssertTrue(size.height.isFinite)
         }
+    }
+
+    func testToolbarActionsCarryTheTextEncodingAndModeTheMenuNeeds() {
+        let actions = PreviewTextActions(text: "# 标题", encoding: .gb18030, confidence: .manual, isMarkdown: true, rendered: true)
+        XCTAssertEqual(actions, PreviewTextActions(text: "# 标题", encoding: .gb18030, confidence: .manual, isMarkdown: true, rendered: true))
+        XCTAssertNotEqual(actions, PreviewTextActions(text: "# 标题", encoding: .gb18030, confidence: .manual, isMarkdown: true, rendered: false),
+                          "Switching to source must reach the toolbar so it can offer line numbers")
+        // A page that publishes nothing must not erase what another page just published.
+        var value: PreviewTextActions? = actions
+        PreviewTextActionsKey.reduce(value: &value, nextValue: { nil })
+        XCTAssertEqual(value, actions)
+        PreviewTextActionsKey.reduce(value: &value, nextValue: { PreviewTextActions(text: "x", encoding: .utf8, confidence: nil, isMarkdown: false, rendered: false) })
+        XCTAssertEqual(value?.text, "x")
     }
 
     func testPlaybackDoesNotStartByItself() throws {

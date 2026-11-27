@@ -165,6 +165,93 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.exists)
     }
 
+    // MARK: File pages
+
+    private func openFile(_ name: String) {
+        let row = app.staticTexts[name].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), app.debugDescription); row.tap()
+        XCTAssertTrue(app.segmentedControls["file.inspect.section"].firstMatch.waitForExistence(timeout: 10))
+    }
+    private var moreMenu: XCUIElement { app.buttons["file.preview.more"].firstMatch }
+
+    func testFilePageHasOnlyOneSegmentedControlAndMarkdownStartsHigh() {
+        openFile("GUIDE.md")
+        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.segmentedControls.count, 1, "The Source/Rendered switch moved to the navigation bar; the encoding row into its menu")
+        let picker = app.segmentedControls["file.inspect.section"].firstMatch
+        let heading = app.staticTexts["RepoShell Guide"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertLessThan(heading.frame.minY - picker.frame.maxY, 40, "The document starts right under the section control")
+        capture("Markdown under one control")
+    }
+
+    func testMarkdownSourceAndRenderedSwitchFromTheNavigationBar() {
+        openFile("GUIDE.md")
+        let toggle = app.buttons["file.preview.markdown.mode"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["RepoShell Guide"].firstMatch.waitForExistence(timeout: 10), "Markdown opens rendered")
+        toggle.tap()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10), "Source mode shows the raw text")
+        XCTAssertTrue(app.textViews.firstMatch.value as? String != nil)
+        XCTAssertTrue((app.textViews.firstMatch.value as? String ?? "").contains("# RepoShell Guide"))
+        toggle.tap()
+        XCTAssertTrue(app.staticTexts["RepoShell Guide"].firstMatch.waitForExistence(timeout: 10), "Back to rendered")
+    }
+
+    func testFileMenuOffersFindCopyShareAndEncoding() {
+        openFile("Sample.swift")
+        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10)); moreMenu.tap()
+        for title in ["Find in File", "Copy Text", "Copy Path", "Share Text", "Line numbers"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
+        }
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UTF-8")).firstMatch.exists, "The encoding is in the menu now")
+        XCTAssertFalse(app.buttons["file.preview.markdown.mode"].exists, "A source file has no rendered mode")
+    }
+
+    func testFindInFileOpensTheSystemFindBarForSourceAndMarkdown() {
+        openFile("Sample.swift")
+        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10)); moreMenu.tap()
+        app.buttons["Find in File"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), "The system find bar appears: " + app.debugDescription)
+        app.searchFields.firstMatch.typeText("value7")
+        capture("Find in source")
+        // The system find bar closes with its own X (labelled Close or Done depending on the OS release).
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Done", "关闭", "完成"])).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription); close.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForNonExistence(timeout: 8), "Closing the find bar removes it")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openFile("GUIDE.md")
+        XCTAssertTrue(app.staticTexts["RepoShell Guide"].firstMatch.waitForExistence(timeout: 10))
+        moreMenu.tap()
+        app.buttons["Find in File"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), "Find also works on the rendered page")
+    }
+
+    func testLineNumbersToggleLivesInTheMenuAndHidesWhileMarkdownIsRendered() {
+        openFile("GUIDE.md")
+        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10)); moreMenu.tap()
+        XCTAssertFalse(app.buttons["Line numbers"].exists, "Rendered Markdown has no line numbers to switch")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)).tap()
+        app.buttons["file.preview.markdown.mode"].firstMatch.tap()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10))
+        moreMenu.tap()
+        XCTAssertTrue(app.buttons["Line numbers"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testFileHistoryListsTheCommitFirstWithTheExplanationUnderneath() {
+        openFile("Sample.swift")
+        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 1).tap()
+        let commit = app.staticTexts["Gesture fixture"].firstMatch
+        XCTAssertTrue(commit.waitForExistence(timeout: 10), app.debugDescription)
+        let picker = app.segmentedControls["file.inspect.section"].firstMatch
+        XCTAssertLessThan(commit.frame.minY - picker.frame.maxY, 90, "The first commit is near the top, not under three lines of explanation")
+        let explanation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "History follows HEAD")).firstMatch
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(explanation.frame.minY, commit.frame.maxY, "The explanation moved below the list")
+        capture("File history")
+    }
+
     // MARK: Status tab
 
     private func openStatus() {

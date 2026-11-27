@@ -27,6 +27,28 @@ struct GestureQAView: View {
                 let repo = root.appendingPathComponent("Gesture QA")
                 try Data("# Gesture preview\n\nSwipe the middle of this file to see its history and blame.\n".utf8)
                     .write(to: repo.appendingPathComponent("gesture.md"))
+                let md = """
+                # RepoShell Guide
+
+                A short intro with **bold** and `inline code`.
+
+                ## Install
+
+                1. Clone the repository
+                2. Build with Xcode
+
+                ## Details
+
+                """ + String(repeating: "Paragraph of filler text to make the document long enough to scroll. ", count: 30) + """
+
+
+                ## Usage
+
+                Find the needle here.
+                """
+                try Data(md.utf8).write(to: repo.appendingPathComponent("GUIDE.md"))
+                let swiftSource = (1...40).map { "let value\($0) = \($0) // line \($0)" }.joined(separator: "\n") + "\nfunc run() { print(\"done\") }\n"
+                try Data(swiftSource.utf8).write(to: repo.appendingPathComponent("Sample.swift"))
                 // Three folders deep, to exercise the way back to the first level.
                 let deep = repo.appendingPathComponent("docs/guides/deep")
                 try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)

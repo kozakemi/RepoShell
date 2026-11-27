@@ -3,34 +3,55 @@ import PDFKit
 import QuickLook
 import SwiftUI
 import UIKit
+import WebKit
+
+/// What the file page's toolbar menu needs to know about the text being shown.
+/// The page publishes it through a preference, so the menu lives in the navigation bar
+/// instead of taking rows out of the content.
+struct PreviewTextActions: Equatable {
+    var text: String
+    var encoding: PreviewTextEncoding?
+    var confidence: PreviewEncodingConfidence?
+    var isMarkdown: Bool
+    var rendered: Bool
+}
+
+struct PreviewTextActionsKey: PreferenceKey {
+    static let defaultValue: PreviewTextActions? = nil
+    static func reduce(value: inout PreviewTextActions?, nextValue: () -> PreviewTextActions?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// Which UIKit view in the current page should handle Find, and the commands the menu sends it.
+@MainActor final class PreviewFindCoordinator: ObservableObject {
+    weak var textView: UITextView?
+    weak var webView: WKWebView?
+    var canFind: Bool { textView != nil || webView != nil }
+    func register(textView: UITextView) { webView = nil; self.textView = textView }
+    func register(webView: WKWebView) { textView = nil; self.webView = webView }
+    func clear() { textView = nil; webView = nil }
+    func present() {
+        if let textView {
+            textView.findInteraction?.presentFindNavigator(showingReplace: false)
+        } else if let webView {
+            webView.findInteraction?.presentFindNavigator(showingReplace: false)
+        }
+    }
+}
 
 struct PreviewTextPage: View {
     @AppStorage("file.preview.lineNumbers") private var lineNumbers = true
-    @Environment(\.dynamicTypeSize) private var textSize
     let state: WorkspacePreviewModel.TextState
     @Binding var markdownMode: PreviewMarkdownMode
     var localContext: MarkdownImageContext? = nil
     var choose: (PreviewTextEncoding) -> Void
+    @EnvironmentObject private var find: PreviewFindCoordinator
+
+    private var showsRendered: Bool { state.kind == .markdown && markdownMode == .rendered }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .top) {
-                PreviewEncodingBar(encoding: state.encoding, confidence: state.confidence, choose: choose)
-                if state.encoding != nil, state.kind != .markdown || markdownMode == .source {
-                    Button { lineNumbers.toggle() } label: {
-                        Label("Line numbers", systemImage: lineNumbers ? "list.number" : "text.alignleft")
-                            .labelStyle(.iconOnly)
-                    }
-                    .accessibilityValue(lineNumbers ? String(localized: "On") : String(localized: "Off"))
-                    .accessibilityIdentifier("file.preview.line-numbers")
-                }
-            }
-            .padding(.horizontal).padding(.bottom, 8)
-            if state.kind == .markdown, state.encoding != nil, state.failure == nil {
-                markdownPicker
-                    .padding(.horizontal)
-
-            }
             if let note = state.note {
                 Text(note)
                     .font(.footnote)
@@ -51,7 +72,7 @@ struct PreviewTextPage: View {
             } else if state.encoding == nil {
                 ContentUnavailableView("Files", systemImage: "textformat", description: Text(state.prompt ?? ""))
                     .accessibilityIdentifier("file.preview.encoding.prompt")
-            } else if state.kind == .markdown, markdownMode == .rendered {
+            } else if showsRendered {
                 PreviewMarkdownView(markdown: state.text, localContext: localContext)
                     .ignoresSafeArea(.container, edges: .bottom)
             } else {
@@ -59,54 +80,68 @@ struct PreviewTextPage: View {
                     .ignoresSafeArea(.container, edges: .bottom)
             }
         }
-    }
-
-    @ViewBuilder
-    private var markdownPicker: some View {
-        let picker = Picker("Markdown", selection: $markdownMode) {
-            ForEach(PreviewMarkdownMode.allCases) { mode in
-                Text(mode.title).tag(mode)
-            }
-        }
-        .accessibilityIdentifier("file.preview.markdown.mode")
-        Group {
-            if textSize >= .xxxLarge {
-                picker.pickerStyle(.menu)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    picker.pickerStyle(.segmented)
-                    picker.pickerStyle(.menu)
-                }
-            }
-        }.swipeSelection($markdownMode, values: PreviewMarkdownMode.allCases)
+        // An undecodable file still needs its encoding menu, so publish even when there is no text.
+        .preference(key: PreviewTextActionsKey.self, value: PreviewTextActions(
+            text: state.failure == nil && state.encoding != nil ? state.text : "",
+            encoding: state.encoding, confidence: state.confidence,
+            isMarkdown: state.kind == .markdown, rendered: showsRendered))
+        .onDisappear { find.clear() }
     }
 }
 
-struct PreviewEncodingBar: View {
-    var encoding: PreviewTextEncoding?
-    var confidence: PreviewEncodingConfidence?
-    var choose: (PreviewTextEncoding) -> Void
+/// The page's Contents toolbar: Source/Rendered for Markdown, then a menu with find, copy,
+/// share, line numbers and the text encoding. Kept out of the content so the file starts higher.
+struct PreviewContentsToolbar: ViewModifier {
+    @AppStorage("file.preview.lineNumbers") private var lineNumbers = true
+    let actions: PreviewTextActions?
+    @Binding var markdownMode: PreviewMarkdownMode
+    let path: String
+    /// Passed in rather than read from the environment: the toolbar is attached to the same view that
+    /// receives the environment object, so the object is not visible to it yet.
+    @ObservedObject var find: PreviewFindCoordinator
+    let choose: (PreviewTextEncoding) -> Void
 
-    var body: some View {
-        Menu {
-            ForEach(PreviewTextEncoding.allCases) { item in
-                Button {
-                    choose(item)
-                } label: {
-                    if item == encoding {
-                        Label(item.title, systemImage: "checkmark")
-                    } else {
-                        Text(item.title)
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let actions {
+                if actions.isMarkdown, !actions.text.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            markdownMode = markdownMode == .rendered ? .source : .rendered
+                        } label: {
+                            Label(markdownMode == .rendered ? "Show Source" : "Show Rendered",
+                                  systemImage: markdownMode == .rendered ? "chevron.left.forwardslash.chevron.right" : "doc.richtext")
+                        }
+                        .accessibilityIdentifier("file.preview.markdown.mode")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if !actions.text.isEmpty {
+                            Button("Find in File", systemImage: "magnifyingglass") { find.present() }
+                                .disabled(!find.canFind)
+                            Section {
+                                Button("Copy Text", systemImage: "doc.on.doc") { UIPasteboard.general.string = actions.text }
+                                Button("Copy Path", systemImage: "link") { UIPasteboard.general.string = path }
+                                ShareLink(item: actions.text) { Label("Share Text", systemImage: "square.and.arrow.up") }
+                            }
+                            if !(actions.isMarkdown && actions.rendered) {
+                                Toggle(isOn: $lineNumbers) { Label("Line numbers", systemImage: "list.number") }
+                            }
+                        }
+                        Picker(selection: Binding(get: { actions.encoding }, set: { if let value = $0 { choose(value) } })) {
+                            ForEach(PreviewTextEncoding.allCases) { Text($0.title).tag(Optional($0)) }
+                        } label: {
+                            Label(PreviewLabels.encodingCaption(encoding: actions.encoding, confidence: actions.confidence), systemImage: "textformat")
+                        }
+                        .pickerStyle(.menu)
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                    .accessibilityIdentifier("file.preview.more")
+                }
             }
-        } label: {
-            Text(PreviewLabels.encodingCaption(encoding: encoding, confidence: confidence))
-                .font(.footnote)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityIdentifier("file.preview.encoding")
     }
 }
 

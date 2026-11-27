@@ -75,6 +75,8 @@ struct PreviewContentsPage: View {
     let repo: URL
     let source: PreviewSource
     @StateObject private var model = WorkspacePreviewModel()
+    @StateObject private var find = PreviewFindCoordinator()
+    @State private var textActions: PreviewTextActions?
 
     var body: some View {
         Group {
@@ -158,6 +160,9 @@ struct PreviewContentsPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environmentObject(find)
+        .onPreferenceChange(PreviewTextActionsKey.self) { textActions = $0 }
+        .modifier(PreviewContentsToolbar(actions: textActions, markdownMode: $model.markdownMode, path: source.path, find: find) { model.choose($0) })
         .task(id: PreviewRequestKey(repo: repo, source: source)) {
             await model.load(repo: repo, source: source)
         }
@@ -178,45 +183,30 @@ private struct FileHistoryList: View {
 
     var body: some View {
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("History follows HEAD through first parents and similar-file renames.")
-                    if let error = model.error {
-                        Text(error).foregroundStyle(.red)
-                    } else if !model.isLoading && model.items.isEmpty {
-                        Text("No commits for this file on the current branch.")
-                    } else {
-                        RepositorySearchStatus(loading: model.isLoading, count: model.items.count, scanned: model.scanned, hasMore: model.hasMore)
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                if model.error == nil {
+            if let error = model.error {
+                Section { Text(error).foregroundStyle(.red) }
+            } else if !model.isLoading && model.items.isEmpty {
+                Section { Text("No commits for this file on the current branch.").foregroundStyle(.secondary) }
+            } else {
+                Section {
                     ForEach(model.items) { entry in
-                        HStack(spacing: 4) {
-                            NavigationLink {
-                                FileRevisionPage(repo: repo, entry: entry)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(entry.commit.summary)
-                                    Text(FileInspectionLabels.change(entry))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(entry.commit.author + " · " + entry.commit.date.formatted())
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(String(entry.commit.id.prefix(12)))
-                                        .font(.caption.monospaced())
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                        NavigationLink {
+                            FileRevisionPage(repo: repo, entry: entry)
+                        } label: {
+                            FileHistoryRow(entry: entry)
                         }
                         .commitCopyActions(repo: repo, oid: entry.commit.id)
                     }
                     if model.hasMore {
                         Button("Load More History") { Task { await model.loadMore() } }
                             .disabled(model.isLoading)
+                    }
+                } footer: {
+                    // The explanation and the counts are reference material, so they sit under the
+                    // list in small type instead of pushing the first commit down the screen.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("History follows HEAD through first parents and similar-file renames.")
+                        RepositorySearchStatus(loading: model.isLoading, count: model.items.count, scanned: model.scanned, hasMore: model.hasMore)
                     }
                 }
             }
@@ -233,6 +223,46 @@ private struct FileHistoryList: View {
             }
         }
         .onDisappear { model.cancel() }
+    }
+}
+
+/// One commit in a file's history, laid out like a row of the Commits tab: the summary first,
+/// then who and when, with the short hash trailing. The kind of change is an icon.
+private struct FileHistoryRow: View {
+    let entry: FileHistoryEntry
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: FileInspectionLabels.symbol(entry.kind))
+                .foregroundStyle(FileInspectionLabels.tint(entry.kind))
+                .imageScale(.large)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.commit.summary)
+                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(entry.commit.author) · \(CommitHistoryLabel<EmptyView>.when(entry.commit.date))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(String(entry.commit.id.prefix(7)))
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.tertiary)
+                        .fixedSize()
+                }
+                // A rename names the old path; the other kinds are already told by the icon.
+                if entry.kind == .renamed {
+                    Text(FileInspectionLabels.change(entry))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("\(FileInspectionLabels.change(entry)), \(entry.commit.summary)"))
     }
 }
 
@@ -348,6 +378,24 @@ private struct FileBlameList: View {
 }
 
 enum FileInspectionLabels {
+    static func symbol(_ kind: FileChangeKind) -> String {
+        switch kind {
+        case .added: "plus.circle.fill"
+        case .modified: "pencil.circle.fill"
+        case .deleted: "minus.circle.fill"
+        case .renamed: "arrow.right.circle.fill"
+        }
+    }
+
+    static func tint(_ kind: FileChangeKind) -> Color {
+        switch kind {
+        case .added: .green
+        case .modified: .orange
+        case .deleted: .red
+        case .renamed: .blue
+        }
+    }
+
     static func change(_ entry: FileHistoryEntry) -> String {
         switch entry.kind {
         case .added: String(localized: "Added")
@@ -363,6 +411,7 @@ struct SourceTextView: UIViewRepresentable {
     let text: String
     let spans: [SyntaxSpan]
     var lineNumbers = false
+    @EnvironmentObject private var find: PreviewFindCoordinator
 
     func makeUIView(context: Context) -> NumberedSourceTextView {
         // Line numbers use NSLayoutManager; start with it to keep UIKit from
@@ -381,6 +430,9 @@ struct SourceTextView: UIViewRepresentable {
 #endif
         view.attributedText = attributed(font: font)
         view.configureLineNumbers(lineNumbers, pointSize: font.pointSize)
+        // The system find bar, the same one Notes and Safari use.
+        view.isFindInteractionEnabled = true
+        find.register(textView: view)
         return view
     }
 

@@ -128,6 +128,7 @@ actor MarkdownRenderer {
 struct PreviewMarkdownView: View {
     let markdown: String
     var localContext: MarkdownImageContext? = nil
+    @EnvironmentObject private var find: PreviewFindCoordinator
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var pointSize = 17.0
     @State private var remoteImages = 0
@@ -147,7 +148,7 @@ struct PreviewMarkdownView: View {
                 .padding(.horizontal).padding(.vertical, 8)
                 .accessibilityIdentifier("file.preview.markdown.remote-images")
             }
-            MarkdownWebPreview(markdown: markdown, pointSize: pointSize, dark: colorScheme == .dark, imagesAllowed: approvedSource == markdown, localContext: localContext) {
+            MarkdownWebPreview(markdown: markdown, pointSize: pointSize, dark: colorScheme == .dark, imagesAllowed: approvedSource == markdown, localContext: localContext, register: { find.register(webView: $0) }) {
                 remoteImages = $0
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -162,6 +163,7 @@ struct MarkdownWebPreview: UIViewRepresentable {
     let dark: Bool
     let imagesAllowed: Bool
     var localContext: MarkdownImageContext? = nil
+    var register: (WKWebView) -> Void = { _ in }
     var discoveredImages: (Int) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -186,6 +188,8 @@ struct MarkdownWebPreview: UIViewRepresentable {
         view.underPageBackgroundColor = .clear
         view.accessibilityIdentifier = "file.preview.markdown"
         view.allowsLinkPreview = false
+        view.isFindInteractionEnabled = true
+        register(view)
         return view
     }
     func updateUIView(_ view: WKWebView, context: Context) {
