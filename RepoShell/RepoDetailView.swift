@@ -509,42 +509,57 @@ struct RepoDetailView: View {
     }
 
     private var statusView: some View {
-        List {
-            Section("Status") {
-                NavigationLink("Resolve conflicts") { ConflictResolutionPage(name: name) }
-                if isLoadingStatus && !statusLoaded { ProgressView() }
-                Text(statusLoaded ? (statusText.isEmpty ? String(localized: "No changes") : statusText) : "")
-                    .accessibilityIdentifier("repository.status.summary")
-                    .font(.body.monospaced())
-                    .textSelection(.enabled)
-                if let sync, statusLoaded, sync.ahead > 0 || sync.behind > 0 {
-                    Text(String(format: String(localized: "Your branch is %@ ahead and %@ behind."), "\(sync.ahead)", "\(sync.behind)"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+        let staged = StatusPresentation.staged(changes)
+        let unstaged = StatusPresentation.unstaged(changes)
+        return List {
+            if isLoadingStatus || statusLoaded {
+                Section {
+                    if isLoadingStatus && !statusLoaded { ProgressView() }
+                    if statusLoaded {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                Image(systemName: changes.isEmpty ? "checkmark.circle.fill" : "doc.badge.ellipsis")
+                                    .foregroundStyle(changes.isEmpty ? Color.green : Color.secondary)
+                                    .accessibilityHidden(true)
+                                Text(StatusPresentation.summary(for: changes))
+                                    .accessibilityIdentifier("repository.status.summary")
+                            }
+                            if let sync, sync.ahead > 0 || sync.behind > 0 {
+                                Text(String(format: String(localized: "Your branch is %@ ahead and %@ behind."), "\(sync.ahead)", "\(sync.behind)"))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if StatusPresentation.hasConflicts(changes) {
+                        NavigationLink {
+                            ConflictResolutionPage(name: name)
+                        } label: {
+                            Label("Resolve conflicts", systemImage: "exclamationmark.triangle")
+                        }
+                    }
                 }
             }
-            Section {
-                if statusLoaded && changes.filter(\.staged).isEmpty {
-                    Text("No changes").foregroundStyle(.secondary)
-                }
-                ForEach(changes.filter(\.staged)) { entry in
-                    statusRow(entry, staged: true)
-                }
-            } header: {
-                bulkHeader("Staged Changes", action: "Unstage All", enabled: changes.contains(where: \.staged)) {
-                    store.unstageAll(name: name)
+            if !staged.isEmpty {
+                Section {
+                    ForEach(staged) { entry in
+                        statusRow(entry, staged: true)
+                    }
+                } header: {
+                    bulkHeader("Staged Changes", action: "Unstage All", enabled: true) {
+                        store.unstageAll(name: name)
+                    }
                 }
             }
-            Section {
-                if statusLoaded && !changes.contains(where: { $0.unstaged || $0.untracked }) {
-                    Text("No changes").foregroundStyle(.secondary)
-                }
-                ForEach(changes.filter { $0.unstaged || $0.untracked }) { entry in
-                    statusRow(entry, staged: false)
-                }
-            } header: {
-                bulkHeader("Unstaged Changes", action: "Stage All", enabled: changes.contains(where: { $0.unstaged || $0.untracked })) {
-                    store.stageAll(name: name)
+            if !unstaged.isEmpty {
+                Section {
+                    ForEach(unstaged) { entry in
+                        statusRow(entry, staged: false)
+                    }
+                } header: {
+                    bulkHeader("Unstaged Changes", action: "Stage All", enabled: true) {
+                        store.stageAll(name: name)
+                    }
                 }
             }
         }
@@ -618,7 +633,15 @@ struct RepoDetailView: View {
     }
 
     private func ordinaryStatusRow(_ entry: StatusEntry, staged: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let canRestore = !staged && !entry.untracked && operation?.needsAttention != true
+        let busy = store.isBusy || preparingRestore
+        let toggleTitle = staged ? String(localized: "Unstage") : String(localized: "Stage")
+        let toggleSymbol = staged ? "minus.circle" : "plus.circle"
+        let toggle = {
+            if staged { store.unstage(name: name, entry: entry) }
+            else { store.stage(name: name, entry: entry) }
+        }
+        return VStack(alignment: .leading, spacing: 8) {
             NavigationLink {
                 DiffPage(repo: repoURL, path: entry.path, scope: staged ? .staged : .worktree)
             } label: {
@@ -627,13 +650,32 @@ struct RepoDetailView: View {
                     Text(label(entry)).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            FileStatusActions(staged: staged,
-                              canRestore: !staged && !entry.untracked && operation?.needsAttention != true,
-                              busy: store.isBusy || preparingRestore,
-                              onStage: {
-                if staged { store.unstage(name: name, entry: entry) }
-                else { store.stage(name: name, entry: entry) }
-            }, onRestore: { prepareRestore(entry.path) })
+            if textSize.isAccessibilitySize {
+                // Swipe actions are hard to find and to use at these sizes, so keep visible buttons.
+                FileStatusActions(staged: staged, canRestore: canRestore, busy: busy,
+                                  onStage: toggle, onRestore: { prepareRestore(entry.path) })
+            }
+        }
+        .swipeActions(edge: .leading) {
+            Button(toggleTitle, systemImage: toggleSymbol, action: toggle)
+                .tint(staged ? .orange : .green)
+                .disabled(busy)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            // The ellipsis promises a confirmation, which is what this opens.
+            if canRestore {
+                Button("Discard Changes…", systemImage: "trash", role: .destructive) { prepareRestore(entry.path) }
+                    // The app-wide accent colour otherwise turns this teal instead of the system red.
+                    .tint(.red)
+                    .disabled(busy)
+            }
+        }
+        .contextMenu {
+            Button(toggleTitle, systemImage: toggleSymbol, action: toggle).disabled(busy)
+            if canRestore {
+                Button("Discard Changes…", systemImage: "trash", role: .destructive) { prepareRestore(entry.path) }
+                    .disabled(busy)
+            }
         }
     }
 

@@ -1463,6 +1463,22 @@
         }
       }
     },
+    "Changed files: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更ファイル: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变更的文件:%lld"
+          }
+        }
+      }
+    },
     "Changes" : {
       "localizations" : {
         "ja" : {
@@ -12964,6 +12980,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作区位于 %@。"
+          }
+        }
+      }
+    },
+    "Working tree clean" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業ツリーはクリーンです"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作区是干净的"
           }
         }
       }

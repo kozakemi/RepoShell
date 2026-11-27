@@ -165,6 +165,68 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.exists)
     }
 
+    // MARK: Status tab
+
+    private func openStatus() {
+        let status = app.tabBars.buttons["Status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 15)); status.tap()
+        XCTAssertTrue(app.staticTexts["repository.status.summary"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+    }
+    private func statusRow(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    func testStatusShowsOneSummaryLineInsteadOfTheGitStatusDump() {
+        openStatus()
+        XCTAssertEqual(app.staticTexts["repository.status.summary"].firstMatch.label, "Changed files: 2")
+        for dumped in ["On branch", "Changes not staged", "Untracked files:", "nothing to commit"] {
+            XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", dumped)).firstMatch.exists, dumped)
+        }
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Resolve conflicts")).firstMatch.exists,
+                       "There is no conflict, so no conflict row")
+        XCTAssertFalse(app.buttons["Unstage All"].exists, "An empty Staged section is not shown")
+        XCTAssertTrue(app.buttons["Stage All"].exists)
+        capture("Status summary")
+    }
+
+    func testSwipingARowRightStagesTheFile() {
+        openStatus()
+        let draft = statusRow("draft.txt")
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        draft.swipeRight()
+        // A full swipe runs the action by itself; a shorter one leaves the button to tap.
+        let stage = app.buttons["Stage"].firstMatch
+        if stage.waitForExistence(timeout: 2) { stage.tap() }
+        XCTAssertTrue(app.buttons["Unstage All"].firstMatch.waitForExistence(timeout: 10), "The Staged section must appear")
+        XCTAssertEqual(app.staticTexts["repository.status.summary"].firstMatch.label, "Changed files: 2", "Staging does not change the file count")
+    }
+
+    func testSwipingATrackedRowLeftAsksBeforeDiscardingAndUntrackedHasNoDiscard() {
+        openStatus()
+        let note = statusRow("note.txt")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.swipeLeft()
+        let discard = app.buttons["Discard Changes…"].firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 5)); discard.tap()
+        XCTAssertTrue(app.navigationBars["Discard Unstaged Changes?"].waitForExistence(timeout: 10), "Discarding must be confirmed")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Discard Unstaged Changes?"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "Cancelling keeps the file's changes")
+        XCTAssertEqual(app.staticTexts["repository.status.summary"].firstMatch.label, "Changed files: 2")
+
+        statusRow("draft.txt").swipeLeft()
+        XCTAssertFalse(app.buttons["Discard Changes…"].firstMatch.waitForExistence(timeout: 2), "An untracked file has nothing to restore")
+    }
+
+    func testLongPressOnAStatusRowOffersStageAndDiscard() {
+        openStatus()
+        let note = statusRow("note.txt")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Stage"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Discard Changes…"].firstMatch.exists)
+    }
+
     func testConsoleBranchAndControlsShareOneRow() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()

@@ -102,4 +102,33 @@ final class SpacingPageQATests: XCTestCase {
             XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
         }
     }
+
+    func testStatusKeepsVisibleButtonsAtAccessibilitySizes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        let status = app.tabBars.buttons["Status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 20)); status.tap()
+        XCTAssertTrue(app.staticTexts["repository.status.summary"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        // Swipe actions are hard to use at these sizes, so the row keeps its own buttons.
+        XCTAssertTrue(app.buttons["Stage"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Discard Changes…"].firstMatch.exists)
+    }
+
+    func testStatusOfACleanRepositoryIsOneLineWithNoSections() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "--gesture-qa-clean", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let status = app.tabBars.buttons["Status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 20)); status.tap()
+        let summary = app.staticTexts["repository.status.summary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(summary.label, "Working tree clean")
+        for gone in ["Stage All", "Unstage All"] {
+            XCTAssertFalse(app.buttons[gone].exists, "\(gone) has nothing to act on")
+        }
+        XCTAssertFalse(app.staticTexts["Staged Changes"].exists || app.staticTexts["Unstaged Changes"].exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Resolve conflicts")).firstMatch.exists)
+    }
 }

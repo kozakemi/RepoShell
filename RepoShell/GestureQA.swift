@@ -33,6 +33,11 @@ struct GestureQAView: View {
                 try Data("A note three folders down.\n".utf8).write(to: deep.appendingPathComponent("note.txt"))
                 try GitClient.stageAll(at: repo)
                 try GitClient.commit(at: repo, message: "Gesture fixture", name: "QA", email: "qa@example.invalid")
+                if !ProcessInfo.processInfo.arguments.contains("--gesture-qa-clean") {
+                    // One untracked file and one edited tracked file, so the Status tab has rows to act on.
+                    try Data("draft\n".utf8).write(to: repo.appendingPathComponent("draft.txt"))
+                    try Data("A note three folders down, edited.\n".utf8).write(to: deep.appendingPathComponent("note.txt"))
+                }
                 RepoDetailCache.remove("Gesture QA")
                 store = RepoStore(root: root, reloadOnStart: false)
             } catch { self.error = error.localizedDescription }
