@@ -11,6 +11,7 @@ struct RepoShellApp: App {
             Group {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--terminal-reset-qa") { TerminalResetQAView() }
+                else if ProcessInfo.processInfo.arguments.contains("--list-qa") { ListQAView() }
                 else if ProcessInfo.processInfo.arguments.contains("--gesture-qa") { GestureQAView() }
                 else { regularContent }
                 #else

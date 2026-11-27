@@ -13,6 +13,17 @@ struct RepoListView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
+                // Order on screen: large title, repository count, search box, then the repositories.
+                if !store.repos.isEmpty {
+                    Section {
+                        searchField
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    } header: {
+                        Text(repoCountText)
+                    }
+                }
                 Section {
                     ForEach(filteredRepos) { repo in
                         NavigationLink(value: repo.name) {
@@ -32,12 +43,10 @@ struct RepoListView: View {
                             .disabled(store.isBusy)
                         }
                     }
-                } header: {
-                    // Sits between the large title and the first row, so it is seen without scrolling.
-                    if !store.repos.isEmpty { Text(repoCountText) }
                 }
             }
             .scrollContentBackground(.hidden)
+            .listSectionSpacing(.compact)
             .contentMargins(.top, 4, for: .scrollContent)
             .contentMargins(.bottom, 88, for: .scrollContent)
             .overlay {
@@ -76,9 +85,6 @@ struct RepoListView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("RepoShell")
             .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $searchQuery, prompt: Text("Search repositories"))
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if store.isBusy {
@@ -193,6 +199,32 @@ struct RepoListView: View {
                 .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
         }
         .buttonStyle(.plain)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Search repositories", text: $searchQuery)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .accessibilityIdentifier("repositories.search")
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .padding(4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear search"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color(.systemGray5), in: Capsule())
     }
 
     private var detailDescription: Text {
