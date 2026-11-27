@@ -41,28 +41,3 @@ struct GestureQAView: View {
 }
 
 #endif
-
-#if DEBUG
-/// Opt-in UI automation fixture: the real repository list over three disposable local repositories.
-struct ListQAView: View {
-    @State private var store: RepoStore?
-    var body: some View {
-        Group {
-            if let store { RepoListView().environmentObject(store) } else { ProgressView() }
-        }.task {
-            guard store == nil else { return }
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("list-qa-" + UUID().uuidString)
-            for name in ["alpha-service", "beta-tools", "docs-site"] {
-                try? GitClient.initialize(name: name, root: root)
-                let repo = root.appendingPathComponent(name)
-                try? Data("x\n".utf8).write(to: repo.appendingPathComponent("a.txt"))
-                try? GitClient.stageAll(at: repo)
-                try? GitClient.commit(at: repo, message: "init", name: "QA", email: "qa@example.invalid")
-            }
-            let created = RepoStore(root: root, reloadOnStart: false)
-            await created.reload()
-            store = created
-        }
-    }
-}
-#endif

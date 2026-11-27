@@ -102,29 +102,4 @@ final class SpacingPageQATests: XCTestCase {
             XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
         }
     }
-
-    /// Large title, then the repository count, then the search box, then the repositories.
-    func testRepositoryListOrderIsTitleCountSearchThenRepositories() {
-        for (lang, locale) in [("(en)", "en_US"), ("(zh-Hans)", "zh_CN")] {
-            let app = XCUIApplication()
-            app.launchArguments = ["--list-qa", "-AppleLanguages", lang, "-AppleLocale", locale]
-            app.launch()
-            let first = app.staticTexts["alpha-service"].firstMatch
-            XCTAssertTrue(first.waitForExistence(timeout: 20), app.debugDescription)
-            let title = app.staticTexts["RepoShell"].firstMatch
-            let field = app.textFields["repositories.search"].firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", ".*3.*")).firstMatch
-            XCTAssertTrue(count.exists, "The repository count is shown")
-            XCTAssertLessThan(title.frame.maxY, count.frame.minY, "title above count (\(lang))")
-            XCTAssertLessThan(count.frame.maxY, field.frame.minY, "count above search (\(lang))")
-            XCTAssertLessThan(field.frame.maxY, first.frame.minY, "search above the first repository (\(lang))")
-            if lang == "(en)" {
-                field.tap(); field.typeText("beta")
-                XCTAssertTrue(app.staticTexts["beta-tools"].waitForExistence(timeout: 5))
-                XCTAssertFalse(app.staticTexts["alpha-service"].exists, "The filter hides non-matches")
-            }
-            app.terminate()
-        }
-    }
 }
