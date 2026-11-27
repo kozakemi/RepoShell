@@ -85,10 +85,11 @@ enum RepoDetailCache {
     static let allHistoryKey = "all"
     private static let prefix = "reposhell.detailCache.v1."
 
-    static func historyKey(allBranches: Bool, selectedBranch: String?) -> String {
-        if !allBranches { return "current" }
-        if let selectedBranch, !selectedBranch.isEmpty { return "branch:" + selectedBranch }
-        return allHistoryKey
+    /// The Commits tab lists only what is checked out. The key carries the branch (or the detached
+    /// commit) so a page cached for one branch is never shown after switching to another.
+    static func currentHistoryKey(branch: String, detachedOID: String?) -> String {
+        if let detachedOID, !detachedOID.isEmpty { return "detached:" + detachedOID }
+        return "branch:" + branch
     }
 
     static func load(_ repoName: String) -> RepoDetailSnapshot? {

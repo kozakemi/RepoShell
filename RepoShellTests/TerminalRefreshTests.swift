@@ -38,9 +38,11 @@ import XCTest
         XCTAssertEqual(decoded.histories[RepoDetailCache.allHistoryKey]?.first?.id, "abc")
         XCTAssertFalse(decoded.statusLoaded)
         XCTAssertNil(decoded.rootEntries)
-        XCTAssertEqual(RepoDetailCache.historyKey(allBranches: true, selectedBranch: nil), RepoDetailCache.allHistoryKey)
-        XCTAssertEqual(RepoDetailCache.historyKey(allBranches: true, selectedBranch: "feature"), "branch:feature")
-        XCTAssertEqual(RepoDetailCache.historyKey(allBranches: false, selectedBranch: nil), "current")
+        // A cached page belongs to one checked-out branch, so switching branches can never reuse it.
+        XCTAssertEqual(RepoDetailCache.currentHistoryKey(branch: "main", detachedOID: nil), "branch:main")
+        XCTAssertNotEqual(RepoDetailCache.currentHistoryKey(branch: "main", detachedOID: nil),
+                          RepoDetailCache.currentHistoryKey(branch: "feature", detachedOID: nil))
+        XCTAssertEqual(RepoDetailCache.currentHistoryKey(branch: "main", detachedOID: "abc"), "detached:abc")
         XCTAssertNoThrow(try TerminalRuntime.endingSession(forRepo: "missing-" + UUID().uuidString) {})
     }
 

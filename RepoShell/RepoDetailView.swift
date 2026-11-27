@@ -35,8 +35,8 @@ struct RepoDetailView: View {
     @State private var loadError: String?
     @State private var linkedFolder: WorktreeLink.Location?
     @State private var pickFolder = false
-    @State private var allBranches = true
-    @State private var selectedBranch: String?
+    /// Cache key of the branch whose commits `history` currently holds.
+    @State private var displayedHistoryKey: String?
     @State private var branches: [BranchInfo] = []
     @State private var remotes: [RemoteInfo] = []
     @State private var sync: SyncCounts?
@@ -144,7 +144,6 @@ struct RepoDetailView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarTitleMenu { historyFilterMenu }
         .confirmationDialog(
             "Cherry-pick this commit?",
             isPresented: Binding(get: { cherryPickTarget != nil }, set: { if !$0 { cherryPickTarget = nil } }),
@@ -162,8 +161,7 @@ struct RepoDetailView: View {
         .toolbar {
             if section == 1 {
                 NavigationLink {
-                    let ref = selectedBranchInfo.map { ($0.isRemote ? "refs/remotes/" : "refs/heads/") + $0.name }
-                    HistorySearchPage(repo: repoURL, scope: allBranches ? ref.map { .reference($0) } ?? .all : .current, selectedReference: ref)
+                    HistorySearchPage(repo: repoURL, scope: .current)
                 } label: { Label("Search History", systemImage: "magnifyingglass") }
                 NavigationLink { CommitComparisonPage(repo: repoURL) } label: {
                     Label("Compare Commits", systemImage: "arrow.left.arrow.right")
@@ -280,24 +278,6 @@ struct RepoDetailView: View {
                 } else { requestLoad(showSpinner: false) }
             }
         }
-        .onChange(of: allBranches) { _, isAll in
-            if isAll {
-                showCachedHistory()
-                requestLoad(showSpinner: false)
-            } else {
-                let sameAsCurrent = selectedBranch == branch
-                if selectedBranch != nil { selectedBranch = nil }
-                if !sameAsCurrent {
-                    showCachedHistory()
-                    requestLoad(showSpinner: false)
-                }
-            }
-        }
-        .onChange(of: selectedBranch) { _, _ in
-            guard allBranches else { return }
-            showCachedHistory()
-            requestLoad(showSpinner: false)
-        }
         .onChange(of: section) { _, newSection in
             terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
             if newSection == 1 {
@@ -313,94 +293,6 @@ struct RepoDetailView: View {
     private var changeCount: Int { changes.count }
     private var canSync: Bool { !store.isBusy && terminal.nativeAccessReady && !remotes.isEmpty }
     private var remoteChoice: String? { selectedRemote.isEmpty ? nil : selectedRemote }
-
-    private var selectedBranchInfo: BranchInfo? {
-        guard let selectedBranch else { return nil }
-        return branches.first { $0.name == selectedBranch }
-    }
-
-    private func checkout(_ branch: BranchInfo) {
-        if branch.isRemote {
-            let localName = branch.name
-                .split(separator: "/", maxSplits: 1)
-                .dropFirst()
-                .joined(separator: "/")
-            store.checkoutRemote(name: name, branch: branch.name)
-            if !localName.isEmpty { selectedBranch = localName }
-        } else {
-            store.checkout(name: name, branch: branch.name)
-        }
-    }
-
-    /// Which commits the Commits tab lists. One value, so the menu shows exactly one checkmark.
-    private enum HistoryScope: Hashable {
-        case current
-        case all
-        case branch(String)
-    }
-
-    private var historyScope: Binding<HistoryScope> {
-        Binding(
-            get: {
-                if !allBranches { return .current }
-                return selectedBranch.map(HistoryScope.branch) ?? .all
-            },
-            set: { scope in
-                switch scope {
-                case .current:
-                    allBranches = false
-                case .all:
-                    selectedBranch = nil
-                    allBranches = true
-                case .branch(let name):
-                    // Set the branch first: while "This branch" is active that change is ignored,
-                    // and turning on "all" then loads once with the new branch.
-                    selectedBranch = name
-                    allBranches = true
-                }
-            }
-        )
-    }
-
-    /// Branch scope for the Commits tab, opened from the navigation title so the list starts at the commits.
-    @ViewBuilder
-    private var historyFilterMenu: some View {
-        if section == 1 {
-            Picker("Branches", selection: historyScope) {
-                Text("This branch").tag(HistoryScope.current)
-                Text("All branches").tag(HistoryScope.all)
-                let localBranches = branches.filter { !$0.isRemote }
-                if !localBranches.isEmpty {
-                    Section("Local branches") {
-                        ForEach(localBranches) { item in
-                            Text(item.name).tag(HistoryScope.branch(item.name))
-                        }
-                    }
-                }
-                let remoteBranches = branches.filter { $0.isRemote && !$0.name.hasSuffix("/HEAD") }
-                if !remoteBranches.isEmpty {
-                    Section("Remote branches") {
-                        ForEach(remoteBranches) { item in
-                            Text(item.name).tag(HistoryScope.branch(item.name))
-                        }
-                    }
-                }
-            }
-            .pickerStyle(.inline)
-            if allBranches, let selected = selectedBranchInfo, !selected.isCurrent {
-                Button {
-                    checkout(selected)
-                } label: {
-                    Label("Checkout", systemImage: "arrow.triangle.branch")
-                }
-            }
-        }
-    }
-
-    private var historyFilterTitle: String {
-        if allBranches { return selectedBranch ?? String(localized: "All branches") }
-        return branch.isEmpty ? String(localized: "This branch") : branch
-    }
 
     private var historyList: some View {
         let rows = CommitGraph.rows(from: history)
@@ -453,8 +345,6 @@ struct RepoDetailView: View {
                                 Task { await loadMoreHistory() }
                             }
                         }
-                    } header: {
-                        Text(historyFilterTitle)
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -669,9 +559,6 @@ struct RepoDetailView: View {
         branches = cached.branches
         remotes = cached.remotes
         cachedHistories = cached.histories
-        if cachedHistories[RepoDetailCache.allHistoryKey] == nil, !cached.history.isEmpty {
-            cachedHistories[RepoDetailCache.allHistoryKey] = cached.history
-        }
         showCachedHistory()
         statusLoaded = cached.statusLoaded
         if statusLoaded {
@@ -685,10 +572,18 @@ struct RepoDetailView: View {
         upstream = cached.upstream
     }
 
-    /// Show the saved page for the current filter. A missing page stays empty
-    /// until its own read finishes; the previously visible filter stays cached.
+    private var currentHistoryKey: String {
+        RepoDetailCache.currentHistoryKey(branch: branch, detachedOID: detachedOID)
+    }
+
+    /// Show the saved page for the checked-out branch. A missing page stays empty until its own
+    /// read finishes, so another branch's commits are never left on screen.
     private func showCachedHistory() {
-        let key = RepoDetailCache.historyKey(allBranches: allBranches, selectedBranch: selectedBranch)
+        showCachedHistory(forKey: currentHistoryKey)
+    }
+
+    private func showCachedHistory(forKey key: String) {
+        displayedHistoryKey = key
         if let rows = cachedHistories[key] {
             history = rows
             historyHasMore = rows.count >= historyPageSize
@@ -712,9 +607,6 @@ struct RepoDetailView: View {
         let url = repoURL
         let sectionAtStart = section
         isLoadingStatus = sectionAtStart == 2
-        let everyBranch = allBranches
-        let branchFilter = selectedBranch
-        let historyKey = RepoDetailCache.historyKey(allBranches: everyBranch, selectedBranch: branchFilter)
         loadError = nil
         if showSpinner { spinnerLoads += 1 }
         defer {
@@ -746,6 +638,9 @@ struct RepoDetailView: View {
             ?? GitClient.host(of: header.origin).flatMap { KeychainStore.load(host: $0)?.username }
         linkedFolder = header.linkedFolder
         upstream = header.upstream
+        let historyKey = RepoDetailCache.currentHistoryKey(branch: header.branch, detachedOID: header.detachedOID)
+        // A checkout changes which commits belong here: drop the previous branch's rows now.
+        if displayedHistoryKey != historyKey { showCachedHistory(forKey: historyKey) }
 
         var snapshot = RepoDetailCache.load(name) ?? RepoDetailSnapshot()
         snapshot.detachedOID = detachedOID
@@ -755,20 +650,13 @@ struct RepoDetailView: View {
         snapshot.remotes = remotes
         snapshot.linkedFolder = linkedFolder
         snapshot.upstream = upstream
-        snapshot.allBranches = everyBranch
-        snapshot.selectedBranch = branchFilter
 
         if sectionAtStart == 1, history.isEmpty || historyResetNeeded {
             let showHistorySpinner = history.isEmpty
             if showHistorySpinner { isLoadingHistory = true }
             let historyData = await Task.detached { () -> HistoryData in
                 do {
-                    let commits = try GitClient.history(
-                        at: url,
-                        limit: historyPageSize,
-                        allBranches: everyBranch,
-                        ref: everyBranch ? branchFilter : nil
-                    )
+                    let commits = try GitClient.history(at: url, limit: historyPageSize)
                     return HistoryData(commits: commits, error: nil)
                 } catch {
                     return HistoryData(commits: [], error: error.localizedDescription)
@@ -783,7 +671,6 @@ struct RepoDetailView: View {
                 historyResetNeeded = false
                 cachedHistories[historyKey] = historyData.commits
                 snapshot.histories = cachedHistories
-                if historyKey == RepoDetailCache.allHistoryKey { snapshot.history = historyData.commits }
             }
         }
 
@@ -824,26 +711,17 @@ struct RepoDetailView: View {
         isLoadingMoreHistory = true
         let offset = history.count
         let url = repoURL
-        let everyBranch = allBranches
-        let branchFilter = selectedBranch
+        let key = displayedHistoryKey
         let page = await Task.detached { () -> HistoryData in
             do {
-                let commits = try GitClient.history(
-                    at: url,
-                    limit: historyPageSize,
-                    allBranches: everyBranch,
-                    ref: everyBranch ? branchFilter : nil,
-                    offset: offset
-                )
+                let commits = try GitClient.history(at: url, limit: historyPageSize, offset: offset)
                 return HistoryData(commits: commits, error: nil)
             } catch {
                 return HistoryData(commits: [], error: error.localizedDescription)
             }
         }.value
         isLoadingMoreHistory = false
-        guard offset == history.count,
-              everyBranch == allBranches,
-              branchFilter == selectedBranch else { return }
+        guard offset == history.count, let key, key == displayedHistoryKey else { return }
         loadError = page.error
         if page.error == nil {
             if page.commits.isEmpty {
@@ -851,11 +729,9 @@ struct RepoDetailView: View {
             } else {
                 history.append(contentsOf: page.commits)
                 historyHasMore = page.commits.count >= historyPageSize
-                let key = RepoDetailCache.historyKey(allBranches: everyBranch, selectedBranch: branchFilter)
                 cachedHistories[key] = history
                 if var snapshot = RepoDetailCache.load(name) {
                     snapshot.histories = cachedHistories
-                    if key == RepoDetailCache.allHistoryKey { snapshot.history = history }
                     snapshot.savedAt = Date()
                     RepoDetailCache.save(snapshot, for: name)
                 }
