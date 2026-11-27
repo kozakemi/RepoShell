@@ -85,42 +85,42 @@ struct HistorySearchPage: View {
         _scope = State(initialValue: scope)
     }
     var body: some View {
-        VStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                RepositoryQueryField(query: $query, prompt: "Message, author, or OID prefix")
+        List {
+            Section {
                 HistorySearchFilters(field: $field, scope: $scope, selectedReference: selectedReference)
+            } footer: {
                 Text("Searches the complete reachable history in this scope, including pages not loaded.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }.padding(.horizontal).padding(.top, 8)
-            List {
-                if let error = model.error { Text(error).foregroundStyle(.red) }
-                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text("Enter a query to search history.").foregroundStyle(.secondary) }
-                else {
-                    RepositorySearchStatus(loading: model.isLoading, count: model.items.count, scanned: model.scanned, hasMore: model.hasMore)
-                    if !model.isLoading && model.error == nil && model.items.isEmpty { Text("No matching commits") }
-                }
-                ForEach(model.items) { commit in
-                    HStack(spacing: 4) {
-                        NavigationLink {
-                            CommitDetailView(repo: repo, commit: commit)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(commit.summary)
-                                Text(commit.author + " · " + commit.date.formatted()).font(.caption).foregroundStyle(.secondary)
-                                Text(String(commit.id.prefix(12))).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            }
-                        }
-
-                    }.commitCopyActions(repo: repo, oid: commit.id)
-                }
-                if model.hasMore {
-                    Button("Load More Results") { Task { await model.loadMore() } }.disabled(model.isLoading)
-                }
             }
-            .listStyle(.insetGrouped)
-            .contentMargins(.top, 4, for: .scrollContent)
+            if let error = model.error { Text(error).foregroundStyle(.red) }
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text("Enter a query to search history.").foregroundStyle(.secondary) }
+            else {
+                RepositorySearchStatus(loading: model.isLoading, count: model.items.count, scanned: model.scanned, hasMore: model.hasMore)
+                if !model.isLoading && model.error == nil && model.items.isEmpty { Text("No matching commits") }
+            }
+            ForEach(model.items) { commit in
+                HStack(spacing: 4) {
+                    NavigationLink {
+                        CommitDetailView(repo: repo, commit: commit)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(commit.summary)
+                            Text(commit.author + " · " + commit.date.formatted()).font(.caption).foregroundStyle(.secondary)
+                            Text(String(commit.id.prefix(12))).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+
+                }.commitCopyActions(repo: repo, oid: commit.id)
+            }
+            if model.hasMore {
+                Button("Load More Results") { Task { await model.loadMore() } }.disabled(model.isLoading)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("Message, author, or OID prefix"))
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Search History")
         .task(id: HistorySearchRequest(query: query, field: field, scope: scope, revision: store.revision)) {
             let query = query, field = field, scope = scope, repo = repo
@@ -138,34 +138,34 @@ struct FileSearchPage: View {
     @State private var query = ""
     @StateObject private var model = RepositorySearchModel<WorkEntry>()
     var body: some View {
-        VStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                RepositoryQueryField(query: $query, prompt: "File name or relative path")
-                Text("Searches files throughout the working folder, including hidden and untracked files. Git metadata and symbolic links are excluded.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }.padding(.horizontal).padding(.top, 8)
-            List {
+        List {
+            Section {
                 if let error = model.error { Text(error).foregroundStyle(.red) }
                 if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text("Enter a query to search files.").foregroundStyle(.secondary) }
                 else {
                     RepositorySearchStatus(loading: model.isLoading, count: model.items.count, scanned: model.scanned, hasMore: model.hasMore)
                     if !model.isLoading && model.error == nil && model.items.isEmpty { Text("No matching files") }
                 }
-                ForEach(model.items) { entry in
-                    NavigationLink {
-                        FilePreview(repo: repo, relative: entry.path, name: entry.name)
-                    } label: {
-                        Label { Text(entry.path).font(.body.monospaced()) } icon: { Image(systemName: "doc.text") }
-                    }
-                }
-                if model.hasMore {
-                    Button("Load More Results") { Task { await model.loadMore() } }.disabled(model.isLoading)
+            } footer: {
+                Text("Searches files throughout the working folder, including hidden and untracked files. Git metadata and symbolic links are excluded.")
+            }
+            ForEach(model.items) { entry in
+                NavigationLink {
+                    FilePreview(repo: repo, relative: entry.path, name: entry.name)
+                } label: {
+                    Label { Text(entry.path).font(.body.monospaced()) } icon: { Image(systemName: "doc.text") }
                 }
             }
-            .listStyle(.insetGrouped)
-            .contentMargins(.top, 4, for: .scrollContent)
+            if model.hasMore {
+                Button("Load More Results") { Task { await model.loadMore() } }.disabled(model.isLoading)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("File name or relative path"))
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Search Files")
         .task(id: FileSearchRequest(query: query, revision: store.revision)) {
             let query = query, repo = repo

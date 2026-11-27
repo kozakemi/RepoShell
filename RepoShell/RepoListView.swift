@@ -12,84 +12,72 @@ struct RepoListView: View {
 
     var body: some View {
         NavigationSplitView {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("RepoShell")
-                            .font(.largeTitle.bold())
-                        Text(repoCountText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    searchField
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 4)
-
-                List(selection: $selection) {
-                    Section {
-                        ForEach(filteredRepos) { repo in
-                            NavigationLink(value: repo.name) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(repo.name)
-                                        .font(.headline)
-                                    Text(subtitle(repo))
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .swipeActions {
-                                Button("Delete") {
-                                    pendingDelete = repo.name
-                                }
-                                .tint(.red)
-                                .disabled(store.isBusy)
+            List(selection: $selection) {
+                Section {
+                    ForEach(filteredRepos) { repo in
+                        NavigationLink(value: repo.name) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(repo.name)
+                                    .font(.headline)
+                                Text(subtitle(repo))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
                             }
                         }
-                    }
-                }
-                .scrollContentBackground(.hidden)
-                .contentMargins(.top, 4, for: .scrollContent)
-                .contentMargins(.bottom, 88, for: .scrollContent)
-                .overlay {
-                    if store.repos.isEmpty {
-                        ContentUnavailableView {
-                            Label("No repositories yet", systemImage: "folder")
-                        } description: {
-                            Text("Clone or create a repository, then use native Git or open its Shell.")
-                        } actions: {
-                            Button {
-                                showAdd = true
-                            } label: {
-                                Text("Add repository").foregroundStyle(Color("AccentForeground"))
+                        .swipeActions {
+                            Button("Delete") {
+                                pendingDelete = repo.name
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Color("AccentColor"))
+                            .tint(.red)
                             .disabled(store.isBusy)
                         }
-                    } else if filteredRepos.isEmpty {
-                        ContentUnavailableView(
-                            "No repositories found",
-                            systemImage: "magnifyingglass",
-                            description: Text("Try a different name or branch.")
-                        )
                     }
+                } footer: {
+                    if !store.repos.isEmpty { Text(repoCountText) }
                 }
-                .overlay(alignment: .bottomTrailing) {
-                    addButton
-                        .disabled(store.isBusy)
-                        .accessibilityLabel(Text("Add repository"))
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 20)
-                }
-                .refreshable { await store.reload(waitForStatus: false) }
             }
+            .scrollContentBackground(.hidden)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .contentMargins(.bottom, 88, for: .scrollContent)
+            .overlay {
+                if store.repos.isEmpty {
+                    ContentUnavailableView {
+                        Label("No repositories yet", systemImage: "folder")
+                    } description: {
+                        Text("Clone or create a repository, then use native Git or open its Shell.")
+                    } actions: {
+                        Button {
+                            showAdd = true
+                        } label: {
+                            Text("Add repository").foregroundStyle(Color("AccentForeground"))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color("AccentColor"))
+                        .disabled(store.isBusy)
+                    }
+                } else if filteredRepos.isEmpty {
+                    ContentUnavailableView(
+                        "No repositories found",
+                        systemImage: "magnifyingglass",
+                        description: Text("Try a different name or branch.")
+                    )
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                addButton
+                    .disabled(store.isBusy)
+                    .accessibilityLabel(Text("Add repository"))
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 20)
+            }
+            .refreshable { await store.reload(waitForStatus: false) }
             .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 340)
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("RepoShell")
+            .navigationBarTitleDisplayMode(.large)
+            .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search repositories"))
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if store.isBusy {
@@ -204,34 +192,6 @@ struct RepoListView: View {
                 .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
         }
         .buttonStyle(.plain)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-            TextField("Search repositories", text: $searchQuery)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-            if !searchQuery.isEmpty {
-                Button {
-                    searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                        .padding(4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear search"))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            Color(.systemGray5),
-            in: Capsule()
-        )
     }
 
     private var detailDescription: Text {

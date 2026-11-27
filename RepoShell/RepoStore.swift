@@ -857,10 +857,17 @@ final class RepoStore: ObservableObject {
         }
     }
 
-    func createBranch(name: String, branch: String) {
+    func createBranch(name: String, branch: String, startingAt commit: String? = nil) {
         let url = repoURL(name)
         run(String(localized: "Working…"), repository: name) {
-            try GitClient.createBranch(at: url, name: branch, checkout: true)
+            try GitClient.createBranch(at: url, name: branch, checkout: true, startingAt: commit)
+        }
+    }
+
+    func checkoutCommit(name: String, commit: String) {
+        let url = repoURL(name)
+        run(String(localized: "Working…"), repository: name) {
+            try GitClient.checkoutCommit(at: url, commit: commit)
         }
     }
 

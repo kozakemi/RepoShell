@@ -1511,6 +1511,38 @@
         }
       }
     },
+    "Check Out Commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットをチェックアウト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "签出提交"
+          }
+        }
+      }
+    },
+    "Check Out Commit…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットをチェックアウト…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "签出此提交…"
+          }
+        }
+      }
+    },
     "Check Out Tag" : {
       "localizations" : {
         "en" : {
@@ -1568,6 +1600,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始此操作前请检出本地分支。"
+          }
+        }
+      }
+    },
+    "Check out this commit?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコミットをチェックアウトしますか?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要签出这个提交吗?"
           }
         }
       }
@@ -2331,6 +2379,22 @@
         }
       }
     },
+    "Compare with HEAD" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAD と比較"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 HEAD 比较"
+          }
+        }
+      }
+    },
     "Compares the two fixed commit trees directly. The merge base, index, and working folder are not used. Read-only." : {
       "localizations" : {
         "en" : {
@@ -2832,6 +2896,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法追溯这个文件。"
+          }
+        }
+      }
+    },
+    "Could not check out that commit." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのコミットをチェックアウトできません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法签出该提交。"
           }
         }
       }
@@ -5159,6 +5239,22 @@
         }
       }
     },
+    "HEAD will point at “%@” and belong to no branch. Create a branch there to keep new work." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAD は「%@」を指し、どのブランチにも属しません。新しい作業を残すにはそこでブランチを作成してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAD 将指向“%@”,不属于任何分支。要保留新的修改,请在此创建分支。"
+          }
+        }
+      }
+    },
     "HTML is shown as source text and is not loaded as a page." : {
       "localizations" : {
         "ja" : {
@@ -6364,6 +6460,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建分支"
+          }
+        }
+      }
+    },
+    "New Branch from Here…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここから新しいブランチを作成…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从此处新建分支…"
           }
         }
       }
@@ -9786,6 +9898,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动终端"
+          }
+        }
+      }
+    },
+    "Start a new branch at “%@” and switch to it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」から新しいブランチを作成して切り替えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“%@”处新建分支并切换过去。"
           }
         }
       }

@@ -43,6 +43,10 @@ struct RepoDetailView: View {
     @State private var statusText = ""
     @State private var showOperations = false
     @State private var cherryPickTarget: CommitInfo?
+    @State private var branchTarget: CommitInfo?
+    @State private var newBranchName = ""
+    @State private var checkoutTarget: CommitInfo?
+    @State private var compareTarget: CommitInfo?
     @State private var commitTags: [String: [String]] = [:]
     @State private var selectedRemote = ""
     @State private var spinnerLoads = 0
@@ -144,6 +148,41 @@ struct RepoDetailView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
+        .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {
+            TextField("Branch name", text: $newBranchName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Create") {
+                if let commit = branchTarget {
+                    store.createBranch(name: name, branch: newBranchName, startingAt: commit.id)
+                }
+                branchTarget = nil
+            }
+            Button("Cancel", role: .cancel) { branchTarget = nil }
+        } message: {
+            Text(String(format: String(localized: "Start a new branch at “%@” and switch to it."), branchTarget?.summary ?? ""))
+        }
+        .confirmationDialog(
+            "Check out this commit?",
+            isPresented: Binding(get: { checkoutTarget != nil }, set: { if !$0 { checkoutTarget = nil } }),
+            titleVisibility: .visible,
+            presenting: checkoutTarget
+        ) { commit in
+            Button("Check Out Commit") {
+                store.checkoutCommit(name: name, commit: commit.id)
+                checkoutTarget = nil
+            }
+            Button("Cancel", role: .cancel) { checkoutTarget = nil }
+        } message: { commit in
+            Text(String(format: String(localized: "HEAD will point at “%@” and belong to no branch. Create a branch there to keep new work."), commit.summary))
+        }
+        .navigationDestination(item: $compareTarget) { commit in
+            CommitComparisonPage(
+                repo: repoURL,
+                initialBase: comparisonEndpoint(commit, input: commit.id, source: .oidPrefix),
+                initialTarget: history.first.map { comparisonEndpoint($0, input: "HEAD", source: .head) }
+            )
+        }
         .confirmationDialog(
             "Cherry-pick this commit?",
             isPresented: Binding(get: { cherryPickTarget != nil }, set: { if !$0 { cherryPickTarget = nil } }),
@@ -294,6 +333,35 @@ struct RepoDetailView: View {
     private var canSync: Bool { !store.isBusy && terminal.nativeAccessReady && !remotes.isEmpty }
     private var remoteChoice: String? { selectedRemote.isEmpty ? nil : selectedRemote }
 
+    private func comparisonEndpoint(_ info: CommitInfo, input: String, source: ComparisonEndpoint.Source) -> ComparisonEndpoint {
+        ComparisonEndpoint(oid: info.id, input: input, source: source, summary: info.summary, author: info.author, date: info.date)
+    }
+
+    /// The history list walks HEAD, so its first row is the current commit.
+    private func isHead(_ commit: CommitInfo) -> Bool { history.first?.id == commit.id }
+
+    @ViewBuilder
+    private func commitActions(for commit: CommitInfo) -> some View {
+        let idle = !store.isBusy && terminal.nativeAccessReady
+        Button("Compare with HEAD", systemImage: "arrow.left.arrow.right") { compareTarget = commit }
+            .disabled(isHead(commit) || history.isEmpty)
+        Button("New Branch from Here…", systemImage: "arrow.triangle.branch") {
+            newBranchName = ""
+            branchTarget = commit
+        }
+        .disabled(!idle)
+        Button("Check Out Commit…", systemImage: "arrow.down.to.line") { checkoutTarget = commit }
+            .disabled(!idle || (isHead(commit) && detachedOID == nil))
+        Button("Cherry-pick", systemImage: "arrow.triangle.pull") { cherryPickTarget = commit }
+            .disabled(!idle || isHead(commit))
+    }
+
+    /// Pull to refresh re-reads the local repository; it never touches the network.
+    private func reload() async {
+        historyResetNeeded = true
+        await load(showSpinner: false)
+    }
+
     private var historyList: some View {
         let rows = CommitGraph.rows(from: history)
         return Group {
@@ -321,10 +389,7 @@ struct RepoDetailView: View {
 
                             }
                             .commitCopyActions(repo: repoURL, oid: row.commit.id) {
-                                Button("Cherry-pick", systemImage: "arrow.triangle.pull") {
-                                    cherryPickTarget = row.commit
-                                }
-                                .disabled(store.isBusy || !terminal.nativeAccessReady)
+                                commitActions(for: row.commit)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
@@ -350,6 +415,7 @@ struct RepoDetailView: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .contentMargins(.top, 4, for: .scrollContent)
+                .refreshable { await reload() }
             }
         }
     }
@@ -453,6 +519,7 @@ struct RepoDetailView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 4, for: .scrollContent)
+        .refreshable { await reload() }
         .safeAreaInset(edge: .bottom, spacing: 0) { commitComposer }
     }
 
@@ -789,6 +856,7 @@ private struct FileBrowser: View {
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .contentMargins(.top, 4, for: .scrollContent)
+                .refreshable { await load() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

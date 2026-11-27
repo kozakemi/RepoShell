@@ -10,12 +10,16 @@ final class SpacingPageQATests: XCTestCase {
         XCTAssertTrue(searchFiles.waitForExistence(timeout: 15), app.debugDescription)
         searchFiles.tap()
         XCTAssertTrue(app.navigationBars["Search Files"].waitForExistence(timeout: 8))
-        let query = app.textFields["repository.search.query"].firstMatch
+        // The system search bar is on the page but not active, so the back button stays available.
+        let query = app.searchFields.firstMatch
+        XCTAssertTrue(query.waitForExistence(timeout: 8), app.debugDescription)
         query.tap()
         query.typeText("gesture")
         XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Done"].firstMatch.tap()
+        query.typeText("\n")
         capture("Search files", app)
+        // An active search replaces the navigation bar; closing it brings the back button back.
+        app.navigationBars.buttons["Close"].firstMatch.tap()
         app.navigationBars["Search Files"].buttons.firstMatch.tap()
 
         let commits = app.tabBars.buttons["Commits"].firstMatch
@@ -83,5 +87,19 @@ final class SpacingPageQATests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    func testCommitRowMenuOffersBranchCheckoutAndCompare() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Commits"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Commits"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Gesture fixture")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.press(forDuration: 1.2)
+        for title in ["Compare with HEAD", "New Branch from Here…", "Check Out Commit…", "Cherry-pick", "Copy commit hash"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
+        }
     }
 }

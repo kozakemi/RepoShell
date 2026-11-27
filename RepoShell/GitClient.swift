@@ -799,7 +799,8 @@ enum GitClient {
         }
     }
 
-    static func createBranch(at repoURL: URL, name branch: String, checkout: Bool) throws {
+    /// Creates a branch at HEAD, or at `startingAt` (a full commit ID) when given.
+    static func createBranch(at repoURL: URL, name branch: String, checkout: Bool, startingAt start: String? = nil) throws {
         let branch = branch.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isValidBranchName(branch) else {
             throw GitFailure.message(String(localized: "Enter a valid branch name."))
@@ -809,6 +810,21 @@ enum GitClient {
                 let opened = try open(repoURL)
                 defer { withExtendedLifetime(opened) {} }
                 try requireNoOperation(opened.repo)
+                if let start {
+                    let unreadable = String(localized: "Could not read that commit.")
+                    guard CommitClipboard.isFullOID(start) else { throw GitFailure.message(unreadable) }
+                    var oid = git_oid(), looked: OpaquePointer?
+                    try check(git_oid_fromstr(&oid, start), unreadable)
+                    try check(git_commit_lookup(&looked, opened.repo, &oid), unreadable)
+                    guard let commit = looked else { throw GitFailure.message(unreadable) }
+                    defer { git_commit_free(commit) }
+                    var reference: OpaquePointer?
+                    try check(git_branch_create(&reference, opened.repo, branch, commit, 0),
+                              String(localized: "Could not create that branch."))
+                    git_reference_free(reference)
+                    if checkout { try checkoutLocal(opened.repo, branch: branch) }
+                    return
+                }
                 guard let head = try headCommit(opened.repo) else {
                     guard checkout, unbornBranchName(opened.repo) != nil else {
                         throw GitFailure.message(String(localized: "No commits yet"))
@@ -3536,6 +3552,36 @@ extension GitClient {
                 options.checkout_strategy &= ~GIT_CHECKOUT_DRY_RUN.rawValue
                 try check(git_checkout_tree(repo, commit, &options), tagError)
                 try check(git_transaction_commit(transaction), tagError)
+            }
+        }
+    }
+
+    /// Detaches HEAD at a commit and updates the working folder to it. Like tag checkout, it
+    /// refuses to start with uncommitted changes or an operation in progress.
+    static func checkoutCommit(at repoURL: URL, commit id: String) throws {
+        let failure = String(localized: "Could not check out that commit.")
+        guard CommitClipboard.isFullOID(id) else { throw GitFailure.message(failure) }
+        try writing(repoURL) {
+            try locked {
+                let opened = try openForFileRestore(repoURL)
+                defer { withExtendedLifetime(opened) {} }
+                let repo = opened.repo
+                try requireCleanOperationStart(repo)
+                var visited = Set<String>(), modules: [SubmoduleInfo] = []
+                try inspectSubmodules(repo, prefix: "", recursive: true, depth: 0, visited: &visited, items: &modules, rejectDirty: true)
+                var oid = git_oid(), looked: OpaquePointer?
+                try check(git_oid_fromstr(&oid, id), failure)
+                try check(git_commit_lookup(&looked, repo, &oid), failure)
+                guard let commit = looked else { throw GitFailure.message(failure) }
+                defer { git_commit_free(commit) }
+                var options = git_checkout_options()
+                try check(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), failure)
+                // A dry run first, so a refusal leaves both the files and HEAD untouched.
+                options.checkout_strategy = GIT_CHECKOUT_SAFE.rawValue | GIT_CHECKOUT_DONT_OVERWRITE_IGNORED.rawValue | GIT_CHECKOUT_DRY_RUN.rawValue
+                try check(git_checkout_tree(repo, commit, &options), failure)
+                options.checkout_strategy &= ~GIT_CHECKOUT_DRY_RUN.rawValue
+                try check(git_checkout_tree(repo, commit, &options), failure)
+                try check(git_repository_set_head_detached(repo, &oid), failure)
             }
         }
     }
