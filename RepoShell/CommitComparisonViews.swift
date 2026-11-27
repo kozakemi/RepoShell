@@ -622,7 +622,7 @@ private struct ComparisonFileRow: View {
 
 // MARK: - Single-file detail
 
-private struct ComparisonFileDetailPage: View {
+struct ComparisonFileDetailPage: View {
     let repo: URL
     let comparison: CommitComparison
     let file: ComparisonFile

@@ -19,29 +19,33 @@ import UIKit
 
 /// Long press a commit reference or row for clipboard actions. Message lookup
 /// reads only the fixed commit object, never a diff or a history page.
-private struct CommitCopyActions: ViewModifier {
+private struct CommitCopyActions<Extra: View>: ViewModifier {
     let repo: URL
     let oid: String
+    let extra: Extra
     @State private var failure: String?
     @State private var copying = false
     func body(content: Content) -> some View {
         content.contextMenu {
-            Button("Copy commit hash", systemImage: "number") { CommitClipboard.copy(oid) }
-                .disabled(!CommitClipboard.isFullOID(oid))
-            Button("Copy commit message", systemImage: "text.alignleft") {
-                guard !copying else { return }
-                copying = true
-                Task {
-                    defer { copying = false }
-                    do {
-                        let message = try await Task.detached(priority: .userInitiated) {
-                            try GitClient.commitMessage(at: repo, commit: oid)
-                        }.value
-                        guard !Task.isCancelled else { return }
-                        CommitClipboard.copyMessage(message)
-                    } catch { failure = error.localizedDescription }
-                }
-            }.disabled(copying || !CommitClipboard.isFullOID(oid))
+            extra
+            Section {
+                Button("Copy commit hash", systemImage: "number") { CommitClipboard.copy(oid) }
+                    .disabled(!CommitClipboard.isFullOID(oid))
+                Button("Copy commit message", systemImage: "text.alignleft") {
+                    guard !copying else { return }
+                    copying = true
+                    Task {
+                        defer { copying = false }
+                        do {
+                            let message = try await Task.detached(priority: .userInitiated) {
+                                try GitClient.commitMessage(at: repo, commit: oid)
+                            }.value
+                            guard !Task.isCancelled else { return }
+                            CommitClipboard.copyMessage(message)
+                        } catch { failure = error.localizedDescription }
+                    }
+                }.disabled(copying || !CommitClipboard.isFullOID(oid))
+            }
         }
         .alert("Could not read that commit.", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) { failure = nil }
@@ -51,7 +55,12 @@ private struct CommitCopyActions: ViewModifier {
 
 extension View {
     func commitCopyActions(repo: URL, oid: String) -> some View {
-        modifier(CommitCopyActions(repo: repo, oid: oid))
+        modifier(CommitCopyActions(repo: repo, oid: oid, extra: EmptyView()))
+    }
+
+    /// Same copy actions, with `extra` listed above them in the long-press menu.
+    func commitCopyActions<Extra: View>(repo: URL, oid: String, @ViewBuilder extra: () -> Extra) -> some View {
+        modifier(CommitCopyActions(repo: repo, oid: oid, extra: extra()))
     }
 }
 

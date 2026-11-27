@@ -188,6 +188,11 @@ struct RepositoryTerminalView: View {
     private var buttons: some View {
         HStack(spacing: 14) {
             Spacer(minLength: 8)
+            // The keyboard covers the tab bar while the terminal has focus, and the keyboard's own
+            // toggle only switches layouts, so this is the way back to the tabs.
+            Button { _ = model.surface?.resignFirstResponder() } label: { Image(systemName: "keyboard.chevron.compact.down") }
+                .accessibilityIdentifier("terminal.keyboard.hide")
+                .accessibilityLabel(Text("Hide Keyboard"))
             Button { showFontSize = true } label: { Image(systemName: "textformat.size") }
                 .accessibilityIdentifier("terminal.font")
                 .accessibilityLabel(Text("Terminal Text Size"))

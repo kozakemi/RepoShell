@@ -42,6 +42,8 @@ struct RepoDetailView: View {
     @State private var sync: SyncCounts?
     @State private var statusText = ""
     @State private var showOperations = false
+    @State private var cherryPickTarget: CommitInfo?
+    @State private var commitTags: [String: [String]] = [:]
     @State private var selectedRemote = ""
     @State private var spinnerLoads = 0
     @State private var loadGeneration = 0
@@ -142,6 +144,21 @@ struct RepoDetailView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleMenu { historyFilterMenu }
+        .confirmationDialog(
+            "Cherry-pick this commit?",
+            isPresented: Binding(get: { cherryPickTarget != nil }, set: { if !$0 { cherryPickTarget = nil } }),
+            titleVisibility: .visible,
+            presenting: cherryPickTarget
+        ) { commit in
+            Button("Cherry-pick") {
+                store.cherryPick(name: name, commit: commit.id)
+                cherryPickTarget = nil
+            }
+            Button("Cancel", role: .cancel) { cherryPickTarget = nil }
+        } message: { commit in
+            Text(String(format: String(localized: "Apply “%@” to the current branch."), commit.summary))
+        }
         .toolbar {
             if section == 1 {
                 NavigationLink {
@@ -235,6 +252,7 @@ struct RepoDetailView: View {
                 historyResetNeeded = true
             }
             await load(showSpinner: false)
+            await loadTags()
         }
         .onDisappear { refreshTask?.cancel(); terminal.setTerminalVisible(false) }
         .onAppear {
@@ -284,6 +302,7 @@ struct RepoDetailView: View {
             terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
             if newSection == 1 {
                 requestLoad(showSpinner: false)
+                Task { await loadTags() }
             } else if newSection == 2 {
                 requestLoad(showSpinner: false)
             }
@@ -313,6 +332,76 @@ struct RepoDetailView: View {
         }
     }
 
+    /// Which commits the Commits tab lists. One value, so the menu shows exactly one checkmark.
+    private enum HistoryScope: Hashable {
+        case current
+        case all
+        case branch(String)
+    }
+
+    private var historyScope: Binding<HistoryScope> {
+        Binding(
+            get: {
+                if !allBranches { return .current }
+                return selectedBranch.map(HistoryScope.branch) ?? .all
+            },
+            set: { scope in
+                switch scope {
+                case .current:
+                    allBranches = false
+                case .all:
+                    selectedBranch = nil
+                    allBranches = true
+                case .branch(let name):
+                    // Set the branch first: while "This branch" is active that change is ignored,
+                    // and turning on "all" then loads once with the new branch.
+                    selectedBranch = name
+                    allBranches = true
+                }
+            }
+        )
+    }
+
+    /// Branch scope for the Commits tab, opened from the navigation title so the list starts at the commits.
+    @ViewBuilder
+    private var historyFilterMenu: some View {
+        if section == 1 {
+            Picker("Branches", selection: historyScope) {
+                Text("This branch").tag(HistoryScope.current)
+                Text("All branches").tag(HistoryScope.all)
+                let localBranches = branches.filter { !$0.isRemote }
+                if !localBranches.isEmpty {
+                    Section("Local branches") {
+                        ForEach(localBranches) { item in
+                            Text(item.name).tag(HistoryScope.branch(item.name))
+                        }
+                    }
+                }
+                let remoteBranches = branches.filter { $0.isRemote && !$0.name.hasSuffix("/HEAD") }
+                if !remoteBranches.isEmpty {
+                    Section("Remote branches") {
+                        ForEach(remoteBranches) { item in
+                            Text(item.name).tag(HistoryScope.branch(item.name))
+                        }
+                    }
+                }
+            }
+            .pickerStyle(.inline)
+            if allBranches, let selected = selectedBranchInfo, !selected.isCurrent {
+                Button {
+                    checkout(selected)
+                } label: {
+                    Label("Checkout", systemImage: "arrow.triangle.branch")
+                }
+            }
+        }
+    }
+
+    private var historyFilterTitle: String {
+        if allBranches { return selectedBranch ?? String(localized: "All branches") }
+        return branch.isEmpty ? String(localized: "This branch") : branch
+    }
+
     private var historyList: some View {
         let rows = CommitGraph.rows(from: history)
         return Group {
@@ -328,79 +417,6 @@ struct RepoDetailView: View {
             } else {
                 List {
                     Section {
-                        Picker("Branches", selection: $allBranches) {
-                            Text("This branch").tag(false)
-                            Text("All branches").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        if allBranches {
-                            HStack {
-                                Text("Branch")
-                                Spacer()
-                                Menu {
-                                    Button {
-                                        selectedBranch = nil
-                                    } label: {
-                                        Label(
-                                            "All branches",
-                                            systemImage: selectedBranch == nil ? "checkmark" : "rectangle.stack"
-                                        )
-                                    }
-                                    let localBranches = branches.filter { !$0.isRemote }
-                                    if !localBranches.isEmpty {
-                                        Section("Local branches") {
-                                            ForEach(localBranches) { item in
-                                                Button {
-                                                    selectedBranch = item.name
-                                                } label: {
-                                                    Label(
-                                                        item.name,
-                                                        systemImage: selectedBranch == item.name
-                                                            ? "checkmark"
-                                                            : "arrow.triangle.branch"
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    let remoteBranches = branches.filter {
-                                        $0.isRemote && !$0.name.hasSuffix("/HEAD")
-                                    }
-                                    if !remoteBranches.isEmpty {
-                                        Section("Remote branches") {
-                                            ForEach(remoteBranches) { item in
-                                                Button {
-                                                    selectedBranch = item.name
-                                                } label: {
-                                                    Label(
-                                                        item.name,
-                                                        systemImage: selectedBranch == item.name
-                                                            ? "checkmark"
-                                                            : "cloud"
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Text(selectedBranch ?? String(localized: "All branches"))
-                                            .lineLimit(1)
-                                        Image(systemName: "chevron.up.chevron.down")
-                                    }
-                                    .foregroundStyle(.tint)
-                                }
-                            }
-                            if let selected = selectedBranchInfo, !selected.isCurrent {
-                                Button {
-                                    checkout(selected)
-                                } label: {
-                                    Label("Checkout", systemImage: "arrow.triangle.branch")
-                                }
-                            }
-                        }
-                    }
-                    Section {
                         ForEach(rows) { row in
                             HStack(spacing: 4) {
                                 NavigationLink {
@@ -412,7 +428,12 @@ struct RepoDetailView: View {
                                 }
 
                             }
-                            .commitCopyActions(repo: repoURL, oid: row.commit.id)
+                            .commitCopyActions(repo: repoURL, oid: row.commit.id) {
+                                Button("Cherry-pick", systemImage: "arrow.triangle.pull") {
+                                    cherryPickTarget = row.commit
+                                }
+                                .disabled(store.isBusy || !terminal.nativeAccessReady)
+                            }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
                             .listRowSeparator(.hidden)
@@ -432,6 +453,8 @@ struct RepoDetailView: View {
                                 Task { await loadMoreHistory() }
                             }
                         }
+                    } header: {
+                        Text(historyFilterTitle)
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -466,19 +489,34 @@ struct RepoDetailView: View {
     @ViewBuilder
     private func branchChips(for commitID: String) -> some View {
         let refs = branchRefs(for: commitID)
-        if !refs.isEmpty {
+        let tags = commitTags[commitID] ?? []
+        if !refs.isEmpty || !tags.isEmpty {
+            let shownRefs = refs.prefix(2)
+            let shownTags = tags.prefix(max(0, 3 - shownRefs.count))
+            let hidden = refs.count + tags.count - shownRefs.count - shownTags.count
             HStack(spacing: 3) {
-                ForEach(refs.prefix(2)) { ref in
+                ForEach(shownRefs) { ref in
                     if ref.isCurrent {
                         CommitRefChip(text: "HEAD", kind: .head)
                     }
                     CommitRefChip(text: ref.name, kind: ref.isRemote ? .remote : .local)
                 }
-                if refs.count > 2 {
-                    CommitRefChip(text: "+\(refs.count - 2)", kind: .more)
+                ForEach(Array(shownTags), id: \.self) { tag in
+                    CommitRefChip(text: tag, kind: .tag)
+                }
+                if hidden > 0 {
+                    CommitRefChip(text: "+\(hidden)", kind: .more)
                 }
             }
             .layoutPriority(1)
+        }
+    }
+
+    private func loadTags() async {
+        guard terminal.nativeAccessReady else { return }
+        let url = repoURL
+        if let tags = try? await Task.detached(priority: .utility, operation: { try GitClient.commitTags(at: url) }).value {
+            commitTags = tags
         }
     }
 
@@ -919,6 +957,7 @@ private struct CommitRefChip: View {
         case head
         case local
         case remote
+        case tag
         case more
     }
 
@@ -926,7 +965,12 @@ private struct CommitRefChip: View {
     let kind: Kind
 
     var body: some View {
-        Text(text)
+        HStack(spacing: 2) {
+            if kind == .tag {
+                Image(systemName: "tag.fill").font(.system(size: 8))
+            }
+            Text(text)
+        }
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
             .padding(.horizontal, 5)
@@ -939,7 +983,7 @@ private struct CommitRefChip: View {
         switch kind {
         case .head: return Color("AccentForeground")
         case .local: return Color("AccentText")
-        case .remote, .more: return .secondary
+        case .remote, .tag, .more: return .secondary
         }
     }
 
@@ -947,7 +991,7 @@ private struct CommitRefChip: View {
         switch kind {
         case .head: return Color("AccentColor")
         case .local: return Color("AccentColor").opacity(0.14)
-        case .remote, .more: return Color(.secondarySystemFill)
+        case .remote, .tag, .more: return Color(.secondarySystemFill)
         }
     }
 }
@@ -1072,61 +1116,6 @@ private enum DiffStyler {
             location = NSMaxRange(lineRange)
         }
         return result
-    }
-}
-
-struct CommitDetailView: View {
-    let repo: URL
-    let commit: CommitInfo
-    @State private var text: String
-    @State private var error: String?
-    @State private var isLoading = false
-
-    init(repo: URL, commit: CommitInfo) {
-        self.repo = repo
-        self.commit = commit
-        _text = State(initialValue: RenderedGitCache.commit(repo: repo, oid: commit.id) ?? "")
-    }
-
-    var body: some View {
-        Group {
-            if let error, text.isEmpty {
-                ContentUnavailableView("Commits", systemImage: "clock", description: Text(error))
-            } else if text.isEmpty {
-                Text(commit.summary)
-                    .font(.body.monospaced())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            } else {
-                DiffTextView(text: text)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea(.container, edges: .bottom)
-            }
-        }
-        .navigationTitle(String(commit.id.prefix(7)))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { CommitReferenceLabel(repo: repo, oid: commit.id).font(.subheadline) }
-        }
-        .task(id: commit.id) {
-            error = nil
-            do {
-                let repo = repo
-                let id = commit.id
-                // Diff formatting and libgit2 walking can take seconds on a large commit.
-                // Never do that on the main actor, or the navigation push appears frozen.
-                let result = try await Task.detached(priority: .userInitiated) {
-                    try GitClient.show(at: repo, commit: id)
-                }.value
-                guard !Task.isCancelled else { return }
-                text = result
-                RenderedGitCache.storeCommit(result, repo: repo, oid: id)
-                error = nil
-            } catch {
-                guard !Task.isCancelled else { return }
-                if text.isEmpty { self.error = error.localizedDescription }
-            }
-        }
     }
 }
 

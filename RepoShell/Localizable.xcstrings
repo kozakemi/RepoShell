@@ -809,6 +809,22 @@
         }
       }
     },
+    "Apply “%@” to the current branch." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を現在のブランチに適用します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将“%@”应用到当前分支。"
+          }
+        }
+      }
+    },
     "Approve the sign-in in your browser. Your code is %@." : {
       "localizations" : {
         "ja" : {
@@ -1138,6 +1154,22 @@
         }
       }
     },
+    "Binary or large" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バイナリまたは大きいファイル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二进制或过大"
+          }
+        }
+      }
+    },
     "Binary or large content; use an external editor." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1395,6 +1427,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已变化"
+          }
+        }
+      }
+    },
+    "Changed Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更されたファイル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变更的文件"
           }
         }
       }
@@ -1689,6 +1737,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这一版不能拣选合并提交。"
+          }
+        }
+      }
+    },
+    "Cherry-pick this commit?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコミットをチェリーピックしますか?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要摘取这个提交吗?"
           }
         }
       }
@@ -2940,6 +3004,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法导入仓库。"
+          }
+        }
+      }
+    },
+    "Could not load commit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットを読み込めません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入提交"
           }
         }
       }
@@ -4815,6 +4895,22 @@
         }
       }
     },
+    "Full Patch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全なパッチ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整补丁"
+          }
+        }
+      }
+    },
     "GB18030" : {
       "localizations" : {
         "ja" : {
@@ -5107,6 +5203,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HTTP 会明文传输令牌，只应在可信网络中使用。"
+          }
+        }
+      }
+    },
+    "Hide Keyboard" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードを閉じる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起键盘"
           }
         }
       }
@@ -6462,6 +6574,22 @@
         }
       }
     },
+    "No file changes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルの変更はありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有文件变更"
+          }
+        }
+      }
+    },
     "No matching commits" : {
       "localizations" : {
         "en" : {
@@ -7052,6 +7180,22 @@
         }
       }
     },
+    "Only part of the file list is shown. Open the full patch for everything." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル一覧は一部のみ表示しています。すべては完全なパッチで確認できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示部分文件。打开完整补丁可查看全部。"
+          }
+        }
+      }
+    },
     "Only regular tracked files can be restored. Symbolic links, folders, and submodules are protected." : {
       "localizations" : {
         "en" : {
@@ -7322,6 +7466,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF 预览"
+          }
+        }
+      }
+    },
+    "Parent" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "親コミット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父提交"
+          }
+        }
+      }
+    },
+    "Parents" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "親コミット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父提交"
           }
         }
       }
@@ -11549,6 +11725,38 @@
         }
       }
     },
+    "This is a merge commit. Changes are shown against its first parent." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージコミットです。最初の親コミットとの差分を表示しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是合并提交,显示的是相对第一个父提交的变更。"
+          }
+        }
+      }
+    },
+    "This is the first commit. Open the full patch to see its contents." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは最初のコミットです。内容は完全なパッチで確認できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是第一个提交。打开完整补丁可查看其内容。"
+          }
+        }
+      }
+    },
     "This operation has already committed. Continue to finish recovery." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12486,6 +12694,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本"
+          }
+        }
+      }
+    },
+    "View Full Patch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全なパッチを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看完整补丁"
           }
         }
       }

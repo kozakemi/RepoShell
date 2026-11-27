@@ -5529,3 +5529,132 @@ private extension GitClient {
         return String(decoding: bytes, as: UTF8.self)
     }
 }
+
+// MARK: - Commit detail page
+
+struct CommitFileStat: Hashable, Sendable {
+    var insertions: Int
+    var deletions: Int
+    /// True for binary files and for blobs over the size ceiling, whose lines are not counted.
+    var binary: Bool
+}
+
+struct CommitOverview: Sendable {
+    var commit: CommitInfo
+    /// Full message, including the body.
+    var message: String
+    /// Each parent with its own parent IDs, so a parent can open its own detail page.
+    var parents: [CommitInfo]
+}
+
+extension GitClient {
+    /// Reads one commit and its parents without walking history or building a diff.
+    static func commitOverview(at repoURL: URL, commit id: String) throws -> CommitOverview {
+        guard CommitClipboard.isFullOID(id) else {
+            throw GitFailure.message(String(localized: "Could not read that commit."))
+        }
+        return try locked {
+            let opened = try open(repoURL)
+            defer { withExtendedLifetime(opened) {} }
+            var oid = git_oid()
+            try check(git_oid_fromstr(&oid, id), String(localized: "Could not read that commit."))
+            var looked: OpaquePointer?
+            try check(git_commit_lookup(&looked, opened.repo, &oid), String(localized: "Could not read that commit."))
+            guard let commit = looked else { throw GitFailure.message(String(localized: "Could not read that commit.")) }
+            defer { git_commit_free(commit) }
+
+            func describe(_ commit: OpaquePointer) -> CommitInfo {
+                var info = commitInfo(commit, oid: git_commit_id(commit).pointee)
+                info.parents = (0..<git_commit_parentcount(commit)).compactMap { index in
+                    git_commit_parent_id(commit, index).map { format($0.pointee) }
+                }
+                return info
+            }
+            var parents: [CommitInfo] = []
+            for index in 0..<git_commit_parentcount(commit) {
+                var parent: OpaquePointer?
+                // A shallow clone can lack a parent object. Leave it out rather than fail the page.
+                guard git_commit_parent(&parent, commit, index) == 0, let parent else { continue }
+                defer { git_commit_free(parent) }
+                parents.append(describe(parent))
+            }
+            let message = git_commit_message(commit).map { String(cString: $0) } ?? ""
+            return CommitOverview(commit: describe(commit), message: message, parents: parents)
+        }
+    }
+
+    /// Added and removed line counts per changed path, keyed by `ComparisonFile.path`.
+    /// Only the first `maximumFiles` deltas are counted. Rename detection is not run, so a
+    /// renamed file's counts are not meaningful and callers should not show them.
+    static func commitFileStats(at repoURL: URL,
+                                comparison: CommitComparison,
+                                maximumFiles: Int = 300,
+                                cancellation: SearchCancellation = .init()) throws -> [String: CommitFileStat] {
+        try comparisonValidate(comparison, limits: .standard)
+        try cancellation.check()
+        _ = ready
+        let opened = try OpenRepo(path: repoURL.path, access: nil)
+        defer { withExtendedLifetime(opened) {} }
+        let repo = opened.repo
+        let trees = try comparisonTrees(repo, comparison, limits: .standard)
+        defer { git_tree_free(trees.old); git_tree_free(trees.new) }
+
+        var options = git_diff_options()
+        try check(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)),
+                  String(localized: "Could not read that commit."))
+        options.flags = UInt32(GIT_DIFF_INCLUDE_TYPECHANGE.rawValue)
+        // Same ceiling as the full patch page: a huge blob counts as binary so this stays quick.
+        options.max_size = 256 * 1024
+        var diff: OpaquePointer?
+        defer { git_diff_free(diff) }
+        try check(git_diff_tree_to_tree(&diff, repo, trees.old, trees.new, &options),
+                  String(localized: "Could not read that commit."))
+        guard let diff else { throw GitFailure.message(String(localized: "Could not read that commit.")) }
+
+        var stats: [String: CommitFileStat] = [:]
+        for index in 0..<min(git_diff_num_deltas(diff), maximumFiles) {
+            try cancellation.check()
+            guard let delta = git_diff_get_delta(diff, index)?.pointee,
+                  let raw = delta.new_file.path ?? delta.old_file.path else { continue }
+            var patch: OpaquePointer?
+            guard git_patch_from_diff(&patch, diff, index) == 0, let patch else { continue }
+            defer { git_patch_free(patch) }
+            var added = 0, removed = 0
+            git_patch_line_stats(nil, &added, &removed, patch)
+            // libgit2 only sets the binary flag once the patch has loaded the file, so a
+            // delta copied before `git_patch_from_diff` would never report it.
+            let loadedFlags = git_patch_get_delta(patch)?.pointee.flags ?? delta.flags
+            let binary = loadedFlags & UInt32(GIT_DIFF_FLAG_BINARY.rawValue) != 0
+            stats[String(cString: raw)] = CommitFileStat(insertions: added, deletions: removed, binary: binary)
+        }
+        return stats
+    }
+
+    /// Tag names grouped by the commit they finally point at. Annotated tags are peeled;
+    /// a tag that does not lead to a commit is skipped.
+    static func commitTags(at repoURL: URL) throws -> [String: [String]] {
+        try locked {
+            let opened = try open(repoURL)
+            defer { withExtendedLifetime(opened) {} }
+            var iterator: OpaquePointer?
+            try check(git_reference_iterator_glob_new(&iterator, opened.repo, "refs/tags/*"), tagError)
+            defer { git_reference_iterator_free(iterator) }
+            var grouped: [String: [String]] = [:]
+            while true {
+                var reference: OpaquePointer?
+                let code = git_reference_next(&reference, iterator)
+                if matches(code, GIT_ITEROVER) { break }
+                try check(code, tagError)
+                defer { git_reference_free(reference) }
+                guard let raw = git_reference_name(reference) else { continue }
+                var object: OpaquePointer?
+                guard git_reference_peel(&object, reference, GIT_OBJECT_COMMIT) == 0, let object,
+                      let target = git_object_id(object) else { continue }
+                defer { git_object_free(object) }
+                let name = String(String(cString: raw).dropFirst("refs/tags/".count))
+                grouped[format(target.pointee), default: []].append(name)
+            }
+            return grouped.mapValues { $0.sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+        }
+    }
+}

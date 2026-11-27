@@ -37,6 +37,10 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(surface.waitForExistence(timeout: 10))
         surface.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        // The keyboard covers the tab bar, so a person dismisses it first with the terminal's own button.
+        let hide = app.buttons["terminal.keyboard.hide"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 5)); hide.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "The tab bar is only tappable once the keyboard is gone")
         app.tabBars.buttons["Status"].firstMatch.tap()
         waitFor("selected == true", element: app.tabBars.buttons["Status"].firstMatch)
         waitFor("label == 'suspended'", element: phase)
@@ -103,7 +107,7 @@ final class PagingGestureTests: XCTestCase {
         checkTopSpacing()
         capture("Blame spacing")
         viewCommit.tap()
-        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["commit.detail.files"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
     }
 
     func testReturningFromShellReloadsTheCachedFileTree() {
