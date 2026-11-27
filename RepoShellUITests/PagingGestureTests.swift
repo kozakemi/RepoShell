@@ -227,12 +227,57 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.buttons["Discard Changes…"].firstMatch.exists)
     }
 
+    // MARK: Console
+
+    private func openConsole() -> XCUIElement {
+        let console = app.tabBars.buttons["Console"].firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        waitFor("label == 'running'", element: app.staticTexts["gesture.qa.phase"], timeout: 120)
+        let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
+        XCTAssertTrue(surface.waitForExistence(timeout: 10))
+        return surface
+    }
+
+    func testExitingTheShellSaysSoAndRestartOffersANewOne() {
+        let surface = openConsole()
+        let phase = app.staticTexts["gesture.qa.phase"]
+        XCTAssertFalse(app.staticTexts["terminal.ended"].exists, "A live shell shows no banner")
+        surface.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        surface.typeText("exit\n")
+        waitFor("label == 'stopped'", element: phase, timeout: 30)
+        XCTAssertTrue(app.staticTexts["terminal.ended"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        capture("Session ended")
+        let restart = app.buttons["terminal.restart"].firstMatch
+        XCTAssertTrue(restart.waitForExistence(timeout: 5)); restart.tap()
+        waitFor("label == 'running'", element: phase, timeout: 120)
+        XCTAssertTrue(app.staticTexts["terminal.ended"].waitForNonExistence(timeout: 10), "The banner goes away with the new shell")
+        capture("Restarted")
+    }
+
+    func testKeyboardButtonFollowsTheKeyboard() {
+        let surface = openConsole()
+        let show = app.buttons["terminal.keyboard.show"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "With no keyboard the button offers to show it")
+        show.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "Show must raise the keyboard")
+        let hide = app.buttons["terminal.keyboard.hide"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 5), "With the keyboard up the button offers to hide it")
+        hide.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["terminal.keyboard.show"].firstMatch.waitForExistence(timeout: 5))
+        // Tapping the terminal itself raises it too, and the button follows.
+        surface.tap()
+        XCTAssertTrue(app.buttons["terminal.keyboard.hide"].firstMatch.waitForExistence(timeout: 10))
+    }
+
     func testConsoleBranchAndControlsShareOneRow() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
         let branch = app.staticTexts["terminal.branch"].firstMatch
         XCTAssertTrue(branch.waitForExistence(timeout: 10), app.debugDescription)
-        let hide = app.buttons["terminal.keyboard.hide"].firstMatch
+        // Nothing has focus yet, so the keyboard button offers to show it.
+        let hide = app.buttons["terminal.keyboard.show"].firstMatch
         let font = app.buttons["terminal.font"].firstMatch
         XCTAssertTrue(hide.waitForExistence(timeout: 5)); XCTAssertTrue(font.exists)
         XCTAssertEqual(branch.frame.midY, hide.frame.midY, accuracy: 6, "The branch name and the controls must be on one line")

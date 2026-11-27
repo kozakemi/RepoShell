@@ -162,6 +162,32 @@ private struct FontPreviewHost: View {
         }
     }
 
+    func testExitedIsSetWhenTheShellEndsAndClearedWhenANewOneStarts() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try GitClient.initialize(name: "ended", root: root)
+        let repo = root.appendingPathComponent("ended"), model = RepositoryTerminalModel()
+        defer { model.stop() }
+        XCTAssertFalse(model.exited, "A shell that has not started yet has not ended")
+        model.ensureStarted(repo: repo, visible: true)
+        XCTAssertFalse(model.exited)
+        for _ in 0..<3000 { if model.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(model.phase, .running, model.error ?? "shell must start")
+        XCTAssertFalse(model.exited, "A live shell has not ended")
+        model.send(Array("exit\n".utf8)[...])
+        for _ in 0..<240 { if !model.active { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(model.phase, .stopped)
+        XCTAssertTrue(model.exited, "The page needs this to say the session ended")
+        model.start(repo: repo)
+        XCTAssertFalse(model.exited, "Starting again clears it at once")
+        for _ in 0..<3000 { if model.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(model.phase, .running, model.error ?? "restart must work")
+        // Stopping is asynchronous; leave nothing running for the next test to trip over.
+        model.stop()
+        for _ in 0..<240 { if !model.active { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertFalse(model.active)
+    }
+
     func testRepositoryStartsOnlyOnConsoleAndPreservesShellAcrossSections() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

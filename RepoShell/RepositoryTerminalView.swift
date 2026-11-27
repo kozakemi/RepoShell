@@ -14,6 +14,13 @@ enum TerminalFont {
     enum Phase { case stopped, starting, running, suspended, stopping }
     @Published private(set) var phase: Phase = .stopped
     @Published private(set) var requiresRestart = false
+    /// True from the moment a shell finishes until the next one starts, so the page can say so
+    /// instead of leaving the old output on screen as if it were still live.
+    @Published private(set) var exited = false
+    /// Whether the terminal holds keyboard focus. Fed by the surface itself: with a hardware keyboard,
+    /// or after the software keyboard was minimised, the terminal can be focused with no keyboard
+    /// notification at all.
+    @Published private(set) var keyboardFocused = false
     @Published private(set) var error: String?
     @Published private(set) var status: String?
     @Published private(set) var nativeAccessReady = true
@@ -43,7 +50,7 @@ enum TerminalFont {
         let invocation = TerminalSessionJob()
         job = invocation
         invocation.suspend(!visible || !foreground)
-        phase = .starting; nativeAccessReady = false; error = nil
+        phase = .starting; nativeAccessReady = false; error = nil; exited = false
         status = String(localized: "Preparing Git…")
         let scopeDidFinish = didFinish
         invocation.run(repo: repo, rows: rows, cols: cols, output: { [weak self] data in
@@ -68,7 +75,7 @@ enum TerminalFont {
                 if case .failure(let error)? = result { safe = (error as? TerminalRuntime.Failure)?.retainLease != true }
                 else { safe = true }
                 guard let self, self.job === invocation else { scopeDidFinish?(safe); return }
-                self.phase = .stopped; self.status = nil
+                self.phase = .stopped; self.status = nil; self.exited = true
                 self.endBackgroundTask()
                 if let result {
                     switch result {
@@ -87,6 +94,13 @@ enum TerminalFont {
             }
         })
     }
+    /// Brings the keyboard up or puts it away, based on whether the terminal really has focus.
+    func toggleKeyboard() {
+        guard let surface else { return }
+        if surface.isFirstResponder { _ = surface.resignFirstResponder() }
+        else if phase == .running { _ = surface.becomeFirstResponder() }
+    }
+
     func setTerminalVisible(_ value: Bool) {
         guard visible != value else { return }
         visible = value
@@ -145,6 +159,10 @@ enum TerminalFont {
     func terminalSurface() -> TerminalView {
         if let surface { return surface }
         let view = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 480, height: 300), font: .monospacedSystemFont(ofSize: CGFloat(TerminalFont.fallback), weight: .regular))
+        view.focusChanged = { [weak self] focused in
+            // Never publish from inside a responder-chain change, which can run during a view update.
+            DispatchQueue.main.async { self?.keyboardFocused = focused }
+        }
         surface = view
         return view
     }
@@ -159,6 +177,11 @@ struct RepositoryTerminalView: View {
     @State private var showFontSize = false
     @AppStorage(TerminalEnvironmentStore.pendingKey) private var resetPending = false
     private var fontSize: CGFloat { CGFloat(TerminalFont.clamped(storedFontSize)) }
+    /// A shell that is blocked from restarting (repository being removed, or a failure that needs
+    /// the app reopened) must not offer a button that cannot work.
+    private var canRestart: Bool {
+        !model.requiresRestart && !TerminalRuntime.isRestartSuppressed(repo.lastPathComponent)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             buttons
@@ -178,6 +201,7 @@ struct RepositoryTerminalView: View {
             TerminalSurface(model: model, fontSize: fontSize)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(alignment: .bottom) { endedBanner }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
         .onDisappear {
@@ -185,6 +209,28 @@ struct RepositoryTerminalView: View {
         }
         .sheet(isPresented: $showFontSize) {
             TerminalFontSizeSheet(size: $storedFontSize)
+        }
+    }
+
+    @ViewBuilder
+    private var endedBanner: some View {
+        if model.exited && model.phase == .stopped {
+            HStack(spacing: 12) {
+                Label {
+                    Text("Session ended").accessibilityIdentifier("terminal.ended")
+                } icon: {
+                    Image(systemName: "stop.circle").accessibilityHidden(true)
+                }
+                Spacer(minLength: 8)
+                if canRestart {
+                    Button("Restart") { model.start(repo: repo) }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("terminal.restart")
+                }
+            }
+            .padding(12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(8)
         }
     }
     private var buttons: some View {
@@ -200,10 +246,16 @@ struct RepositoryTerminalView: View {
             }
             Spacer(minLength: 8)
             // The keyboard covers the tab bar while the terminal has focus, and the keyboard's own
-            // toggle only switches layouts, so this is the way back to the tabs.
-            Button { _ = model.surface?.resignFirstResponder() } label: { Image(systemName: "keyboard.chevron.compact.down") }
-                .accessibilityIdentifier("terminal.keyboard.hide")
-                .accessibilityLabel(Text("Hide Keyboard"))
+            // toggle only switches layouts, so this is the way back to the tabs. With the keyboard
+            // away it brings it back, rather than sitting there doing nothing.
+            Button {
+                model.toggleKeyboard()
+            } label: {
+                Image(systemName: model.keyboardFocused ? "keyboard.chevron.compact.down" : "keyboard")
+            }
+            .disabled(!model.keyboardFocused && model.phase != .running)
+            .accessibilityIdentifier(model.keyboardFocused ? "terminal.keyboard.hide" : "terminal.keyboard.show")
+            .accessibilityLabel(Text(model.keyboardFocused ? "Hide Keyboard" : "Show Keyboard"))
             Button { showFontSize = true } label: { Image(systemName: "textformat.size") }
                 .accessibilityIdentifier("terminal.font")
                 .accessibilityLabel(Text("Terminal Text Size"))
@@ -271,6 +323,18 @@ struct TerminalFontPreview: UIViewRepresentable {
 /// Vertical pans scroll the terminal. Horizontal pans are left to the system, so
 /// edge swipes still pop the navigation stack.
 final class PagedTerminalView: TerminalView {
+    /// Called when the terminal gains or loses keyboard focus.
+    var focusChanged: ((Bool) -> Void)?
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { focusChanged?(true) }
+        return accepted
+    }
+    override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        if resigned { focusChanged?(false) }
+        return resigned
+    }
     var requestedFontSize: CGFloat = CGFloat(TerminalFont.fallback)
     override func layoutSubviews() {
         guard bounds.width >= 80, bounds.height >= 40 else { return }
