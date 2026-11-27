@@ -1,0 +1,24 @@
+.DS_Store
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+Vendor/src/
+Vendor/build/
+
+# Local instructions, agent rules, and development records
+/AGENTS.md
+/agent.md
+/.cursor/
+/docs/*.md
+/docs/tooling/
+/docs/tasks/
+
+# Product identity belongs with the application sources.
+!/docs/RepoShell-branding.md

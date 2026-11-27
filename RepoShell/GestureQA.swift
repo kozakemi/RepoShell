@@ -1,0 +1,39 @@
+#if DEBUG
+import SwiftUI
+
+/// Opt-in UI automation fixture. All Git data is local and disposable; the
+/// production repository, preview, PTY and gesture implementations are used.
+struct GestureQAView: View {
+    @StateObject private var terminal = RepositoryTerminalModel()
+    @State private var store: RepoStore?
+    @State private var error: String?
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: String(describing: terminal.phase)).font(.caption)
+                .accessibilityIdentifier("gesture.qa.phase")
+            if let store {
+                NavigationStack { RepoDetailView(name: "Gesture QA", terminal: terminal) }.environmentObject(store)
+            } else if let error { Text(verbatim: error) }
+            else { ProgressView() }
+        }.onChange(of: terminal.phase) { _, phase in
+            // A blinking caret is an endless Core Animation animation. Keep
+            // XCTest's idle wait finite without disabling page animations.
+            if phase == .running { terminal.surface?.feed(text: "\u{1b}[2 q") }
+        }.task {
+            guard store == nil else { return }
+            do {
+                let root = FileManager.default.temporaryDirectory.appendingPathComponent("gesture-qa-" + UUID().uuidString)
+                try GitClient.initialize(name: "Gesture QA", root: root)
+                let repo = root.appendingPathComponent("Gesture QA")
+                try Data("# Gesture preview\n\nSwipe the middle of this file to see its history and blame.\n".utf8)
+                    .write(to: repo.appendingPathComponent("gesture.md"))
+                try GitClient.stageAll(at: repo)
+                try GitClient.commit(at: repo, message: "Gesture fixture", name: "QA", email: "qa@example.invalid")
+                RepoDetailCache.remove("Gesture QA")
+                store = RepoStore(root: root, reloadOnStart: false)
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+#endif

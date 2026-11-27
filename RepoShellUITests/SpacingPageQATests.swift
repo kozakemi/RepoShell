@@ -1,0 +1,87 @@
+import XCTest
+
+final class SpacingPageQATests: XCTestCase {
+    func testSearchAndComparisonPages() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let searchFiles = app.buttons["Search Files"].firstMatch
+        XCTAssertTrue(searchFiles.waitForExistence(timeout: 15), app.debugDescription)
+        searchFiles.tap()
+        XCTAssertTrue(app.navigationBars["Search Files"].waitForExistence(timeout: 8))
+        let query = app.textFields["repository.search.query"].firstMatch
+        query.tap()
+        query.typeText("gesture")
+        XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Done"].firstMatch.tap()
+        capture("Search files", app)
+        app.navigationBars["Search Files"].buttons.firstMatch.tap()
+
+        let commits = app.segmentedControls.buttons["Commits"].firstMatch
+        XCTAssertTrue(commits.waitForExistence(timeout: 8))
+        commits.tap()
+        let searchHistory = app.buttons["Search History"].firstMatch
+        XCTAssertTrue(searchHistory.waitForExistence(timeout: 8))
+        searchHistory.tap()
+        XCTAssertTrue(app.navigationBars["Search History"].waitForExistence(timeout: 8))
+        capture("Search commits", app)
+        app.navigationBars["Search History"].buttons.firstMatch.tap()
+
+        let compare = app.buttons["comparison.open"].firstMatch
+        XCTAssertTrue(compare.waitForExistence(timeout: 8))
+        compare.tap()
+        XCTAssertTrue(app.navigationBars["Compare Commits"].waitForExistence(timeout: 8))
+        capture("Compare commits", app)
+    }
+
+    func testSettingsAndCloneForms() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let settings = app.buttons["Settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 12), app.debugDescription)
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8))
+        capture("Settings", app)
+        app.navigationBars["Settings"].buttons["OK"].firstMatch.tap()
+
+        app.buttons["Add repository"].firstMatch.tap()
+        app.buttons.containing(.staticText, identifier: "New Local Repository").firstMatch.tap()
+        app.buttons["Clone"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Clone"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.textFields["Remote URL"].exists)
+        capture("Clone", app)
+    }
+
+    func testChineseFileHistoryWithAccessibilityTextSize() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        let file = app.staticTexts["gesture.md"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 15), app.debugDescription)
+        file.tap()
+        let pager = app.otherElements["file.inspect.pages"].firstMatch
+        XCTAssertTrue(pager.waitForExistence(timeout: 10), app.debugDescription)
+        let menu = app.buttons["file.inspect.section"].firstMatch
+        XCTAssertTrue(menu.exists, app.debugDescription)
+        menu.tap()
+        app.buttons["文件历史"].firstMatch.tap()
+        let explanation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "历史从 HEAD")).firstMatch
+        let statistics = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已显示")).firstMatch
+        XCTAssertTrue(explanation.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(statistics.exists, app.debugDescription)
+        XCTAssertEqual(statistics.frame.minY - explanation.frame.maxY, 5, accuracy: 1)
+        XCTAssertGreaterThan(explanation.frame.height, 30)
+        capture("Chinese history accessibility", app)
+    }
+
+    private func capture(_ name: String, _ app: XCUIApplication) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

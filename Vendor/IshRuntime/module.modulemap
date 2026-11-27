@@ -1,0 +1,4 @@
+module RepoShellIsh {
+    header "../../Prototypes/Ish/RuntimeBridge.h"
+    export *
+}

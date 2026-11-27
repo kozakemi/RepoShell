@@ -1,0 +1,3 @@
+# iSH uses SIGUSR1 to wake host pthreads for guest signals and cancellation.
+# Deliver it to the runtime handler without interrupting an Xcode debug session.
+process handle --stop false --notify false --pass true SIGUSR1

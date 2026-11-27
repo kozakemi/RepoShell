@@ -1,0 +1,17 @@
+{
+  "extends": "product",
+  "id": "reposhell-product",
+  "label": {
+    "zh": "RepoShell 产品页",
+    "en": "RepoShell product page"
+  },
+  "mark": "prompt",
+  "palette": {
+    "brand": "#2E7D5B",
+    "deep": "#123B2B",
+    "ink": "#07120D",
+    "green": "#E9A23B",
+    "bg": "#0A1F17",
+    "border": "#1E4D3A"
+  }
+}

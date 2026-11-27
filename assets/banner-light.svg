@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="RepoShell banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6F2E9"/>
+      <stop offset="0.55" stop-color="#F1EBDE"/>
+      <stop offset="1" stop-color="#EDE6D8"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E7D5B"/>
+      <stop offset="1" stop-color="#123B2B"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#07120D" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#grid)"/>
+  <g transform="translate(64 58) scale(0.234375)">
+    <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+    <rect x="5" y="5" width="502" height="502" rx="108" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 156 L118 256 L196 356" stroke-width="27"/>
+    <path d="M306 156 L384 256 L306 356" stroke-width="27" opacity="0.5"/>
+    <rect x="286" y="300" width="52" height="28" rx="10" fill="#8CE3B8" stroke="none"/>
+  </g>
+  </g>
+  <text x="204" y="118" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="52" font-weight="800" letter-spacing="-1.5" fill="#07120D">RepoShell</text>
+  <text x="206" y="150" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" letter-spacing="0.4" fill="#5F7D6E">OPEN SOURCE</text>
+  <text x="72" y="214" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="25" letter-spacing="-0.2" fill="#14291F">One Repo, Two Modes.</text>
+  <g transform="translate(72 314)">
+      <rect width="226" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.75" stroke="#DCE8DE"/>
+      <text x="113" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#2E5A45">iOS 18+</text>
+    </g>
+  <g transform="translate(318 314)">
+      <rect width="226" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.75" stroke="#DCE8DE"/>
+      <text x="113" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#2E5A45">GPLv3</text>
+    </g>
+  <g transform="translate(564 314)">
+      <rect width="226" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.75" stroke="#DCE8DE"/>
+      <text x="113" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#2E5A45">iPhone &amp; iPad</text>
+    </g>
+  <g transform="translate(810 314)">
+      <rect width="226" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.75" stroke="#DCE8DE"/>
+      <text x="113" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" fill="#2E5A45">Offline shell</text>
+    </g>
+  <rect x="0" y="396" width="1280" height="4" fill="#2E7D5B" opacity="0.9"/>
+</svg>
