@@ -32,7 +32,8 @@ struct RepoListView: View {
                             .disabled(store.isBusy)
                         }
                     }
-                } footer: {
+                } header: {
+                    // Sits between the large title and the first row, so it is seen without scrolling.
                     if !store.repos.isEmpty { Text(repoCountText) }
                 }
             }
@@ -75,7 +76,7 @@ struct RepoListView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("RepoShell")
             .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search repositories"))
+            .searchable(text: $searchQuery, prompt: Text("Search repositories"))
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .toolbar {
