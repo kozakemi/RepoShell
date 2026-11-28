@@ -7607,6 +7607,22 @@
         }
       }
     },
+    "Open the file from the Files tab instead." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりに「ファイル」タブからファイルを開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请改为从“文件”标签打开该文件。"
+          }
+        }
+      }
+    },
     "Operations" : {
       "localizations" : {
         "ja" : {
@@ -12073,6 +12089,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这是第一个提交。打开完整补丁可查看其内容。"
+          }
+        }
+      }
+    },
+    "This link cannot be opened here" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここではこのリンクを開けません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在此处打开这个链接"
           }
         }
       }

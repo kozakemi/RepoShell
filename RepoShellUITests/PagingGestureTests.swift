@@ -239,6 +239,96 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.buttons["Line numbers"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    // MARK: Markdown links
+
+    private func markdownLink(_ title: String) -> XCUIElement { app.links[title].firstMatch }
+
+    func testRelativeMarkdownLinkOpensTheFileInTheApp() {
+        openFile("GUIDE.md")
+        let link = markdownLink("Sample source")
+        XCTAssertTrue(link.waitForExistence(timeout: 15), app.debugDescription)
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Sample.swift"].waitForExistence(timeout: 10), "The linked file opens as a page in the stack: " + app.debugDescription)
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue((app.textViews.firstMatch.value as? String ?? "").contains("let value1 = 1"))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(markdownLink("Sample source").waitForExistence(timeout: 10), "Back returns to the Markdown page")
+    }
+
+    func testRelativeMarkdownLinkToANestedFileOffersTheWayBackToTheTopLevel() {
+        openFile("GUIDE.md")
+        let link = markdownLink("Deep note")
+        XCTAssertTrue(link.waitForExistence(timeout: 15)); link.tap()
+        XCTAssertTrue(app.navigationBars["note.txt"].waitForExistence(timeout: 10))
+        let top = app.buttons["files.top-level"].firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "A file three folders down gets the shortcut"); top.tap()
+        XCTAssertTrue(app.tabBars.buttons["Files"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Files"].isHittable)
+    }
+
+    func testPageAnchorLinkScrollsToTheHeading() {
+        openFile("GUIDE.md")
+        let usage = app.staticTexts["Usage"].firstMatch
+        let link = markdownLink("Jump to usage")
+        XCTAssertTrue(link.waitForExistence(timeout: 15))
+        let before = usage.exists ? usage.frame.minY : CGFloat.greatestFiniteMagnitude
+        link.tap()
+        XCTAssertTrue(usage.waitForExistence(timeout: 10), "The target heading scrolled into view")
+        XCTAssertLessThan(usage.frame.minY, before - 100, "It moved up the screen: before \(before), after \(usage.frame.minY)")
+        XCTAssertTrue(app.navigationBars["GUIDE.md"].exists, "An in-page jump stays on the page")
+    }
+
+    func testWebLinkOpensTheInAppBrowserAndDoneComesBack() {
+        openFile("GUIDE.md")
+        let link = markdownLink("Web page")
+        XCTAssertTrue(link.waitForExistence(timeout: 15)); link.tap()
+        // The browser runs out of process; the host only sees that its own page is covered.
+        let covered = NSPredicate(format: "isHittable == false")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: covered, object: app.navigationBars["GUIDE.md"])], timeout: 15), .completed,
+                       "A full-screen browser now covers the page: " + app.debugDescription)
+        capture("In-app browser")
+    }
+
+    func testRelativeLinkInAnOldVersionOpensThatVersionOfTheLinkedFile() {
+        openFile("GUIDE.md")
+        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 1).tap()
+        let revision = app.staticTexts["Gesture fixture"].firstMatch
+        XCTAssertTrue(revision.waitForExistence(timeout: 10)); revision.tap()
+        // This page was pushed the older way, outside the stack's path: the link must still land on top of it.
+        let link = markdownLink("Sample source")
+        XCTAssertTrue(link.waitForExistence(timeout: 15), app.debugDescription); link.tap()
+        XCTAssertTrue(app.navigationBars["Sample.swift"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue((app.textViews.firstMatch.value as? String ?? "").contains("let value1 = 1"), "The file shows as it was at that commit")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(markdownLink("Sample source").waitForExistence(timeout: 10), "Back returns to the old version of the Markdown file")
+    }
+
+    func testScriptLinkIsPlainTextAndDoesNothing() {
+        openFile("GUIDE.md")
+        XCTAssertTrue(markdownLink("Sample source").waitForExistence(timeout: 15), "Real links are exposed as links")
+        let inert = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Script link")).firstMatch
+        XCTAssertTrue(inert.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(markdownLink("Script link").exists, "A javascript: target is not exposed as a link")
+        inert.tap()
+        XCTAssertTrue(app.navigationBars["GUIDE.md"].isHittable, "Nothing opened and nothing covered the page")
+        XCTAssertTrue(markdownLink("Sample source").exists)
+    }
+
+    func testBlameShowsCodeBlocksAndViewCommitOpensAndReturns() {
+        openFile("Sample.swift")
+        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 2).tap()
+        let code = app.textViews.firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue((code.value as? String ?? "").contains("let value1 = 1"), "The block's own lines are shown")
+        let view = app.buttons["View commit"].firstMatch
+        XCTAssertTrue(view.waitForExistence(timeout: 5)); capture("Blame")
+        view.tap()
+        XCTAssertTrue(app.staticTexts["commit.detail.files"].firstMatch.waitForExistence(timeout: 10), "The commit page opens: " + app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10), "Back returns to the blame page, still on the Blame tab")
+        XCTAssertTrue(app.segmentedControls["file.inspect.section"].firstMatch.buttons.element(boundBy: 2).isSelected)
+    }
+
     func testFileHistoryListsTheCommitFirstWithTheExplanationUnderneath() {
         openFile("Sample.swift")
         app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 1).tap()

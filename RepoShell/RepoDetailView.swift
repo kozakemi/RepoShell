@@ -6,6 +6,13 @@ import UniformTypeIdentifiers
 enum FileRoute: Hashable {
     case folder(path: String, name: String)
     case file(path: String, name: String)
+    /// A file as it was at one commit, reached from a link in a Markdown file viewed at that commit.
+    case revisionFile(oid: String, path: String, name: String)
+    /// One commit in a file's history. A value in the path, not a pushed link: a page pushed the
+    /// older way is dropped from the stack when a link on it appends to the path.
+    case revision(FileHistoryEntry)
+    /// A commit opened from a file's blame.
+    case commit(CommitInfo)
 }
 
 /// Pages reached from the repository's toolbar that sit in the same path as the file routes,
@@ -177,6 +184,17 @@ struct RepoDetailView: View {
             case .file(let path, let title):
                 FilePreview(repo: repoURL, relative: path, name: title)
                     .environmentObject(store)
+            case .revision(let entry):
+                FileRevisionPage(repo: repoURL, entry: entry)
+                    .environmentObject(store)
+            case .commit(let commit):
+                CommitDetailView(repo: repoURL, commit: commit)
+                    .environmentObject(store)
+            case .revisionFile(let oid, let path, let title):
+                PreviewContentsPage(repo: repoURL, source: .blob(oid: oid, path: path))
+                    .environmentObject(store)
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
             }
         }
         .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {

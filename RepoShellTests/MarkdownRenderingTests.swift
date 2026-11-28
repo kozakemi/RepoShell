@@ -41,7 +41,7 @@ final class MarkdownRenderingTests: XCTestCase {
         [^sample]: Footnote text
         """
         let result = try await MarkdownRenderer.shared.render(source)
-        for fragment in ["<h1>", "<h2>", "<strong>bold</strong>", "<em>italic</em>", "<del>deleted</del>", "<code>inline</code>", "<ul>", "<ol start=\"3\">", "type=\"checkbox\"", "checked", "disabled", "<blockquote>", "<hr>", "<table>", "align=\"right\"", "syntax-keyword", "syntax-string", "Footnote text", "footnotes"] {
+        for fragment in ["<h1 id=", "<h2 id=", "<strong>bold</strong>", "<em>italic</em>", "<del>deleted</del>", "<code>inline</code>", "<ul>", "<ol start=\"3\">", "type=\"checkbox\"", "checked", "disabled", "<blockquote>", "<hr>", "<table>", "align=\"right\"", "syntax-keyword", "syntax-string", "Footnote text", "footnotes"] {
             XCTAssertTrue(result.body.contains(fragment), "Missing \(fragment): \(result.body)")
         }
         XCTAssertFalse(result.body.contains("<script>"))

@@ -4,6 +4,8 @@ import UIKit
 final class NumberedSourceTextView: UITextView {
     private(set) var lineStarts = [0]
     private(set) var showsLineNumbers = false
+    /// The number shown beside the first line. A blame block shows lines from the middle of a file.
+    private(set) var firstLineNumber = 1
     private var numberedText: String?
     private var numberFont = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
     private var gutter: CGFloat = 0
@@ -23,14 +25,18 @@ final class NumberedSourceTextView: UITextView {
         return result
     }
 
-    func configureLineNumbers(_ enabled: Bool, pointSize: CGFloat) {
+    /// `widest` is the largest number that will ever be shown next to this kind of text, so blocks cut
+    /// from one file all get the same gutter and their code lines up.
+    func configureLineNumbers(_ enabled: Bool, pointSize: CGFloat, firstLine: Int = 1, widest: Int? = nil) {
         if numberedText != text {
             numberedText = text
             lineStarts = Self.starts(in: text ?? "")
         }
         showsLineNumbers = enabled
+        firstLineNumber = max(1, firstLine)
         numberFont = .monospacedDigitSystemFont(ofSize: max(11, pointSize * 0.8), weight: .regular)
-        let width = ceil((String(lineStarts.count) as NSString).size(withAttributes: [.font: numberFont]).width) + 20
+        let largest = max(widest ?? 0, firstLineNumber + lineStarts.count - 1)
+        let width = ceil((String(largest) as NSString).size(withAttributes: [.font: numberFont]).width) + 20
         gutter = enabled ? width : 0
         if textContainerInset.left != gutter + 16 { textContainerInset.left = gutter + 16 }
         setNeedsDisplay()
@@ -55,11 +61,11 @@ final class NumberedSourceTextView: UITextView {
                 if lineStarts[mid] < character { low = mid + 1 } else { high = mid }
             }
             guard low < lineStarts.count, lineStarts[low] == character else { return }
-            drawNumber(low + 1, at: fragment.minY + textContainerInset.top, x: x)
+            drawNumber(low + firstLineNumber, at: fragment.minY + textContainerInset.top, x: x)
         }
         if text.isEmpty || lineStarts.last == (text as NSString).length {
             let fragment = layoutManager.extraLineFragmentRect
-            if fragment.height > 0 { drawNumber(lineStarts.count, at: fragment.minY + textContainerInset.top, x: x) }
+            if fragment.height > 0 { drawNumber(firstLineNumber + lineStarts.count - 1, at: fragment.minY + textContainerInset.top, x: x) }
         }
     }
 

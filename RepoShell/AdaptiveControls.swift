@@ -18,6 +18,24 @@ extension EnvironmentValues {
     }
 }
 
+/// Pushes a file or folder page onto the repository stack, for links that leave the page they are on.
+/// Nil outside a repository stack, where such links simply do nothing.
+struct OpenFileRoute {
+    let action: (FileRoute) -> Void
+    func callAsFunction(_ route: FileRoute) { action(route) }
+}
+
+private struct OpenFileRouteKey: EnvironmentKey {
+    static let defaultValue: OpenFileRoute? = nil
+}
+
+extension EnvironmentValues {
+    var openFileRoute: OpenFileRoute? {
+        get { self[OpenFileRouteKey.self] }
+        set { self[OpenFileRouteKey.self] = newValue }
+    }
+}
+
 struct RepositoryDetailNavigation<Content: View>: View {
     let selection: String?
     @ViewBuilder var content: () -> Content
@@ -37,6 +55,7 @@ private struct RepositoryNavigationHost<Content: View>: View {
     var body: some View {
         NavigationStack(path: $path, root: content)
             .environment(\.popToTopLevel, PopToTopLevel { path = NavigationPath() })
+            .environment(\.openFileRoute, OpenFileRoute { path.append($0) })
     }
 }
 

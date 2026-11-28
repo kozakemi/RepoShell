@@ -190,9 +190,7 @@ private struct FileHistoryList: View {
             } else {
                 Section {
                     ForEach(model.items) { entry in
-                        NavigationLink {
-                            FileRevisionPage(repo: repo, entry: entry)
-                        } label: {
+                        NavigationLink(value: FileRoute.revision(entry)) {
                             FileHistoryRow(entry: entry)
                         }
                         .commitCopyActions(repo: repo, oid: entry.commit.id)
@@ -266,7 +264,7 @@ private struct FileHistoryRow: View {
     }
 }
 
-private struct FileRevisionPage: View {
+struct FileRevisionPage: View {
     let repo: URL
     let entry: FileHistoryEntry
     var body: some View {
@@ -293,59 +291,32 @@ private struct FileBlameList: View {
     let repo: URL
     let path: String
     let revision: Int
-    @State private var spans: [BlameSpan]?
+    @AppStorage("file.preview.lineNumbers") private var lineNumbers = true
+    @State private var blocks: [BlameBlock]?
+    @State private var widest = 1
     @State private var error: String?
+    @Environment(\.openFileRoute) private var openFileRoute
 
     var body: some View {
         Group {
             if let error {
                 ContentUnavailableView("Files", systemImage: "doc", description: Text(error))
-            } else if let spans {
-                if spans.isEmpty {
+            } else if let blocks {
+                if blocks.isEmpty {
                     Text("Nothing to blame in this file.")
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                 } else {
-                    List(spans) { span in
+                    List(blocks) { block in
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack(alignment: .firstTextBaseline) {
-                                if let commitID = span.commitID {
-                                    CommitReferenceLabel(repo: repo, oid: commitID)
-                                        .font(.caption.monospaced())
-                                    Text(span.author)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                } else {
-                                    Text("Not committed")
-                                        .font(.caption.monospaced())
-                                }
-                                Spacer(minLength: 8)
-                                Text(String(format: String(localized: "Lines %lld–%lld"), span.startLine, span.startLine + max(span.lineCount, 1) - 1))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            if span.originPath != path {
-                                Text(String(format: String(localized: "Renamed from %@"), span.originPath))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if span.historyLimited {
-                                Text("History before this commit was not inspected, so these lines may be older.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if let commit = span.commit {
-                                NavigationLink("View commit") {
-                                    CommitDetailView(repo: repo, commit: commit)
-                                }
-                            }
-                            Text(span.lines.joined(separator: "\n"))
-                                .font(.caption.monospaced())
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            header(block.span)
+                                .padding(.horizontal, 16)
+                            BlameCodeView(block: block, lineNumbers: lineNumbers, widest: widest)
                         }
+                        .padding(.top, 10)
+                        // The code view brings its own side padding, so the line-number gutter can
+                        // reach the edge of the card.
+                        .listRowInsets(EdgeInsets())
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
@@ -366,7 +337,11 @@ private struct FileBlameList: View {
                     try GitClient.blame(at: repo, path: path, cancellation: token)
                 }
                 guard !Task.isCancelled else { return }
-                spans = loaded
+                // Highlighting a big file takes a moment, so it runs off the main thread.
+                let laidOut = await Task.detached(priority: .userInitiated) { BlameLayout.blocks(for: loaded, path: path) }.value
+                guard !Task.isCancelled else { return }
+                widest = laidOut.widestLineNumber
+                blocks = laidOut.blocks
                 error = nil
             } catch is CancellationError {
             } catch {
@@ -374,6 +349,98 @@ private struct FileBlameList: View {
                 self.error = error.localizedDescription
             }
         }
+    }
+
+    @ViewBuilder
+    private func header(_ span: BlameSpan) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            if let commitID = span.commitID {
+                CommitReferenceLabel(repo: repo, oid: commitID)
+                    .font(.caption.monospaced())
+                Text(span.author)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Not committed")
+                    .font(.caption.monospaced())
+            }
+            Spacer(minLength: 8)
+            Text(String(format: String(localized: "Lines %lld–%lld"), span.startLine, span.startLine + max(span.lineCount, 1) - 1))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        if span.originPath != path {
+            Text(String(format: String(localized: "Renamed from %@"), span.originPath))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+        }
+        if span.historyLimited {
+            Text("History before this commit was not inspected, so these lines may be older.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+        }
+        if let commit = span.commit, let openFileRoute {
+            // A plain button rather than a NavigationLink: inside a row with no insets a link adds its
+            // own indent and no longer lines up with the commit id above it.
+            Button { openFileRoute(.commit(commit)) } label: {
+                HStack {
+                    Text("View commit")
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .font(.subheadline)
+            .foregroundStyle(.tint)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+/// One blame block: the same coloured, numbered code as the Contents tab, sized to its text so the
+/// list scrolls instead of each block.
+private struct BlameCodeView: UIViewRepresentable {
+    let block: BlameBlock
+    let lineNumbers: Bool
+    let widest: Int
+
+    func makeUIView(context: Context) -> NumberedSourceTextView {
+        let view = NumberedSourceTextView(usingTextLayoutManager: false)
+        view.isEditable = false
+        view.isSelectable = true
+        view.isScrollEnabled = false
+        view.backgroundColor = .clear
+        view.textContainerInset = UIEdgeInsets(top: 4, left: 16, bottom: 10, right: 16)
+        view.textContainer.lineFragmentPadding = 0
+        apply(to: view)
+        return view
+    }
+
+    func updateUIView(_ view: NumberedSourceTextView, context: Context) { apply(to: view) }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: NumberedSourceTextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? 320
+        let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: ceil(fitted.height))
+    }
+
+    private var font: UIFont {
+        UIFont.monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+    }
+
+    private func apply(to view: NumberedSourceTextView) {
+        let next = SourceTextView.attributed(text: block.text, spans: block.syntax, font: font)
+        if view.attributedText != next { view.attributedText = next }
+        view.configureLineNumbers(lineNumbers, pointSize: font.pointSize, firstLine: block.firstLine, widest: widest)
     }
 }
 
@@ -447,6 +514,10 @@ struct SourceTextView: UIViewRepresentable {
     }
 
     private func attributed(font: UIFont) -> NSAttributedString {
+        Self.attributed(text: text, spans: spans, font: font)
+    }
+
+    static func attributed(text: String, spans: [SyntaxSpan], font: UIFont) -> NSAttributedString {
         let result = NSMutableAttributedString(string: text, attributes: [
             .font: font,
             .foregroundColor: UIColor.label,
@@ -459,7 +530,7 @@ struct SourceTextView: UIViewRepresentable {
         return result
     }
 
-    private func color(_ kind: SyntaxSpan.Kind) -> UIColor {
+    private static func color(_ kind: SyntaxSpan.Kind) -> UIColor {
         switch kind {
         case .keyword: .systemPurple
         case .string: .systemRed

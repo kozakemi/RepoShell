@@ -32,6 +32,14 @@ struct GestureQAView: View {
 
                 A short intro with **bold** and `inline code`.
 
+                ## Links
+
+                - [Web page](https://example.invalid/page)
+                - [Sample source](Sample.swift)
+                - [Deep note](docs/guides/deep/note.txt)
+                - [Jump to usage](#usage)
+                - [Script link](javascript:alert(1))
+
                 ## Install
 
                 1. Clone the repository

@@ -70,6 +70,9 @@ struct ComparisonVersionPreviewPage: View {
         }
         .navigationTitle("Preview versions")
         .navigationBarTitleDisplayMode(.inline)
+        // This page and the ones below it were pushed the older way. Appending to the stack's path from
+        // here would drop them, so links to other files are not offered; web links and anchors still work.
+        .environment(\.openFileRoute, nil)
     }
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {

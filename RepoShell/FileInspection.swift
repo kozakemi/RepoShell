@@ -329,3 +329,58 @@ private let pythonKeywords: Set<String> = ["def", "class", "if", "elif", "else",
 private let shellKeywords: Set<String> = ["if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "in", "function", "return", "local"]
 private let rubyKeywords: Set<String> = ["def", "class", "module", "if", "elsif", "else", "unless", "end", "do", "while", "until", "for", "return", "yield", "begin", "rescue", "ensure", "true", "false", "nil", "self"]
 private let sqlKeywords: Set<String> = ["select", "from", "where", "and", "or", "insert", "into", "values", "update", "set", "delete", "create", "table", "join", "left", "right", "inner", "on", "as", "null", "not", "in", "order", "by", "group", "limit"]
+
+
+/// A blame block laid out for display: its own text, where it starts in the file, and syntax colours.
+struct BlameBlock: Identifiable, Equatable, Sendable {
+    var span: BlameSpan
+    var text: String
+    /// Number of the block's first line in the whole file.
+    var firstLine: Int
+    /// Colours for `text`, rebased so offset 0 is the start of this block.
+    var syntax: [SyntaxSpan]
+    var id: String { span.id }
+}
+
+enum BlameLayout {
+    /// Highlights the whole file once, then cuts the colours into per-block pieces. Highlighting each
+    /// block alone would lose a comment or string that starts in one block and ends in another.
+    static func blocks(for spans: [BlameSpan], path: String) -> (blocks: [BlameBlock], widestLineNumber: Int) {
+        let ordered = spans.sorted { $0.startLine < $1.startLine }
+        let full = ordered.map { $0.lines.joined(separator: "\n") }.joined(separator: "\n")
+        let colours = SyntaxHighlighter.spans(in: full, path: path)
+
+        var blocks: [BlameBlock] = []
+        var offset = 0
+        var widest = 1
+        for span in ordered {
+            let text = span.lines.joined(separator: "\n")
+            let length = (text as NSString).length
+            blocks.append(BlameBlock(span: span, text: text, firstLine: span.startLine, syntax: slice(colours, from: offset, length: length)))
+            widest = max(widest, span.startLine + max(span.lines.count, 1) - 1)
+            offset += length + 1   // the newline between blocks
+        }
+        return (blocks, widest)
+    }
+
+    /// The part of `colours` (sorted, non-overlapping) inside [start, start+length), clipped and rebased.
+    static func slice(_ colours: [SyntaxSpan], from start: Int, length: Int) -> [SyntaxSpan] {
+        guard length > 0, !colours.isEmpty else { return [] }
+        let end = start + length
+        // First span that ends after `start`; only one span can straddle the boundary.
+        var low = 0, high = colours.count
+        while low < high {
+            let mid = (low + high) / 2
+            if colours[mid].location + colours[mid].length <= start { low = mid + 1 } else { high = mid }
+        }
+        var result: [SyntaxSpan] = []
+        var index = low
+        while index < colours.count, colours[index].location < end {
+            let span = colours[index]
+            let from = max(span.location, start), to = min(span.location + span.length, end)
+            if to > from { result.append(SyntaxSpan(location: from - start, length: to - from, kind: span.kind)) }
+            index += 1
+        }
+        return result
+    }
+}

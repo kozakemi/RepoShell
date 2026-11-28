@@ -14,6 +14,26 @@ function reposhellMarkdown(source, imagesAllowed) {
     if (!imagesAllowed) return '<span class="image-placeholder">▧ ' + esc(alt || 'Image') + '</span>';
     return '<img src="' + esc(url) + '" alt="' + esc(alt || '') + '" loading="lazy" referrerpolicy="no-referrer">';
   }
+  // GitHub-style anchors: lowercase, punctuation dropped, spaces to hyphens, repeats numbered.
+  const slugCounts = new Map();
+  function headingSlug(renderedHTML) {
+    const plain = renderedHTML.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (all, name) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[name]);
+    let base = plain.toLowerCase().trim().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s/g, '-');
+    if (!base) base = 'section';
+    const seen = slugCounts.get(base) || 0;
+    slugCounts.set(base, seen + 1);
+    return seen === 0 ? base : base + '-' + seen;
+  }
+  function linkHref(raw) {
+    const href = String(raw || '').trim();
+    if (href.startsWith('#')) {
+      let fragment = href.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (error) {}
+      fragment = fragment.toLowerCase();
+      return fragment && fragment.length <= 200 ? '#' + fragment : null;
+    }
+    return reposhellLinkURL(href) || null;
+  }
   function safeHTML(raw) {
     // Drop active content, including its body. The remaining text is never fed to an HTML parser unsanitized.
     raw = raw.replace(/<!--[^]*?-->/g, '').replace(/<(script|style|iframe|object|embed|form|svg|math)\b[^>]*>[^]*?<\/\1\s*>/gi, '');
@@ -47,9 +67,17 @@ function reposhellMarkdown(source, imagesAllowed) {
   parser.use({ renderer: {
     html(token) { return safeHTML(token.text); },
     image(token) { return image(token.href, token.text); },
+    heading(token) {
+      const inner = this.parser.parseInline(token.tokens);
+      return '<h' + token.depth + ' id="' + esc(headingSlug(inner)) + '">' + inner + '</h' + token.depth + '>\n';
+    },
     link(token) {
-      // Links are styled but do not navigate to remote pages or repository files.
-      return '<span class="markdown-link">' + this.parser.parseInline(token.tokens) + '</span>';
+      // The href is never copied from the document. Same-page anchors are rebuilt from the
+      // fragment, and every other target is a placeholder the native side looks up and validates.
+      const inner = this.parser.parseInline(token.tokens);
+      const href = linkHref(token.href);
+      if (!href) return '<span class="markdown-link">' + inner + '</span>';
+      return '<a class="markdown-link" href="' + esc(href) + '">' + inner + '</a>';
     },
     blockquote(token) {
       const match = token.text.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\n|$)/);

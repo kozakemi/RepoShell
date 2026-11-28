@@ -3,10 +3,24 @@ import JavaScriptCore
 import SwiftUI
 import WebKit
 
+/// Where a tapped Markdown link goes. Built by the renderer from validated input only.
+enum MarkdownLinkTarget: Hashable, Sendable {
+    /// An http or https page, opened in the in-app browser.
+    case web(URL)
+    /// A path inside the repository, resolved against the document. `directory` when the link ended in a slash.
+    case path(String, directory: Bool)
+}
+
+enum MarkdownLinkScheme {
+    static let name = "reposhell-link"
+}
+
 struct MarkdownDocument: Sendable {
     let body: String
     let remoteImages: Int
     var localImages: [String: String] = [:]
+    /// Placeholder address in the HTML -> validated target. Nothing else in the page is navigable.
+    var links: [String: MarkdownLinkTarget] = [:]
 
     func html(pointSize: Double, dark: Bool, imagesAllowed: Bool) -> String {
         let sources = (localImages.isEmpty ? [] : ["reposhell-image:"]) + (imagesAllowed ? ["https:", "http:"] : [])
@@ -33,7 +47,9 @@ struct MarkdownDocument: Sendable {
         h1,h2,h3,h4,h5,h6 { margin: 24px 0 16px; font-weight: 600; line-height: 1.25; }
         h1 { font-size: 2em; } h2 { font-size: 1.5em; } h3 { font-size: 1.25em; } h4 { font-size: 1em; } h5 { font-size: .875em; } h6 { font-size: .85em; color: \(muted); }
         h1,h2 { padding-bottom: .3em; border-bottom: 1px solid \(border); }
-        a,.markdown-link { color: \(link); text-decoration: none; } a:hover { text-decoration: underline; }
+        a { color: \(link); text-decoration: none; } a:hover { text-decoration: underline; }
+        /* A link that goes nowhere (script, mail, a path outside the repository) is plain text, not blue. */
+        span.markdown-link { color: inherit; }
         ul,ol { padding-left: 2em; } li+li { margin-top: .25em; } li>p { margin: 8px 0; } li>ul,li>ol { margin-bottom: 0; }
         input[type=checkbox] { pointer-events: none; margin: 0 .5em 0 -1.3em; accent-color: \(link); } li:has(>input[type=checkbox]) { list-style: none; }
         blockquote { padding: 0 1em; border-left: .25em solid \(border); color: \(muted); } blockquote>:last-child { margin-bottom: 0; }
@@ -81,6 +97,25 @@ actor MarkdownRenderer {
             localImages[url] = path; urlsByPath[path] = url
             return url
         }
+        var links: [String: MarkdownLinkTarget] = [:]
+        var urlsByTarget: [MarkdownLinkTarget: String] = [:]
+        let linkBlock: @convention(block) (String) -> String? = { raw in
+            let target: MarkdownLinkTarget
+            if let web = MarkdownRenderer.remoteURL(raw), let url = URL(string: web) {
+                target = .web(url)
+            } else if let localContext, let path = MarkdownImagePath.resolve(raw, document: localContext.source.path) {
+                let urlPath = raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix { $0 != "?" && $0 != "#" }
+                target = .path(path, directory: urlPath.hasSuffix("/"))
+            } else {
+                return nil
+            }
+            if let existing = urlsByTarget[target] { return existing }
+            guard links.count < 256 else { return nil }
+            let placeholder = MarkdownLinkScheme.name + "://document-" + namespace + "/" + String(links.count)
+            links[placeholder] = target; urlsByTarget[target] = placeholder
+            return placeholder
+        }
+        context.setObject(linkBlock, forKeyedSubscript: "reposhellLinkURL" as NSString)
         context.setObject(local, forKeyedSubscript: "reposhellLocalImageURL" as NSString)
         context.setObject(remote, forKeyedSubscript: "reposhellRemoteURL" as NSString)
         context.setObject(highlight, forKeyedSubscript: "reposhellHighlight" as NSString)
@@ -92,7 +127,7 @@ actor MarkdownRenderer {
         guard let value = context.objectForKeyedSubscript("reposhellMarkdown")?.call(withArguments: [source, imagesAllowed]), context.exception == nil,
               let body = value.forProperty("body")?.toString() else { throw CocoaError(.coderInvalidValue) }
         try Task.checkCancellation()
-        return MarkdownDocument(body: body, remoteImages: Int(value.forProperty("remoteImages")?.toInt32() ?? 0), localImages: localImages)
+        return MarkdownDocument(body: body, remoteImages: Int(value.forProperty("remoteImages")?.toInt32() ?? 0), localImages: localImages, links: links)
     }
 
     nonisolated static func remoteURL(_ raw: String) -> String? {
@@ -129,6 +164,9 @@ struct PreviewMarkdownView: View {
     let markdown: String
     var localContext: MarkdownImageContext? = nil
     @EnvironmentObject private var find: PreviewFindCoordinator
+    @Environment(\.openFileRoute) private var openFileRoute
+    @State private var browser: InAppBrowserDestination?
+    @State private var cannotOpenHere = false
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var pointSize = 17.0
     @State private var remoteImages = 0
@@ -148,12 +186,39 @@ struct PreviewMarkdownView: View {
                 .padding(.horizontal).padding(.vertical, 8)
                 .accessibilityIdentifier("file.preview.markdown.remote-images")
             }
-            MarkdownWebPreview(markdown: markdown, pointSize: pointSize, dark: colorScheme == .dark, imagesAllowed: approvedSource == markdown, localContext: localContext, register: { find.register(webView: $0) }) {
+            MarkdownWebPreview(markdown: markdown, pointSize: pointSize, dark: colorScheme == .dark, imagesAllowed: approvedSource == markdown, localContext: localContext, register: { find.register(webView: $0) }, onLink: open) {
                 remoteImages = $0
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: markdown) { _, _ in approvedSource = nil; remoteImages = 0 }
+        .fullScreenCover(item: $browser) { destination in
+            InAppBrowser(url: destination.url) { browser = nil }.ignoresSafeArea()
+        }
+        .alert("This link cannot be opened here", isPresented: $cannotOpenHere) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Open the file from the Files tab instead.")
+        }
+    }
+
+    private func open(_ target: MarkdownLinkTarget) {
+        switch target {
+        case .web(let url):
+            // The renderer only produces http and https, and this initialiser checks again.
+            browser = InAppBrowserDestination(url: url)
+        case .path(let path, let directory):
+            guard let source = localContext?.source else { return }
+            guard let openFileRoute else { cannotOpenHere = true; return }
+            let name = (path as NSString).lastPathComponent
+            switch source {
+            case .worktree:
+                openFileRoute(directory ? .folder(path: path, name: name) : .file(path: path, name: name))
+            case .blob(let oid, _):
+                // A folder at an old commit has no browser page to open, so only files follow.
+                if !directory { openFileRoute(.revisionFile(oid: oid, path: path, name: name)) }
+            }
+        }
     }
 }
 
@@ -164,6 +229,7 @@ struct MarkdownWebPreview: UIViewRepresentable {
     let imagesAllowed: Bool
     var localContext: MarkdownImageContext? = nil
     var register: (WKWebView) -> Void = { _ in }
+    var onLink: (MarkdownLinkTarget) -> Void = { _ in }
     var discoveredImages: (Int) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -193,12 +259,14 @@ struct MarkdownWebPreview: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: WKWebView, context: Context) {
+        context.coordinator.onLink = onLink
         let key = Key(source: markdown, size: pointSize, dark: dark, images: imagesAllowed, context: localContext)
         guard context.coordinator.key != key else { return }
         let coordinator = context.coordinator
         coordinator.key = key
         coordinator.task?.cancel()
         coordinator.images.cancelAll()
+        coordinator.links = [:]
         // Revoke an old document's image requests before parsing its replacement.
         view.stopLoading()
         view.loadHTMLString("<html><body></body></html>", baseURL: nil)
@@ -209,6 +277,7 @@ struct MarkdownWebPreview: UIViewRepresentable {
             catch { document = MarkdownDocument(body: "<pre>" + MarkdownRenderer.escape(key.source) + "</pre>", remoteImages: 0) }
             guard !Task.isCancelled, let view, let coordinator, coordinator.key == key else { return }
             coordinator.images.install(context: key.context, references: document.localImages)
+            coordinator.links = document.links
             discoveredImages(document.remoteImages)
             view.loadHTMLString(document.html(pointSize: key.size, dark: key.dark, imagesAllowed: key.images), baseURL: nil)
         }
@@ -227,9 +296,17 @@ struct MarkdownWebPreview: UIViewRepresentable {
         let images = MarkdownImageSchemeHandler()
         var key: Key?
         var task: Task<Void, Never>?
+        var links: [String: MarkdownLinkTarget] = [:]
+        var onLink: (MarkdownLinkTarget) -> Void = { _ in }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            // Only the locally generated document and its footnote anchors navigate.
             let url = action.request.url
+            // A tap on one of this document's placeholder addresses is handled natively and never loads.
+            if action.navigationType == .linkActivated, let url, url.scheme == MarkdownLinkScheme.name {
+                if let target = links[url.absoluteString] { onLink(target) }
+                decisionHandler(.cancel)
+                return
+            }
+            // Otherwise only the locally generated document and its in-page anchors navigate.
             decisionHandler(url?.scheme == "about" && action.targetFrame?.isMainFrame == true ? .allow : .cancel)
         }
     }

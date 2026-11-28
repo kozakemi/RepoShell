@@ -657,7 +657,7 @@ final class WorkspacePreviewTests: XCTestCase {
 
     func testMarkdownAppliesSemanticStylesAndUnicodeFontRanges() async throws {
         let text = try await MarkdownRenderer.shared.render("# 标题\n\n**重点** and *斜体* and `代码`")
-        XCTAssertTrue(text.body.contains("<h1>标题</h1>"))
+        XCTAssertTrue(text.body.contains("<h1 id=\"标题\">标题</h1>"))
         XCTAssertTrue(text.body.contains("<p><strong>重点</strong> and <em>斜体</em> and <code>代码</code></p>"))
         let html = text.html(pointSize: 28, dark: false, imagesAllowed: false)
         XCTAssertTrue(html.contains("28.0px/1.5"))
