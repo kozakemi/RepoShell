@@ -677,9 +677,9 @@ final class BlameQueueTests: XCTestCase {
 
 @MainActor
 final class FileInspectionLayoutTests: XCTestCase {
-    func testSectionPickerStaysAtTheTopAndFitsDuoWidths() async throws {
+    func testScopePickerStaysAtTheTopAndFitsDuoWidths() async throws {
         final class State: ObservableObject {
-            @Published var section = FileInspectSection.contents
+            @Published var scope = GitClient.DiffScope.worktree
             @Published var phase = 0
             @Published var rendered = -1
             var header = CGRect.zero
@@ -695,7 +695,7 @@ final class FileInspectionLayoutTests: XCTestCase {
             @ObservedObject var state: State
             var body: some View {
                 DiffPanelLayout {
-                    FileInspectPicker(section: $state.section)
+                    DiffScopePicker(scope: $state.scope)
                         .background(GeometryReader { proxy in
                             Color.clear.preference(key: HeaderFrame.self, value: proxy.frame(in: .global))
                         })
@@ -730,7 +730,7 @@ final class FileInspectionLayoutTests: XCTestCase {
             XCTAssertGreaterThan(state.header.height, 20)
             XCTAssertLessThan(original, 120)
             for phase in [1, 2, 3, 0] {
-                state.section = phase == 1 ? .history : phase == 2 ? .blame : .contents
+                state.scope = phase == 1 ? .staged : .worktree
                 state.phase = phase
                 for _ in 0..<100 where state.rendered != phase { try await Task.sleep(for: .milliseconds(10)) }
                 try await Task.sleep(for: .milliseconds(30))
@@ -740,7 +740,7 @@ final class FileInspectionLayoutTests: XCTestCase {
         }
         for locale in ["en", "zh-Hans", "ja"] {
             for width: CGFloat in [240, 346, 466, 619, 951] {
-                let picker = UIHostingController(rootView: FileInspectPicker(section: .constant(.blame))
+                let picker = UIHostingController(rootView: DiffScopePicker(scope: .constant(.staged))
                     .environment(\.locale, Locale(identifier: locale))
                     .environment(\.dynamicTypeSize, .accessibility3))
                 let pickerSize = picker.sizeThatFits(in: CGSize(width: width, height: 10_000))

@@ -1,0 +1,79 @@
+name: Bug report
+description: Something in RepoShell does not behave as documented
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not include credentials, private
+        repository contents or personal data. Security issues go through
+        [SECURITY.md](../../SECURITY.md), not this form.
+  - type: input
+    id: version
+    attributes:
+      label: RepoShell version and commit
+      placeholder: "0.1.0 (abcdef1)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      placeholder: "iPhone 16 Pro, iOS 18.6 simulator / iPad Pro 13-inch, iPadOS 18.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Clone ...
+        2. Open the Status tab ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, logs or a sample repository
+      description: Redact paths, remotes and tokens before pasting.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Repository management
+        - Diff, staging and commit
+        - History, blame and conflicts
+        - File inspection and Markdown
+        - Terminal and Linux environment
+        - Accounts, SSH and credentials
+        - File Provider / Files app
+        - Documentation or website
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

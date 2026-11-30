@@ -7,11 +7,11 @@
   },
   "mark": "prompt",
   "palette": {
-    "brand": "#2E7D5B",
-    "deep": "#123B2B",
-    "ink": "#07120D",
-    "green": "#E9A23B",
-    "bg": "#0A1F17",
-    "border": "#1E4D3A"
+    "brand": "#248288",
+    "deep": "#15545A",
+    "ink": "#061A1D",
+    "green": "#E4DED3",
+    "bg": "#081F23",
+    "border": "#1E5056"
   }
 }

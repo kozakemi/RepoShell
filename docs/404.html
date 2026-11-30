@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found — RepoShell</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#061a1d">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background:
+        radial-gradient(700px 400px at 70% 0%, rgba(36, 130, 136, .35), transparent 65%),
+        #061a1d;
+      color: #f4f7ff;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-align: center;
+    }
+    .code {
+      font: 800 clamp(84px, 18vw, 170px)/.9 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -.08em;
+      color: #78cbd0;
+    }
+    .kicker {
+      margin: 26px 0 12px;
+      color: #e4ded3;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.04em; }
+    p { max-width: 42ch; margin: 16px auto 0; color: #9fc9cb; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid #1e5056;
+      color: #f4f7ff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a.primary { background: #248288; border-color: #248288; }
+    a:hover { border-color: #78cbd0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="code">404</div>
+    <p class="kicker">Exit status · path not found</p>
+    <h1>This path is not in the tree.</h1>
+    <p>The page moved, the branch changed, or the command was typed by a very confident shell.</p>
+    <div class="actions">
+      <a class="primary" href="#" onclick="if (history.length > 1) { history.back(); } else { location.assign('./'); } return false;">Go back</a>
+    </div>
+  </main>
+</body>
+</html>

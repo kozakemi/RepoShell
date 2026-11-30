@@ -13,6 +13,9 @@ enum FileRoute: Hashable {
     case revision(FileHistoryEntry)
     /// A commit opened from a file's blame.
     case commit(CommitInfo)
+    /// A file's history and blame, opened from the file page's More menu.
+    case history(path: String, name: String)
+    case blame(path: String, name: String)
 }
 
 /// Pages reached from the repository's toolbar that sit in the same path as the file routes,
@@ -25,6 +28,7 @@ struct RepoDetailView: View {
     @EnvironmentObject private var store: RepoStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.openFileRoute) private var openFileRoute
     let name: String
 
     @State private var restorePlan: FileRestorePlan?
@@ -176,26 +180,36 @@ struct RepoDetailView: View {
             }
         }
         .navigationDestination(for: FileRoute.self) { route in
-            switch route {
-            case .folder(let path, let title):
-                FileBrowser(repo: repoURL, directory: path, terminal: terminal)
-                    .environmentObject(store)
-                    .navigationTitle(title)
-            case .file(let path, let title):
-                FilePreview(repo: repoURL, relative: path, name: title)
-                    .environmentObject(store)
-            case .revision(let entry):
-                FileRevisionPage(repo: repoURL, entry: entry)
-                    .environmentObject(store)
-            case .commit(let commit):
-                CommitDetailView(repo: repoURL, commit: commit)
-                    .environmentObject(store)
-            case .revisionFile(let oid, let path, let title):
-                PreviewContentsPage(repo: repoURL, source: .blob(oid: oid, path: path))
-                    .environmentObject(store)
-                    .navigationTitle(title)
-                    .navigationBarTitleDisplayMode(.inline)
+            Group {
+                switch route {
+                case .folder(let path, let title):
+                    FileBrowser(repo: repoURL, directory: path, terminal: terminal)
+                        .environmentObject(store)
+                        .navigationTitle(title)
+                case .file(let path, let title):
+                    FilePreview(repo: repoURL, relative: path, name: title)
+                        .environmentObject(store)
+                case .revision(let entry):
+                    FileRevisionPage(repo: repoURL, entry: entry)
+                        .environmentObject(store)
+                case .commit(let commit):
+                    CommitDetailView(repo: repoURL, commit: commit)
+                        .environmentObject(store)
+                case .history(let path, let title):
+                    FileHistoryPage(repo: repoURL, path: path, name: title)
+                        .environmentObject(store)
+                case .blame(let path, let title):
+                    FileBlamePage(repo: repoURL, path: path, name: title)
+                        .environmentObject(store)
+                case .revisionFile(let oid, let path, let title):
+                    PreviewContentsPage(repo: repoURL, source: .blob(oid: oid, path: path))
+                        .environmentObject(store)
+                        .navigationTitle(title)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
             }
+            // A split view can present these destinations outside the stack's environment.
+            .environment(\.openFileRoute, openFileRoute)
         }
         .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {
             TextField("Branch name", text: $newBranchName)

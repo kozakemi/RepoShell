@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RepoShell — Native Git and an offline Linux shell for iPhone and iPad</title>
+  <meta name="description" content="RepoShell is a native Git client for iPhone and iPad with a persistent offline Linux shell. Review diffs, stage and commit in SwiftUI, then continue in a real PTY with Git, Vim and nano.">
+  <meta name="theme-color" content="#061a1d">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/site.css?v=17">
+  <link rel="preload" as="image" href="images/readme/iphone-status.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RepoShell — One repo. Two modes.">
+  <meta property="og:description" content="Native Git and a persistent offline Linux shell in one iPhone and iPad app.">
+  <meta property="og:image" content="assets/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RepoShell — One repo. Two modes.">
+  <meta name="twitter:description" content="Native Git and a persistent offline Linux shell in one iPhone and iPad app.">
+  <meta name="twitter:image" content="assets/social-preview.png">
+
+  <script>
+    try {
+      var saved = localStorage.getItem('reposhell-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="RepoShell home" data-i18n-aria="a11y.home">
+        <img src="assets/icon.svg" width="40" height="40" alt="">
+        <span>RepoShell</span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Primary" data-i18n-aria="a11y.primary">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#modes" data-i18n="nav.modes">Two modes</a>
+        <a href="#gallery" data-i18n="nav.gallery">Gallery</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="#evidence" data-i18n="nav.evidence">Evidence</a>
+        <a href="#limits" data-i18n="nav.limits">Limits</a>
+        <a href="https://github.com/" data-github hidden data-i18n="nav.github">GitHub</a>
+        <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="a11y.language">
+          <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" data-set-lang="ja" aria-pressed="false">日本語</button>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme" data-i18n-aria="a11y.themeToLight">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
+          </svg>
+        </button>
+        <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links" data-i18n-aria="a11y.menuOpen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> iPhone + iPad · iOS 18+ · GPLv3</p>
+          <h1><span data-i18n="hero.h1a">One repo.</span><em data-i18n="hero.h1b">Two modes.</em></h1>
+          <p class="lede" data-i18n="hero.lede">
+            RepoShell is a <strong>native Git client</strong> that ships with a
+            <strong>persistent offline Linux shell</strong>. Review the diff, stage
+            files and commit in SwiftUI — then open the same worktree in a real PTY
+            with Git, Vim and nano.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#install" data-i18n="hero.build">Build from source</a>
+            <a class="btn btn-ghost" href="#gallery" data-i18n="hero.gallery">See the interface</a>
+          </div>
+          <ul class="hero-stats">
+            <li><b>416</b> <span data-i18n="hero.statTests">unit tests</span></li>
+            <li><b>2</b> <span data-i18n="hero.statPlatforms">platforms, one app</span></li>
+            <li><b data-i18n="hero.statOffline">Offline</b> <span data-i18n="hero.statOfflineSub">local Git + shell</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+          <div class="phone">
+            <img src="images/readme/iphone-status.png" width="1206" height="2622" alt="RepoShell Status tab on iPhone: staged and unstaged files, a one-line summary and a commit composer." data-i18n-alt="alt.hero" fetchpriority="high">
+          </div>
+          <div class="float float--diff" aria-hidden="true">
+            <div class="file">Routes.txt</div>
+            <div class="minus">− River Path&nbsp;&nbsp;4.0 km</div>
+            <div class="plus">+ River Path&nbsp;&nbsp;4.8 km</div>
+            <div class="plus">+ Lake Circuit&nbsp;7.5 km</div>
+          </div>
+          <div class="float float--term" aria-hidden="true">
+            <div class="line"><span class="cmd">$</span> git status</div>
+            <div class="line dim">modified: Guides/Packing.md</div>
+            <div class="line"><span class="cmd">$</span> cd /shared<span class="cursor"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span data-i18n="ticker.git">Native Git</span>
+        <span data-i18n="ticker.pty">Real PTY</span>
+        <span data-i18n="ticker.shell">Offline shell</span>
+        <span data-i18n="ticker.shared">/shared worktree</span>
+        <span data-i18n="ticker.blame">Blame &amp; history</span>
+        <span data-i18n="ticker.lfs">Git LFS</span>
+        <span data-i18n="ticker.markdown">Markdown preview</span>
+        <span data-i18n="ticker.ssh">SSH &amp; Keychain</span>
+        <span data-i18n="ticker.git">Native Git</span>
+        <span data-i18n="ticker.pty">Real PTY</span>
+        <span data-i18n="ticker.shell">Offline shell</span>
+        <span data-i18n="ticker.shared">/shared worktree</span>
+        <span data-i18n="ticker.blame">Blame &amp; history</span>
+        <span data-i18n="ticker.lfs">Git LFS</span>
+        <span data-i18n="ticker.markdown">Markdown preview</span>
+        <span data-i18n="ticker.ssh">SSH &amp; Keychain</span>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-i18n="features.kicker">Everything in one workspace</p>
+          <h2 data-i18n="features.title">Git that feels native.<br>A shell that feels real.</h2>
+          <p class="sub" data-i18n="features.sub">No compromise between a touch-first review flow and the command line you already know. Both modes read the same repository, on the same device, offline.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="5" r="2.2"></circle><circle cx="6" cy="19" r="2.2"></circle><circle cx="18" cy="7" r="2.2"></circle><path d="M6 7.2v9.6M18 9.2c0 4-3 5.2-7 5.7"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card1.title">Native Git, built for touch</h3>
+            <p data-i18n="features.card1.body">Clone over HTTPS or SSH, create a repository, or import one with its history intact. Review staged and working-tree diffs, stage individual files and commit from Status.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="m7 9 3 3-3 3M13 15h4"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card2.title">A real shell on the same tree</h3>
+            <p data-i18n="features.card2.body">Open a PTY with ANSI output, Ctrl-C and window resizing. The repository mounts at <code>/shared</code>; Git, Vim and nano are bundled and run offline.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card3.title">History you can interrogate</h3>
+            <p data-i18n="features.card3.body">Search commits, compare two revisions, follow file history and read line-by-line blame. Conflicts show both sides for merge, rebase and cherry-pick.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"></path><path d="m4 12 8 4.5 8-4.5"></path><path d="m4 16.5 8 4.5 8-4.5"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card4.title">All the everyday Git</h3>
+            <p data-i18n="features.card4.body">Branches, tags, stashes, submodules and Git LFS with live progress. Fetch, pull and push when you reconnect; credentials stay in the Keychain.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3.2"></circle>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card5.title">Inspect anything in place</h3>
+            <p data-i18n="features.card5.body">Markdown source and rendered preview with tables and task lists. Line numbers, in-file find, PDF, Office, iWork, audio, video and ZIP listings.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="12" r="4"></circle><path d="M12 12h9M17 12v3M20 12v2"></path>
+              </svg>
+            </div>
+            <h3 data-i18n="features.card6.title">Your accounts, your keys</h3>
+            <p data-i18n="features.card6.body">GitHub Device Flow, multiple GitLab accounts and SSH key import. Host keys use trust-on-first-use; a changed key is rejected instead of silently accepted.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="modes">
+      <div class="wrap modes-grid">
+        <div class="modes-copy">
+          <p class="kicker" data-i18n="modes.kicker">Two modes, one worktree</p>
+          <h2 data-i18n="modes.title">Switch modes,<br>not repositories.</h2>
+          <p data-i18n="modes.body">RepoShell coordinates access around the active shell. Native Git and the Files app pause while a command runs, and the shell session parks when you go back to SwiftUI — then resumes exactly where you left it.</p>
+          <ul class="mode-list">
+            <li><span class="check" aria-hidden="true">✓</span><span data-i18n="modes.item1"><strong>Same files, same index.</strong> Commit in the Status tab, then verify with <code>git log</code> in the console.</span></li>
+            <li><span class="check" aria-hidden="true">✓</span><span data-i18n="modes.item2"><strong>Offline by default.</strong> The Linux runtime and local Git operations need no network; remotes wait for a connection.</span></li>
+            <li><span class="check" aria-hidden="true">✓</span><span data-i18n="modes.item3"><strong>Resettable environment.</strong> Rebuild the bundled Linux runtime without touching repositories or saved credentials.</span></li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-ghost" href="#gallery" data-i18n="modes.cta">See both modes</a>
+          </div>
+        </div>
+
+        <div class="terminal" role="img" aria-label="Terminal session showing git status in a RepoShell repository, then vim opening a file under /shared" data-i18n-aria="modes.terminalAria">
+          <div class="terminal-bar" aria-hidden="true">
+            <i></i><i></i><i></i><span class="title">reposhell — /shared/Trail Notes</span>
+          </div>
+          <pre class="terminal-body"><span class="prompt">~/Trail Notes $</span> git status --short
+ <span class="del">M</span> Routes.txt
+<span class="add">M</span>  Guides/Packing.md
+<span class="prompt">~/Trail Notes $</span> git log --oneline -3
+30cbbd0 Trail Notes: add the weekend routes table
+9e04884 Release the keyboard on Status
+dd0b79b One summary line, conflict row on demand
+<span class="prompt">~/Trail Notes $</span> vim Guides/Packing.md<span class="cursor"></span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="gallery">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-i18n="gallery.kicker">The running app</p>
+          <h2 data-i18n="gallery.title">Small screen, big worktree.</h2>
+          <p class="sub" data-i18n="gallery.sub">Captured from the running app and a local sample repository on iPhone 16 Pro, iPhone Duo and iPad Pro 13-inch simulators. English and Simplified Chinese are both built in.</p>
+        </div>
+
+        <div class="gallery">
+          <figure class="shot shot--wide">
+            <div class="screen">
+              <img src="images/readme/ipad-blame.png" width="2752" height="2064" loading="lazy" alt="RepoShell on iPad Pro in landscape: repository sidebar, line-numbered README and the commit behind the selected lines." data-i18n-alt="alt.galleryIpad">
+            </div>
+            <figcaption>
+              <span data-i18n="gallery.ipad"><strong>iPad Pro 13-inch</strong> · line-by-line blame with the repository sidebar</span>
+              <span class="tag">iPadOS 18.0</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot shot--phones">
+            <div class="screen">
+              <img src="images/readme/iphone-diff.png" width="1206" height="2622" loading="lazy" alt="Colorized working-tree diff of Routes.txt on iPhone, with removed and added lines." data-i18n-alt="alt.galleryDiff">
+            </div>
+            <figcaption>
+              <span data-i18n="gallery.diff"><strong>Working-tree diff</strong> · stage one file at a time</span>
+              <span class="tag">iOS 27.2</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot shot--phones">
+            <div class="screen">
+              <img src="images/readme/duo-markdown.png" width="1398" height="2034" loading="lazy" alt="Rendered Markdown route guide in RepoShell on iPhone Duo, with a table, task list and file actions." data-i18n-alt="alt.galleryMarkdown">
+            </div>
+            <figcaption>
+              <span data-i18n="gallery.markdown"><strong>Markdown preview</strong> · tables, tasks and footnotes</span>
+              <span class="tag">iOS 27.1</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <div class="screen">
+              <img src="images/readme/duo-repo.png" width="1398" height="2034" loading="lazy" alt="RepoShell repository browser on iPhone Duo, listing folders and files on the main branch." data-i18n-alt="alt.galleryRepo">
+            </div>
+            <figcaption>
+              <span data-i18n="gallery.repo"><strong>Repository browser</strong> · folders and files</span>
+              <span class="tag">iPhone Duo</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <div class="screen">
+              <img src="images/readme/iphone-status.png" width="1206" height="2622" loading="lazy" alt="RepoShell Status tab on iPhone with staged and unstaged changes and the commit composer." data-i18n-alt="alt.galleryStatus">
+            </div>
+            <figcaption>
+              <span data-i18n="gallery.status"><strong>Stage and commit</strong> · one summary line</span>
+              <span class="tag">iPhone 16 Pro</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-i18n="install.kicker">Download</p>
+          <h2 data-i18n="install.title">Build it from source.</h2>
+          <p class="sub" data-i18n="install.sub">RepoShell is built from source. Two paths: run it from Xcode, or build an unsigned IPA and sign it yourself.</p>
+          <p><a class="btn btn-primary" href="https://github.com/kozakemi/RepoShell/releases/latest/download/RepoShell.ipa" data-i18n="install.release">Download unsigned IPA</a></p>
+          <ul class="req">
+            <li data-i18n="install.req1">iOS / iPadOS 18.0+</li>
+            <li data-i18n="install.req2">Xcode 26 or 27</li>
+            <li data-i18n="install.req3">Apple Silicon Mac</li>
+            <li data-i18n="install.req4">GPLv3</li>
+          </ul>
+        </div>
+
+        <div class="install-grid">
+          <article class="step">
+            <span class="num">1</span>
+            <h3 data-i18n="install.step1.title">Open the project</h3>
+            <p data-i18n="install.step1.body">Select the <code>RepoShell</code> scheme, then run on an iOS 18+ simulator or a signed device. The first build downloads checksummed terminal runtime artifacts.</p>
+            <div class="code">
+              <pre><code>open RepoShell.xcodeproj</code></pre>
+              <button class="copy" type="button" data-copy="open RepoShell.xcodeproj" aria-label="Copy command" data-i18n-aria="install.copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="step">
+            <span class="num">2</span>
+            <h3 data-i18n="install.step2.title">Build an unsigned IPA</h3>
+            <p data-i18n="install.step2.body">Writes <code>build/RepoShell.ipa</code>. Sign it with your own certificate and provisioning profile before installing on a physical device.</p>
+            <div class="code">
+              <pre><code>./scripts/build-ipa.sh</code></pre>
+              <button class="copy" type="button" data-copy="./scripts/build-ipa.sh" aria-label="Copy command" data-i18n-aria="install.copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="step">
+            <span class="num">3</span>
+            <h3 data-i18n="install.step3.title">Run the checks</h3>
+            <p data-i18n="install.step3.body">The simulator suite, macOS host-policy regressions and localization coverage run from the command line — and on every push in CI.</p>
+            <div class="code">
+              <pre><code>./scripts/test.sh</code></pre>
+              <button class="copy" type="button" data-copy="./scripts/test.sh" aria-label="Copy command" data-i18n-aria="install.copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <p class="note" data-i18n="install.note"><strong>No account needed for the simulator.</strong> The first build fetches the pinned terminal runtime; later builds reuse the local cache and work offline.</p>
+      </div>
+    </section>
+
+    <section class="section" id="evidence">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-i18n="evidence.kicker">Evidence, not adjectives</p>
+          <h2 data-i18n="evidence.title">Tested where it matters.</h2>
+          <p class="sub" data-i18n="evidence.sub">The suite is checked in and runs on every push. These are counts from the working tree and the last recorded validation, not marketing numbers.</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b>416</b><span data-i18n="evidence.statUnit">unit test methods in RepoShellTests</span></div>
+          <div class="stat"><b>34</b><span data-i18n="evidence.statUI">UI gesture and layout methods</span></div>
+          <div class="stat"><b>11</b><span data-i18n="evidence.statHost">host policy regressions</span></div>
+          <div class="stat"><b>2</b><span data-i18n="evidence.statSims">simulators in the last full run</span></div>
+        </div>
+
+        <div class="evidence-note">
+          <div class="quote" data-i18n="evidence.quote">
+            <strong>Last recorded full validation · 2026-11-17</strong>
+            362 unit tests and 2 UI gesture tests passed on iPhone 16 Pro (iOS 18.6) and iPhone Duo (iOS 27.2), with no failures or skips. 11/11 host policy regressions passed. The suite has grown since; run <code>./scripts/test.sh</code> before quoting a pass count.
+            <cite>Simulator checks do not replace physical-device or third-party file-provider acceptance.</cite>
+          </div>
+          <div class="checks">
+            <h3 data-i18n="evidence.checksTitle">On every push</h3>
+            <ul>
+              <li data-i18n="evidence.check1">Unsigned IPA build on macOS</li>
+              <li data-i18n="evidence.check2">Simulator test suite</li>
+              <li data-i18n="evidence.check3">Cache, credential and SSH trust paths</li>
+              <li data-i18n="evidence.check4">Localization coverage</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="limits">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker" data-i18n="limits.kicker">Good to know</p>
+          <h2 data-i18n="limits.title">What it does not do.</h2>
+          <p class="sub" data-i18n="limits.sub">RepoShell is honest about its boundaries. The full list lives in the README; these are the three boundaries you are most likely to hit.</p>
+        </div>
+
+        <div class="limits-grid">
+          <div class="limit">
+            <h3 data-i18n="limits.card1.title">Git scope</h3>
+            <p data-i18n="limits.card1.body">Interactive rebase and custom merge drivers are not supported, and diffs treat files larger than 256 KB as binary.</p>
+          </div>
+          <div class="limit">
+            <h3 data-i18n="limits.card2.title">LFS and SSH have edges</h3>
+            <p data-i18n="limits.card2.body">Git LFS locking and resumable transfers are not implemented. SSH keys are imported, not generated, and host keys use trust-on-first-use.</p>
+          </div>
+          <div class="limit">
+            <h3 data-i18n="limits.card3.title">Preview budgets</h3>
+            <p data-i18n="limits.card3.body">Text previews stop at 256 KiB and files at 32 MiB. Encrypted PDFs stay locked, ZIP contents are not extracted, and GIFs show the first frame.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap">
+        <img class="cta-icon" src="assets/icon.svg" width="88" height="88" alt="RepoShell app icon: a white Git branch and prompt on teal" data-i18n-alt="alt.ctaIcon">
+        <p class="kicker" data-i18n="cta.kicker">Ready when you are</p>
+        <h2 data-i18n="cta.title">Take your repository to the terminal.</h2>
+        <p data-i18n="cta.sub">One app, one worktree, no cloud round-trip. Build RepoShell from source in three steps.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#install" data-i18n="cta.install">Install options</a>
+          <a class="btn btn-ghost" href="#features" data-i18n="cta.features">Explore features</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <img src="assets/icon.svg" width="40" height="40" alt="">
+          <div>
+            <strong>RepoShell</strong>
+            <span data-i18n="footer.tagline">Native Git and an offline Linux shell for iPhone and iPad.</span>
+          </div>
+        </div>
+        <nav class="footer-links" aria-label="Footer" data-i18n-aria="a11y.footer">
+          <a href="#features" data-i18n="footer.features">Features</a>
+          <a href="#gallery" data-i18n="footer.gallery">Gallery</a>
+          <a href="#install" data-i18n="footer.install">Install</a>
+          <a href="#evidence" data-i18n="footer.evidence">Evidence</a>
+          <a href="#limits" data-i18n="footer.limits">Limitations</a>
+          <a href="https://github.com/" data-github hidden data-i18n="footer.github">Source on GitHub</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>© <span id="year">2026</span> RepoShell · GPLv3 · iPhone + iPad</span>
+        <span data-i18n="footer.built">Built with SwiftUI, libgit2 and the iSH runtime.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/i18n.js?v=4" defer></script>
+  <script src="assets/site.js?v=13" defer></script>
+</body>
+</html>

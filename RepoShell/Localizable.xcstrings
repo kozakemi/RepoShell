@@ -205,7 +205,22 @@
         }
       }
     },
-    "%lld pt" : {},
+    "%lld pt" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 磅"
+          }
+        }
+      }
+    },
     "%lld remote images · Tap to load" : {
       "localizations" : {
         "en" : {
@@ -9662,7 +9677,22 @@
         }
       }
     },
-    "Selected folder" : {},
+    "Selected folder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したフォルダ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选文件夹"
+          }
+        }
+      }
+    },
     "Selected manually" : {
       "localizations" : {
         "ja" : {

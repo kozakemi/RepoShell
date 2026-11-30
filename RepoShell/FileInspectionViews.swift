@@ -1,67 +1,21 @@
 import SwiftUI
 import UIKit
 
-enum FileInspectSection: Hashable, CaseIterable {
-    case contents, history, blame
+/// What the file page's menu can open besides the file itself. Nil where there is no repository
+/// stack to push onto, so the menu simply leaves the entries out.
+struct FileInspectLinks {
+    let history: () -> Void
+    let blame: () -> Void
 }
 
-struct FileInspectPicker: View {
-    @Environment(\.dynamicTypeSize) private var textSize
-    @Binding var section: FileInspectSection
-
-    var body: some View {
-        Group {
-            if textSize >= .xxxLarge { picker.pickerStyle(.menu) }
-            else {
-                ViewThatFits(in: .horizontal) {
-                    picker.pickerStyle(.segmented).frame(minWidth: 300)
-                    picker.pickerStyle(.menu)
-                }
-            }
-        }
-        .accessibilityIdentifier("file.inspect.section")
-        .swipeSelection($section, values: FileInspectSection.allCases)
-    }
-
-    private var picker: some View {
-        Picker("File", selection: $section) {
-            Text("Contents").tag(FileInspectSection.contents)
-            Text("File History").tag(FileInspectSection.history)
-            Text("Blame").tag(FileInspectSection.blame)
-        }
-    }
-}
-
-struct FilePreview: View {
-    @EnvironmentObject private var store: RepoStore
-    let repo: URL
-    let relative: String
-    let name: String
-    @State private var section = FileInspectSection.contents
+/// Adds the shortcut back to the first level of the repository, where the tab bar is.
+private struct TopLevelShortcut: ViewModifier {
+    let show: Bool
     @Environment(\.popToTopLevel) private var popToTopLevel
 
-    var body: some View {
-        DiffPanelLayout(spacing: 12) {
-            FileInspectPicker(section: $section).padding(.horizontal)
-        } content: {
-            LazySectionPages(selection: $section, values: FileInspectSection.allCases) { page in
-                switch page {
-                case .contents:
-                    PreviewContentsPage(repo: repo, source: .worktree(relative))
-                case .history:
-                    FileHistoryList(repo: repo, path: relative, revision: store.revision)
-                case .blame:
-                    FileBlameList(repo: repo, path: relative, revision: store.revision)
-                }
-            }
-            .ignoresSafeArea(.container, edges: .bottom)
-        }
-        .navigationTitle(name)
-        .navigationBarTitleDisplayMode(.inline)
-        .background(Color(.systemGroupedBackground))
-        .toolbar {
-            // A file directly in the top folder is one back-tap away; deeper ones get the shortcut.
-            if relative.contains("/"), let popToTopLevel {
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if show, let popToTopLevel {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Back to Top Level", systemImage: "arrow.up.to.line") { popToTopLevel() }
                         .accessibilityIdentifier("files.top-level")
@@ -71,9 +25,85 @@ struct FilePreview: View {
     }
 }
 
+/// The page title with the file name under it, for pages that are about one file but not named after it.
+private struct FilePageTitle: ToolbarContent {
+    let title: LocalizedStringKey
+    let name: String
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+                Text(title).font(.headline)
+                Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// One file. History and blame are not tabs here: they open from the More menu as their own pages,
+/// so the contents get the whole screen and nothing has to share horizontal swipes with a table.
+struct FilePreview: View {
+    let repo: URL
+    let relative: String
+    let name: String
+    @Environment(\.openFileRoute) private var openFileRoute
+
+    private var links: FileInspectLinks? {
+        guard let openFileRoute else { return nil }
+        return FileInspectLinks(
+            history: { openFileRoute(.history(path: relative, name: name)) },
+            blame: { openFileRoute(.blame(path: relative, name: name)) }
+        )
+    }
+
+    var body: some View {
+        PreviewContentsPage(repo: repo, source: .worktree(relative), inspectLinks: links)
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .background(Color(.systemGroupedBackground))
+            // A file directly in the top folder is one back-tap away; deeper ones get the shortcut.
+            .modifier(TopLevelShortcut(show: relative.contains("/")))
+    }
+}
+
+/// A file's history as its own page.
+struct FileHistoryPage: View {
+    @EnvironmentObject private var store: RepoStore
+    let repo: URL
+    let path: String
+    let name: String
+
+    var body: some View {
+        FileHistoryList(repo: repo, path: path, revision: store.revision)
+            .background(Color(.systemGroupedBackground))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { FilePageTitle(title: "File History", name: name) }
+            .modifier(TopLevelShortcut(show: path.contains("/")))
+    }
+}
+
+/// A file's blame as its own page.
+struct FileBlamePage: View {
+    @EnvironmentObject private var store: RepoStore
+    let repo: URL
+    let path: String
+    let name: String
+
+    var body: some View {
+        FileBlameList(repo: repo, path: path, revision: store.revision)
+            .background(Color(.systemGroupedBackground))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { FilePageTitle(title: "Blame", name: name) }
+            .modifier(TopLevelShortcut(show: path.contains("/")))
+    }
+}
+
 struct PreviewContentsPage: View {
     let repo: URL
     let source: PreviewSource
+    /// Set only for the working-tree file, where History and Blame belong in the menu.
+    var inspectLinks: FileInspectLinks? = nil
     @StateObject private var model = WorkspacePreviewModel()
     @StateObject private var find = PreviewFindCoordinator()
     @State private var textActions: PreviewTextActions?
@@ -162,7 +192,7 @@ struct PreviewContentsPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environmentObject(find)
         .onPreferenceChange(PreviewTextActionsKey.self) { textActions = $0 }
-        .modifier(PreviewContentsToolbar(actions: textActions, markdownMode: $model.markdownMode, path: source.path, find: find) { model.choose($0) })
+        .modifier(PreviewContentsToolbar(actions: textActions, markdownMode: $model.markdownMode, path: source.path, find: find, inspectLinks: inspectLinks) { model.choose($0) })
         .task(id: PreviewRequestKey(repo: repo, source: source)) {
             await model.load(repo: repo, source: source)
         }
@@ -175,7 +205,7 @@ private struct PreviewRequestKey: Hashable {
     let source: PreviewSource
 }
 
-private struct FileHistoryList: View {
+struct FileHistoryList: View {
     let repo: URL
     let path: String
     let revision: Int
@@ -211,7 +241,6 @@ private struct FileHistoryList: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .contentMargins(.top, 0, for: .scrollContent)
         .withoutBottomScrollEdgeEffect()
         .task(id: revision) {
             let repo = repo
@@ -287,7 +316,7 @@ struct FileRevisionPage: View {
     }
 }
 
-private struct FileBlameList: View {
+struct FileBlameList: View {
     let repo: URL
     let path: String
     let revision: Int
@@ -320,7 +349,6 @@ private struct FileBlameList: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .contentMargins(.top, 0, for: .scrollContent)
                     .withoutBottomScrollEdgeEffect()
                 }
             } else {

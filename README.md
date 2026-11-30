@@ -1,108 +1,172 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner.svg">
-    <img src="assets/banner-light.svg" alt="RepoShell — One Repo, Two Modes. Native Git and an offline Linux shell in one iOS app." width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
+    <img src="assets/banner.png" alt="RepoShell — native Git and a persistent offline Linux shell for iPhone and iPad" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://www.gnu.org/licenses/gpl-3.0"><img alt="License: GPLv3" src="https://img.shields.io/badge/license-GPLv3-E9A23B?style=for-the-badge"></a>
-  <img alt="Platform: iOS 18 or later" src="https://img.shields.io/badge/platform-iOS%2018%2B-2E7D5B?style=for-the-badge&logo=apple&logoColor=white">
-  <img alt="Xcode 26 / 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-2E7D5B?style=for-the-badge&logo=xcode&logoColor=white">
-  <img alt="362 unit tests passing" src="https://img.shields.io/badge/tests-362%20passing-2E7D5B?style=for-the-badge">
+  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
+  <img alt="License GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
+  <img alt="Platform iOS 18 or later" src="https://img.shields.io/badge/platform-iOS%2018%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
+  <img alt="Xcode 26 or 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
 </p>
 
-<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
-# RepoShell
+<h1 align="center">RepoShell</h1>
 
-**One Repo, Two Modes.** RepoShell puts a native Git client and a persistent offline Linux shell in the same iPhone and iPad app. Review history, diffs and blame, stage files and commit in SwiftUI, then open the same repository in a real PTY with Git, Vim and nano bundled. Both modes share one workspace and coordinate access around an active shell.
+**One repository, two modes.** RepoShell is a native Git client for iPhone and iPad that ships with a persistent offline Linux shell. Review the diff, stage files and commit in SwiftUI, then open the same working tree in a real PTY with Git, Vim and nano — both modes share one repository and pause for each other.
 
 <p align="center">
-  <a href="#gallery"><kbd>Gallery</kbd></a>
-  <a href="#features"><kbd>Features</kbd></a>
-  <a href="#usage"><kbd>Usage</kbd></a>
-  <a href="#download"><kbd>Download</kbd></a>
-  <a href="#install-options"><kbd>Install options</kbd></a>
-  <a href="#performance"><kbd>Performance</kbd></a>
+  <a href="#gallery"><kbd>Gallery</kbd></a>&nbsp;
+  <a href="#features"><kbd>Features</kbd></a>&nbsp;
+  <a href="#download"><kbd>Download</kbd></a>&nbsp;
+  <a href="#install-options"><kbd>Install options</kbd></a>&nbsp;
+  <a href="#usage"><kbd>Usage</kbd></a>&nbsp;
+  <a href="#performance"><kbd>Performance</kbd></a>&nbsp;
+  <a href="#community"><kbd>Community</kbd></a>&nbsp;
   <a href="#license"><kbd>License</kbd></a>
+</p>
+
+<p align="center">
+  <strong>Source build</strong> · iOS 18+ · Xcode 26 / 27 · <a href="#install-options">Install in three steps →</a>
 </p>
 
 ## Gallery
 
-<p align="center"><sub>iPad Pro 13 / iOS 18.6 simulator. The app is localized; the screenshots below use the Chinese interface.</sub></p>
-
-| Terminal | Reset terminal environment |
+| iPhone 16 Pro · Stage and commit | iPhone 16 Pro · Working-tree diff |
 | --- | --- |
-| <img src="docs/images/ipad-terminal.png" alt="RepoShell terminal tab on iPad showing a PTY prompt inside a repository" width="420"> | <img src="docs/images/ipad-terminal-settings.png" alt="RepoShell Settings on iPad with the Reset Terminal Environment action" width="420"> |
+| <img src="docs/images/readme/iphone-status.png" width="300" alt="RepoShell Status tab on iPhone with staged and unstaged files, a one-line summary and a commit composer"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="Colorized working-tree diff of Routes.txt on iPhone with removed and added lines"> |
+
+**iPad Pro 13-inch · Line-by-line blame.** The repository sidebar, line numbers and the commit behind the selected lines stay on one screen.
+
+<p align="center">
+  <img src="docs/images/readme/ipad-blame.png" width="860" alt="RepoShell blame view on iPad Pro in landscape, showing a file, line numbers, authors and the commit for the selected lines">
+</p>
+
+**iPhone Duo · Repository list and rendered Markdown.** Browse repositories without leaving the home screen, then read a Markdown document with tables, task lists and footnotes.
+
+| iPhone Duo · Repositories | iPhone Duo · Markdown preview |
+| --- | --- |
+| <img src="docs/images/readme/duo-repo.png" width="380" alt="RepoShell home screen on iPhone Duo listing repositories with branch, sync state and search"> | <img src="docs/images/readme/duo-markdown.png" width="380" alt="Rendered Markdown route guide in RepoShell on iPhone Duo with a table, task list and file actions"> |
+
+Captured from the running app and a local sample repository on iPhone 16 Pro (iOS 27.2), iPhone Duo (iOS 27.1) and iPad Pro 13-inch M4 (iPadOS 18.0) simulators. The interface is localized in English and Simplified Chinese.
 
 ## Features
 
-| Native Git, done properly | A real shell on the same repository |
+<table align="center">
+<tr>
+  <td width="50%" valign="top"><strong>Native Git, built for touch.</strong><br>Clone over HTTPS or SSH, create a local repository, or copy-import an existing one with its history and uncommitted changes. Review staged and working-tree diffs, stage or unstage individual files, and commit from the Status tab.</td>
+  <td width="50%" valign="top"><strong>A real shell on the same worktree.</strong><br>Open a PTY with live ANSI output, Ctrl-C and window resizing. The repository is mounted at <code>/shared</code>, and Git, Vim and nano run offline. The shell parks while native Git works and resumes when you return.</td>
+</tr>
+<tr>
+  <td width="50%" valign="top"><strong>History you can interrogate.</strong><br>Search commits, compare any two revisions, follow file history and read line-by-line blame. Review both sides of merge, rebase and cherry-pick conflicts before you resolve them.</td>
+  <td width="50%" valign="top"><strong>All the everyday Git.</strong><br>Manage branches, tags, stashes and submodules. Work with Git LFS files and live progress. Fetch, pull and push when you reconnect; saved credentials live in the Keychain.</td>
+</tr>
+<tr>
+  <td width="50%" valign="top"><strong>Inspect anything in place.</strong><br>Switch Markdown between source and rendered preview with tables, task lists and footnotes. Read text with line numbers and in-file find. Preview images, PDF, Office and iWork documents, audio, video and ZIP listings.</td>
+  <td width="50%" valign="top"><strong>Your accounts, your keys.</strong><br>Sign in with GitHub Device Flow, keep multiple GitLab accounts, or import an SSH key. Host keys use trust-on-first-use and a changed key is rejected.</td>
+</tr>
+</table>
+
+## At a glance
+
+| Spec | Detail |
 | --- | --- |
-| Browse history, blame and colorized diffs; compare any two commits and jump through file history. | Open a PTY with live ANSI output, Ctrl-C and window resizing; Git, Vim and nano are bundled and run offline. |
-| Stage files individually, review working-tree and staged diffs, and restore deleted or working files without losing the index. | `/shared` is the repository worktree; the session survives tab switches and parks while native Git or Files access runs. |
-| Resolve merge, rebase and cherry-pick conflicts with both sides plus importable external edits; manage submodules, tags, stashes and LFS pointers. | Reset the terminal environment from Settings without touching repositories, commits or Keychain credentials. |
-| Clone over HTTPS or SSH with GitHub Device Flow or a multi-account GitLab; credentials stay in the Keychain. | Preview images, PDF, Office, RTF, iWork and media read-only, browse ZIP listings, and render Markdown with GFM tables, tasks and footnotes. |
-
-Deep dives: [file inspection](docs/file-inspection.md) · [conflict resolution](docs/conflict-resolution.md) · [submodules](docs/submodules.md) · [Markdown preview](docs/markdown-preview.md) · [repository import](docs/repository-import.md).
-
-## Usage
-
-1. **Add a repository.** Clone over HTTPS or SSH, or copy-import an existing repository without touching the source and keep its Git data and uncommitted state.
-2. **Work natively.** Use the Files, History and Status tabs to inspect changes, stage individual files, and commit, fetch, pull or push.
-3. **Open Console.** The shell starts on first selection. `/shared` points at the worktree; native Git and Files operations pause while the shell is active, and the session resumes when you return.
-4. **Reset if needed.** Settings → Reset Terminal Environment stages a clean bundled environment for the next launch. Repositories, linked folders, commits and saved credentials are kept.
+| **Platform** | iPhone and iPad · iOS / iPadOS 18.0 or later |
+| **Built with** | SwiftUI, libgit2 1.8.7, libssh2 1.11.1, OpenSSL 3.5.9 |
+| **Shell** | iSH-based Linux runtime with Git, Vim and nano; worktree mounted at `/shared` |
+| **Languages** | App UI: English and Simplified Chinese. README: English, Chinese and Japanese |
+| **Distribution** | Source build and unsigned IPA |
+| **License** | GPLv3 |
 
 ## Download
 
-**No App Store build is published from this repository.** The supported path is a source build with Xcode 26 or 27 on an Apple Silicon Mac.
+Download the unsigned IPA from GitHub Releases or build RepoShell from source. Installing the IPA on a device requires signing.
+
+| Path | What you get | How to start |
+| --- | --- | --- |
+| **Release IPA** | Unsigned `RepoShell.ipa` | [Download IPA](https://github.com/kozakemi/RepoShell/releases/latest/download/RepoShell.ipa) · [Release notes](https://github.com/kozakemi/RepoShell/releases/latest) |
+| **Source build** | The app in Xcode, debugger attached | [Install options](#install-options) |
+| **Unsigned IPA** | `build/RepoShell.ipa`, sign it with your own certificate and provisioning profile | `./scripts/build-ipa.sh` |
+| **CI artifact** | `RepoShell-unsigned-ipa` from the build workflow on macOS | [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) |
+
+## Install options
+
+**Requirements**
+
+- Apple Silicon Mac with **Xcode 26 or 27**
+- **iOS or iPadOS 18.0 or later** simulator, or a signed device
+- `python3` for the repository checks
+
+**Build and run**
 
 ```sh
 open RepoShell.xcodeproj
 ```
 
-Select the `RepoShell` scheme and a simulator or a signed device in Xcode.
+Select the `RepoShell` scheme, choose a simulator or a signed device, and run. The first developer build downloads checksummed terminal runtime artifacts; later builds reuse the local cache.
 
-- iOS 18.0 or later
-- Xcode 26 / 27, Swift 5
-- Apple Silicon Mac (the embedded simulator runtime is arm64)
-- libgit2 1.8.7, libssh2 1.11.1 and OpenSSL 3.5.9 are prebuilt in the repository. The [corresponding source archives and offline rebuild instructions](Vendor/git-sources/README.md) are included.
+**Unsigned IPA**
 
-## Install options
+```sh
+./scripts/build-ipa.sh
+```
 
-- **Xcode** — open the project, pick the `RepoShell` scheme, and run.
-- **Unsigned IPA** — `./scripts/build-ipa.sh` writes `build/RepoShell.ipa`. Sign it with your own certificate and provisioning profile before installing on a device.
-- **CI** — [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) builds `RepoShell-unsigned-ipa` when the project is hosted on GitHub. This local copy has no hosted release or configured remote.
-- **Checks** — `./scripts/test.sh` runs the simulator suite; `sh scripts/test-host-policies.sh` covers macOS cache, credential and SSH-trust regressions; `./scripts/check-localizations.py` verifies localization coverage.
+This writes `build/RepoShell.ipa`. Sign it before installing on a device. The build needs no network once the runtime cache exists.
 
-The first developer build downloads checksummed iSH, Alpine and APK artifacts; later builds reuse `build/ish-prototype` offline. See [runtime sources and notices](Vendor/IshRuntime/README.md).
+**Checks**
+
+```sh
+./scripts/test.sh                 # simulator suite on an approved iPhone
+sh scripts/test-host-policies.sh  # macOS cache, credential and SSH trust paths
+python3 scripts/check-localizations.py
+```
+
+Runtime and dependency sources: [terminal runtime](Vendor/IshRuntime/README.md) · [Git libraries](Vendor/git-sources/README.md). Release steps live in [PUBLISHING.md](PUBLISHING.md).
+
+## Usage
+
+1. **Add a repository.** Clone over HTTPS or SSH, create a local repository, or copy-import an existing one. Importing keeps the Git history and uncommitted state without touching the source.
+2. **Review and commit.** Use the Files, History and Status tabs to inspect changes, open colorized diffs, stage individual files, and commit, fetch, pull or push.
+3. **Open the console.** The shell starts on first selection. `/shared` points at the worktree; native Git and Files operations pause while the shell runs, and the session resumes when you come back.
+4. **Reset if needed.** Settings → Reset Terminal Environment stages a clean bundled environment for the next launch while keeping repositories, linked folders, commits and saved credentials.
+5. **Go offline.** Local Git operations and the bundled shell work without a network. Remote fetch, pull and push wait until you reconnect.
 
 ## Performance
 
-Latest recorded local validation (2026-11-17): **362 unit tests and 2 UI gesture tests passed on each of the iPhone / iOS 18.6 and iPhone Duo QA / iOS 27.2 simulators, with no failures or skips.** Host policy regressions passed 11/11. The same round also checked the unsigned Release IPA, offline dependencies, localization and strict simulator signatures.
+The test suite is checked in and runs on every push:
 
-Simulator checks do not replace physical-device or third-party file-provider acceptance. The evidence log and per-area notes live in [docs/project-progress.md](docs/project-progress.md).
+| Evidence | Current value |
+| --- | --- |
+| Unit tests | 416 test methods in `RepoShellTests/` |
+| UI tests | 34 gesture and layout test methods in `RepoShellUITests/` |
+| Host policy regressions | 11 checks for cache, credentials and SSH trust |
+| CI | `.github/workflows/build-ipa.yml` builds the unsigned IPA and runs the checks on macOS |
+| Last full validation | 2026-11-17 — 362 unit tests and 2 UI gesture tests passed on iPhone 16 Pro (iOS 18.6) and iPhone Duo (iOS 27.2); 11/11 host policies passed |
 
-## Community
-
-This local copy has no public issue tracker, hosted release or discussion forum yet. Once the repository is hosted, use GitHub Issues for bugs and feature requests, and report security problems through the host's private advisory flow instead of a public issue.
+The suite grew after that recorded run; run `./scripts/test.sh` before quoting a pass count. Method, scope and what is not measured are in [BENCHMARK.md](BENCHMARK.md). Simulator checks do not replace physical-device or third-party file-provider acceptance.
 
 ## Known limitations
 
-- No App Store distribution: GPLv3 and App Store terms have known compatibility disputes. Complete a license audit before publishing; this is not legal advice.
-- SSH keys are imported, not generated or exported. Host keys use trust-on-first-use; a changed key is rejected, and there is no known-hosts management UI.
-- LFS supports pointer download/checkout, clean/upload and live progress, but not locking, resumable transfers or disk-backed download buffering.
-- Previews keep a 256 KiB text budget and a 32 MiB file cap. Encrypted PDFs are not unlocked, SVG/HTML stay source text, ZIP contents are not extracted, and GIFs use the first frame.
-- Interactive rebase and custom merge drivers are not supported; commit diffs treat files larger than 256 KB as binary.
-- This is an unofficial client. Verify the use of the project name, icon and trademarks before distributing.
+- **SSH keys are imported, not generated or exported.** Host keys use trust-on-first-use, there is no known-hosts management screen, and a rotated key is rejected.
+- **Git LFS** supports pointer download/checkout, clean/upload and progress, but not locking, resumable transfers or disk-backed download buffering.
+- **Previews** keep a 256 KiB text budget and a 32 MiB file cap. Encrypted PDFs are not unlocked, SVG and HTML stay source text, ZIP contents are not extracted, and GIFs show the first frame.
+- **Git scope.** Interactive rebase and custom merge drivers are not supported; diffs treat files larger than 256 KB as binary.
+- **Unofficial client.** Verify the use of the project name, icon and trademarks before distributing a build.
+
+## Community
+
+- **Bugs and feature requests:** open an issue on the repository's GitHub Issues tab and attach the version, device, steps and a redacted sample repository.
+- **Security:** do not open a public issue. Follow [SECURITY.md](SECURITY.md) and use the repository host's private advisory flow.
+- **Contributing:** build, test and pull-request rules are in [CONTRIBUTING.md](CONTRIBUTING.md); changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+- **Project website** · [RepoShell on GitHub Pages](https://kozakemi.github.io/RepoShell/)
 
 ## License
 
-This project is released under the [GNU General Public License v3.0](LICENSE).
+[GNU General Public License v3.0](LICENSE). RepoShell is an independent app: its name, icon, bundle identifiers and data model are its own, and nothing migrates from another client automatically.
 
-Original Gitling for Android:
-
-- Author: Maneesha Cooray
-- Project: https://github.com/maneeshacooray/Gitling
-- License: GPLv3
+<p align="center">
+  <sub>RepoShell 0.1.0 · iPhone + iPad · Native Git and an offline Linux shell</sub>
+</p>

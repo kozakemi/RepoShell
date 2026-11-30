@@ -67,12 +67,12 @@ final class SpacingPageQATests: XCTestCase {
         let file = app.staticTexts["gesture.md"].firstMatch
         XCTAssertTrue(file.waitForExistence(timeout: 15), app.debugDescription)
         file.tap()
-        let pager = app.otherElements["file.inspect.pages"].firstMatch
-        XCTAssertTrue(pager.waitForExistence(timeout: 10), app.debugDescription)
-        let menu = app.buttons["file.inspect.section"].firstMatch
-        XCTAssertTrue(menu.exists, app.debugDescription)
+        let menu = app.buttons["file.preview.more"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), app.debugDescription)
         menu.tap()
-        app.buttons["文件历史"].firstMatch.tap()
+        let history = app.buttons["文件历史"].firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 8), app.debugDescription)
+        history.tap()
         let explanation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "历史从 HEAD")).firstMatch
         let statistics = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "已显示")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 10), app.debugDescription)

@@ -19,11 +19,6 @@ final class PagingGestureTests: XCTestCase {
         }
         XCTAssertEqual(result, .completed)
     }
-    private func dragMiddle(_ element: XCUIElement, left: Bool) {
-        let start = element.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.8 : 0.2, dy: 0.5))
-        let end = element.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.2 : 0.8, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: end)
-    }
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
@@ -51,65 +46,6 @@ final class PagingGestureTests: XCTestCase {
         waitFor("label == 'running'", element: phase)
         capture("Returning to the same terminal")
     }
-    func testPreviewMiddleSwipesMatchTheVisibleTabOrder() {
-        let file = app.staticTexts["gesture.md"].firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 15)); file.tap()
-        let contents = app.segmentedControls.buttons["Contents"].firstMatch
-        XCTAssertTrue(contents.waitForExistence(timeout: 15))
-        let pager = app.otherElements["file.inspect.pages"].firstMatch
-        XCTAssertTrue(pager.waitForExistence(timeout: 10))
-        dragMiddle(pager, left: true)
-        waitFor("selected == true", element: app.segmentedControls.buttons["File History"].firstMatch)
-        XCTAssertTrue(app.staticTexts["Gesture fixture"].firstMatch.waitForExistence(timeout: 10))
-        capture("Left swipe shows file history")
-        dragMiddle(pager, left: true)
-        waitFor("selected == true", element: app.segmentedControls.buttons["Blame"].firstMatch)
-        capture("Next left swipe shows blame")
-        dragMiddle(pager, left: false)
-        waitFor("selected == true", element: app.segmentedControls.buttons["File History"].firstMatch)
-        dragMiddle(pager, left: false)
-        waitFor("selected == true", element: contents)
-        capture("Right swipes return to file contents")
-    }
-
-    func testDirectFileTabsAndNestedDestinations() {
-        XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.waitForExistence(timeout: 12))
-        app.staticTexts["gesture.md"].firstMatch.tap()
-        let picker = app.segmentedControls["file.inspect.section"].firstMatch
-        let history = picker.buttons["File History"]
-        XCTAssertTrue(history.waitForExistence(timeout: 10))
-        let pager = app.otherElements["file.inspect.pages"].firstMatch
-        XCTAssertTrue(pager.waitForExistence(timeout: 10))
-        func checkTopSpacing() {
-            XCTAssertEqual(pager.frame.minY - picker.frame.maxY, 12, accuracy: 1)
-        }
-        checkTopSpacing()
-        capture("Contents spacing")
-        history.tap()
-        let commit = app.staticTexts["Gesture fixture"].firstMatch
-        XCTAssertTrue(commit.waitForExistence(timeout: 10), app.debugDescription)
-        let explanation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "History follows HEAD")).firstMatch
-        let statistics = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "results shown")).firstMatch
-        XCTAssertTrue(explanation.exists)
-        XCTAssertTrue(statistics.exists)
-        XCTAssertEqual(statistics.frame.minY - explanation.frame.maxY, 5, accuracy: 1)
-        checkTopSpacing()
-        capture("History spacing")
-        commit.tap()
-        XCTAssertTrue(history.waitForNonExistence(timeout: 6), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["Gesture fixture"].firstMatch.exists)
-        app.navigationBars.firstMatch.buttons.firstMatch.tap()
-        let blame = app.segmentedControls.buttons["Blame"].firstMatch
-        XCTAssertTrue(blame.waitForExistence(timeout: 8))
-        blame.tap()
-        let viewCommit = app.buttons["View commit"].firstMatch
-        XCTAssertTrue(viewCommit.waitForExistence(timeout: 10), app.debugDescription)
-        checkTopSpacing()
-        capture("Blame spacing")
-        viewCommit.tap()
-        XCTAssertTrue(app.staticTexts["commit.detail.files"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
-    }
-
     private func openDeepFolder() {
         for folder in ["docs", "guides", "deep"] {
             let row = app.staticTexts[folder].firstMatch
@@ -170,19 +106,26 @@ final class PagingGestureTests: XCTestCase {
     private func openFile(_ name: String) {
         let row = app.staticTexts[name].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), app.debugDescription); row.tap()
-        XCTAssertTrue(app.segmentedControls["file.inspect.section"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10))
     }
     private var moreMenu: XCUIElement { app.buttons["file.preview.more"].firstMatch }
 
-    func testFilePageHasOnlyOneSegmentedControlAndMarkdownStartsHigh() {
+    private func openInspection(_ name: String) {
+        moreMenu.tap()
+        let action = app.buttons[name].firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 8), app.debugDescription)
+        action.tap()
+    }
+
+    func testMarkdownStartsBelowTheNavigationBar() {
         openFile("GUIDE.md")
-        XCTAssertTrue(moreMenu.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.segmentedControls.count, 1, "The Source/Rendered switch moved to the navigation bar; the encoding row into its menu")
-        let picker = app.segmentedControls["file.inspect.section"].firstMatch
+        let bar = app.navigationBars["GUIDE.md"]
         let heading = app.staticTexts["RepoShell Guide"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(heading.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertLessThan(heading.frame.minY - picker.frame.maxY, 40, "The document starts right under the section control")
-        capture("Markdown under one control")
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertLessThan(heading.frame.minY - bar.frame.maxY, 40)
+        capture("Markdown below the navigation bar")
     }
 
     func testMarkdownSourceAndRenderedSwitchFromTheNavigationBar() {
@@ -291,10 +234,10 @@ final class PagingGestureTests: XCTestCase {
 
     func testRelativeLinkInAnOldVersionOpensThatVersionOfTheLinkedFile() {
         openFile("GUIDE.md")
-        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 1).tap()
-        let revision = app.staticTexts["Gesture fixture"].firstMatch
+        openInspection("File History")
+        let revision = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Gesture fixture")).firstMatch
         XCTAssertTrue(revision.waitForExistence(timeout: 10)); revision.tap()
-        // This page was pushed the older way, outside the stack's path: the link must still land on top of it.
+        // A relative link from a historical Markdown file opens the target at the same revision.
         let link = markdownLink("Sample source")
         XCTAssertTrue(link.waitForExistence(timeout: 15), app.debugDescription); link.tap()
         XCTAssertTrue(app.navigationBars["Sample.swift"].waitForExistence(timeout: 10), app.debugDescription)
@@ -316,7 +259,7 @@ final class PagingGestureTests: XCTestCase {
 
     func testBlameShowsCodeBlocksAndViewCommitOpensAndReturns() {
         openFile("Sample.swift")
-        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 2).tap()
+        openInspection("Blame")
         let code = app.textViews.firstMatch
         XCTAssertTrue(code.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue((code.value as? String ?? "").contains("let value1 = 1"), "The block's own lines are shown")
@@ -326,16 +269,13 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["commit.detail.files"].firstMatch.waitForExistence(timeout: 10), "The commit page opens: " + app.debugDescription)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 10), "Back returns to the blame page, still on the Blame tab")
-        XCTAssertTrue(app.segmentedControls["file.inspect.section"].firstMatch.buttons.element(boundBy: 2).isSelected)
     }
 
     func testFileHistoryListsTheCommitFirstWithTheExplanationUnderneath() {
         openFile("Sample.swift")
-        app.segmentedControls["file.inspect.section"].buttons.element(boundBy: 1).tap()
-        let commit = app.staticTexts["Gesture fixture"].firstMatch
+        openInspection("File History")
+        let commit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Gesture fixture")).firstMatch
         XCTAssertTrue(commit.waitForExistence(timeout: 10), app.debugDescription)
-        let picker = app.segmentedControls["file.inspect.section"].firstMatch
-        XCTAssertLessThan(commit.frame.minY - picker.frame.maxY, 90, "The first commit is near the top, not under three lines of explanation")
         let explanation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "History follows HEAD")).firstMatch
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(explanation.frame.minY, commit.frame.maxY, "The explanation moved below the list")

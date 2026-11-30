@@ -1,102 +1,172 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner.svg">
-    <img src="assets/banner-light.svg" alt="RepoShell —— 一仓双界面。原生 Git 与离线 Linux Shell 合在同一个 iOS 应用里。" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-zh-light.png">
+    <img src="assets/banner-zh.png" alt="RepoShell —— 把原生 Git 与离线 Linux 终端装进 iPhone 和 iPad" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://www.gnu.org/licenses/gpl-3.0"><img alt="许可证：GPLv3" src="https://img.shields.io/badge/license-GPLv3-E9A23B?style=for-the-badge"></a>
-  <img alt="平台：iOS 18 或更高版本" src="https://img.shields.io/badge/platform-iOS%2018%2B-2E7D5B?style=for-the-badge&logo=apple&logoColor=white">
-  <img alt="Xcode 26 / 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-2E7D5B?style=for-the-badge&logo=xcode&logoColor=white">
-  <img alt="362 项单元测试通过" src="https://img.shields.io/badge/tests-362%20passing-2E7D5B?style=for-the-badge">
+  <img alt="版本 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
+  <img alt="许可证 GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
+  <img alt="平台 iOS 18 或更高" src="https://img.shields.io/badge/platform-iOS%2018%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
+  <img alt="Xcode 26 或 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
 </p>
 
-<p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center"><a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a></p>
 
-# RepoShell
+<h1 align="center">RepoShell</h1>
 
-**一仓双界面。** RepoShell 把原生 Git 客户端与可持久运行的离线 Linux Shell 放进同一个 iPhone / iPad 应用：在 SwiftUI 界面浏览历史、差异与 Blame，逐文件暂存并提交；也可以在同一仓库打开真实 PTY，使用随应用附带的 Git、Vim 与 nano。两种模式共用一个工作区，并在 Shell 活跃时协调访问。
+**一个仓库，两种界面。** RepoShell 是面向 iPhone 和 iPad 的原生 Git 客户端，同时内置持久化的离线 Linux 终端。你可以在 SwiftUI 里看差异、暂存文件、提交，再打开同一个工作区，在真实 PTY 里用 Git、Vim 和 nano 继续操作——两种模式共享同一个仓库，并会互相让出访问权。
 
 <p align="center">
-  <a href="#界面"><kbd>界面</kbd></a>
-  <a href="#功能"><kbd>功能</kbd></a>
-  <a href="#用法"><kbd>用法</kbd></a>
-  <a href="#下载"><kbd>下载</kbd></a>
-  <a href="#安装方式"><kbd>安装方式</kbd></a>
-  <a href="#性能"><kbd>性能</kbd></a>
+  <a href="#界面"><kbd>界面</kbd></a>&nbsp;
+  <a href="#功能"><kbd>功能</kbd></a>&nbsp;
+  <a href="#下载"><kbd>下载</kbd></a>&nbsp;
+  <a href="#安装方式"><kbd>安装方式</kbd></a>&nbsp;
+  <a href="#用法"><kbd>用法</kbd></a>&nbsp;
+  <a href="#性能"><kbd>性能</kbd></a>&nbsp;
+  <a href="#社区"><kbd>社区</kbd></a>&nbsp;
   <a href="#许可证"><kbd>许可证</kbd></a>
+</p>
+
+<p align="center">
+  <strong>源码构建</strong> · iOS 18+ · Xcode 26 / 27 · <a href="#安装方式">三步开始 →</a>
 </p>
 
 ## 界面
 
-<p align="center"><sub>iPad Pro 13 / iOS 18.6 模拟器。以下截图使用中文界面。</sub></p>
-
-| 终端 | 重设终端环境 |
+| iPhone 16 Pro · 暂存与提交 | iPhone 16 Pro · 工作区差异 |
 | --- | --- |
-| <img src="docs/images/ipad-terminal.png" alt="iPad 上的 RepoShell 终端页，显示仓库内的 PTY 提示符" width="420"> | <img src="docs/images/ipad-terminal-settings.png" alt="iPad 上的 RepoShell 设置页，包含重设终端环境操作" width="420"> |
+| <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone 上的 RepoShell「状态」页，显示已暂存与未暂存文件、单行摘要和提交输入框"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone 上 Routes.txt 的彩色工作区差异，标出删除与新增的行"> |
+
+**iPad Pro 13 英寸 · 逐行追溯。** 仓库侧栏、行号和所选行对应的提交同屏显示。
+
+<p align="center">
+  <img src="docs/images/readme/ipad-blame.png" width="860" alt="iPad Pro 横屏上的 RepoShell 追溯页，显示文件、行号、作者以及所选行的提交">
+</p>
+
+**iPhone Duo · 仓库列表与 Markdown 渲染。** 在主屏直接浏览仓库，再阅读带表格、任务列表和脚注的 Markdown 文档。
+
+| iPhone Duo · 仓库 | iPhone Duo · Markdown 预览 |
+| --- | --- |
+| <img src="docs/images/readme/duo-repo.png" width="380" alt="iPhone Duo 上的 RepoShell 主屏，仓库列表显示分支、同步状态和搜索框"> | <img src="docs/images/readme/duo-markdown.png" width="380" alt="iPhone Duo 上的 RepoShell Markdown 路线指南预览，包含表格、任务列表和文件操作"> |
+
+截图来自运行中的应用和本地示例仓库，采集于 iPhone 16 Pro（iOS 27.2）、iPhone Duo（iOS 27.1）和 iPad Pro 13 英寸 M4（iPadOS 18.0）模拟器。界面支持英文与简体中文。
 
 ## 功能
 
-| 原生 Git 界面 | 同一仓库中的真实 Shell |
+<table align="center">
+<tr>
+  <td width="50%" valign="top"><strong>为触控而生的原生 Git。</strong><br>用 HTTPS 或 SSH 克隆、新建本地仓库，或复制导入已有仓库，保留提交历史与未提交修改。查看暂存区与工作区差异，逐文件暂存或取消暂存，在「状态」页直接提交。</td>
+  <td width="50%" valign="top"><strong>同一工作区里的真实终端。</strong><br>打开真实 PTY，支持 ANSI 输出、Ctrl-C 和窗口缩放。仓库挂载在 <code>/shared</code>，Git、Vim 和 nano 均可离线运行。原生 Git 工作时终端暂停，返回后继续会话。</td>
+</tr>
+<tr>
+  <td width="50%" valign="top"><strong>可以追问的历史。</strong><br>搜索提交、比较任意两个版本、按文件查看历史并逐行追溯。合并、变基和拣选冲突会同时展示双方内容，处理完再提交。</td>
+  <td width="50%" valign="top"><strong>日常 Git 全都在。</strong><br>管理分支、标签、暂存记录和子模块，处理 Git LFS 文件与实时进度。联网后抓取、拉取或推送；已保存凭据存放在系统钥匙串。</td>
+</tr>
+<tr>
+  <td width="50%" valign="top"><strong>就地查看任何文件。</strong><br>Markdown 可在源码与渲染结果之间切换，支持表格、任务列表和脚注。文本和源代码支持行号与文件内搜索；还可预览图片、PDF、Office、iWork、音频、视频和 ZIP 列表。</td>
+  <td width="50%" valign="top"><strong>你的账号，你的密钥。</strong><br>支持 GitHub 设备授权登录、GitLab 多账户和 SSH 密钥导入。主机密钥采用首次信任，密钥变化会被拒绝。</td>
+</tr>
+</table>
+
+## 一览
+
+| 项目 | 内容 |
 | --- | --- |
-| 浏览历史、Blame 与彩色差异；比较任意两个提交，并在文件历史中跳转。 | 打开带实时 ANSI 输出、Ctrl-C 和窗口尺寸同步的 PTY；Git、Vim 与 nano 随应用提供，可离线运行。 |
-| 逐文件暂存，分别查看工作区与暂存区差异；恢复已删除或工作区文件时保留索引。 | `/shared` 指向仓库工作区；切换标签不会结束会话，原生 Git 或「文件」访问运行时会暂停 Shell。 |
-| 处理 merge、rebase、cherry-pick 冲突，查看双方并导入外部编辑；管理子模块、Tag、Stash 与 LFS 指针。 | 在设置中重设终端环境，不影响仓库、提交与钥匙串中的账户凭据。 |
-| 通过 HTTPS 或 SSH 克隆，支持 GitHub Device Flow 与多账户 GitLab；凭据保存在钥匙串。 | 只读预览图片、PDF、Office、RTF、iWork 与音视频，浏览 ZIP 目录，并渲染支持 GFM 表格、任务列表与脚注的 Markdown。 |
-
-延伸阅读：[文件查阅](docs/file-inspection.md) · [冲突解决](docs/conflict-resolution.md) · [子模块](docs/submodules.md) · [Markdown 预览](docs/markdown-preview.md) · [仓库导入](docs/repository-import.md)。
-
-## 用法
-
-1. **添加仓库。** 通过 HTTPS 或 SSH 克隆；也可以复制导入已有仓库，保留其 Git 数据与未提交状态，不修改源目录。
-2. **在原生界面操作。** 在文件、提交与状态页查看修改，逐文件暂存，并提交、抓取、拉取或推送。
-3. **打开终端。** 首次切到「终端」时启动 Shell；`/shared` 指向工作区。Shell 活跃期间原生 Git 与「文件」操作会暂停，返回后会话继续。
-4. **需要时重设。** 设置 → 重设终端环境会为下次启动准备干净的随附环境；仓库、关联文件夹、提交与已保存凭据都会保留。
+| **平台** | iPhone 与 iPad · iOS / iPadOS 18.0 及以上 |
+| **技术栈** | SwiftUI、libgit2 1.8.7、libssh2 1.11.1、OpenSSL 3.5.9 |
+| **终端** | 基于 iSH 的 Linux 运行时，含 Git、Vim 和 nano；工作区挂载在 `/shared` |
+| **语言** | 应用界面：英文与简体中文；README：英文、简体中文、日文 |
+| **分发** | 源码构建与未签名 IPA |
+| **许可证** | GPLv3 |
 
 ## 下载
 
-**本仓库不提供 App Store 版本。** 当前支持的方式是在 Apple Silicon Mac 上用 Xcode 26 或 27 从源码构建。
+可从 GitHub Releases 下载未签名 IPA，也可从源码构建。IPA 安装到设备前需要签名。
+
+| 方式 | 你会得到 | 从哪里开始 |
+| --- | --- | --- |
+| **发布版 IPA** | 未签名的 `RepoShell.ipa` | [下载 IPA](https://github.com/kozakemi/RepoShell/releases/latest/download/RepoShell.ipa) · [发布说明](https://github.com/kozakemi/RepoShell/releases/latest) |
+| **源码构建** | 在 Xcode 中运行、可调试的应用 | [安装方式](#安装方式) |
+| **未签名 IPA** | `build/RepoShell.ipa`，用自己的证书和描述文件签名 | `./scripts/build-ipa.sh` |
+| **CI 产物** | macOS 构建工作流产出的 `RepoShell-unsigned-ipa` | [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) |
+
+## 安装方式
+
+**环境要求**
+
+- Apple Silicon Mac，安装 **Xcode 26 或 27**
+- **iOS 或 iPadOS 18.0 及以上**的模拟器，或已签名设备
+- 运行仓库检查需要 `python3`
+
+**构建与运行**
 
 ```sh
 open RepoShell.xcodeproj
 ```
 
-在 Xcode 中选择 `RepoShell` scheme，再选择模拟器或已签名的设备。
+选择 `RepoShell` scheme，指定模拟器或已签名设备后运行。首次开发构建会下载带校验值的终端运行时产物，后续构建复用本地缓存。
 
-- iOS 18.0 或更高版本
-- Xcode 26 / 27，Swift 5
-- Apple Silicon Mac（内置模拟器运行时为 arm64）
-- 仓库内已提供 libgit2 1.8.7、libssh2 1.11.1 和 OpenSSL 3.5.9 的预编译库，以及[对应源码包和离线重建说明](Vendor/git-sources/README.md)。
+**未签名 IPA**
 
-## 安装方式
+```sh
+./scripts/build-ipa.sh
+```
 
-- **Xcode** —— 打开工程，选择 `RepoShell` scheme 后运行。
-- **未签名 IPA** —— `./scripts/build-ipa.sh` 生成 `build/RepoShell.ipa`。安装到设备前需使用自己的证书与描述文件签名。
-- **CI** —— 工程托管到 GitHub 时，[`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml) 会构建 `RepoShell-unsigned-ipa`。当前本地副本没有托管发布，也没有配置远程仓库。
-- **检查** —— `./scripts/test.sh` 运行模拟器测试；`sh scripts/test-host-policies.sh` 覆盖 macOS 缓存、凭据与 SSH 信任回归；`./scripts/check-localizations.py` 检查本地化覆盖率。
+生成 `build/RepoShell.ipa`。安装到设备前需要签名；运行时缓存就绪后，构建不再需要网络。
 
-首次开发构建会下载带校验值的 iSH、Alpine 与 APK 产物，之后的构建复用 `build/ish-prototype` 离线进行。运行时来源与声明见 [Vendor/IshRuntime/README.md](Vendor/IshRuntime/README.md)。
+**检查**
+
+```sh
+./scripts/test.sh                 # 在指定 iPhone 上运行模拟器测试
+sh scripts/test-host-policies.sh  # macOS 缓存、凭据与 SSH 信任回归
+python3 scripts/check-localizations.py
+```
+
+运行时与依赖源码：[终端运行时](Vendor/IshRuntime/README.md) · [Git 依赖库](Vendor/git-sources/README.md)。发布步骤见 [PUBLISHING.md](PUBLISHING.md)。
+
+## 用法
+
+1. **添加仓库。** 用 HTTPS 或 SSH 克隆、新建本地仓库，或复制导入已有仓库。导入会保留提交历史与未提交状态，且不改动源仓库。
+2. **查看并提交。** 在「文件」「历史」「状态」页检查改动、打开彩色差异、逐文件暂存，并提交、抓取、拉取或推送。
+3. **打开终端。** 首次进入即启动 shell，`/shared` 指向工作区。终端运行时原生 Git 和「文件」操作会暂停，返回后继续会话。
+4. **需要时重置。** 设置 → 重置终端环境，会为下次启动准备干净的运行时，同时保留仓库、链接文件夹、提交和已保存凭据。
+5. **离线使用。** 本地 Git 操作和内置终端无需网络；远程抓取、拉取和推送等重新联网后再进行。
 
 ## 性能
 
-最新一次本地验证（2026-11-17）：**在 iPhone / iOS 18.6 与 iPhone Duo QA / iOS 27.2 模拟器上，各 362 项单元测试与 2 项 UI 手势测试通过，0 失败、0 跳过。** 宿主策略回归 11/11 通过；同一轮还检查了未签名 Release IPA、离线依赖、本地化与严格的模拟器签名。
+测试套件已入库，每次推送都会运行：
 
-模拟器检查不能替代真机或第三方文件提供方验收。证据记录与分领域说明见 [docs/project-progress.md](docs/project-progress.md)。
+| 证据 | 当前值 |
+| --- | --- |
+| 单元测试 | `RepoShellTests/` 中 416 个测试方法 |
+| UI 测试 | `RepoShellUITests/` 中 34 个手势与布局测试方法 |
+| 主机策略回归 | 11 项缓存、凭据与 SSH 信任检查 |
+| CI | `.github/workflows/build-ipa.yml` 在 macOS 上构建未签名 IPA 并运行检查 |
+| 最近一次完整验证 | 2026-11-17 —— 362 个单元测试和 2 个 UI 手势测试在 iPhone 16 Pro（iOS 18.6）与 iPhone Duo（iOS 27.2）上全部通过；主机策略 11/11 通过 |
 
-## 社区
-
-当前本地副本还没有公开的 Issue 跟踪、托管发布或讨论区。仓库托管后，Bug 与功能建议请使用 GitHub Issues；安全问题请通过托管平台的私密安全公告上报，不要公开发 Issue。
+记录之后测试数量又有增加；引用通过数量前请先运行 `./scripts/test.sh`。口径、范围与未覆盖项见 [BENCHMARK.md](BENCHMARK.md)。模拟器检查不能替代真机或第三方文件提供器的验收。
 
 ## 已知限制
 
-- 不通过 App Store 分发：GPLv3 与 App Store 条款存在已知兼容性争议。发布前请完成许可证审计；这不是法律意见。
-- SSH 私钥只支持导入，不生成或导出；主机密钥采用首次信任（TOFU），密钥变化会被拒绝，暂无 known-hosts 管理界面。
-- LFS 支持指针下载/检出、clean/upload 与实时进度，但不支持锁定、断点续传或磁盘缓冲下载。
-- 预览保留 256 KiB 文本预算与 32 MiB 文件上限；加密 PDF 不解锁，SVG/HTML 仅显示源码，ZIP 不解压内容，GIF 使用首帧。
-- 不支持交互式 rebase 和自定义 merge driver；提交差异中超过 256 KB 的文件按二进制处理。
-- 本项目是非官方客户端，分发前请自行确认名称、图标与商标的使用权限。
+- **SSH 密钥只支持导入**，不生成也不导出。主机密钥采用首次信任，没有 known_hosts 管理界面，密钥变化会被拒绝。
+- **Git LFS** 支持指针下载/检出、clean/upload 和进度，但不支持锁定、断点续传或落盘下载缓冲。
+- **预览**的文本预算为 256 KiB，单文件上限 32 MiB。加密 PDF 不会解锁，SVG 和 HTML 只显示源码，ZIP 不会解压，GIF 只显示第一帧。
+- **Git 范围。** 不支持交互式变基和自定义合并驱动；超过 256 KB 的文件在差异中按二进制处理。
+- **非官方客户端。** 分发构建前请自行核实项目名称、图标和商标的使用权限。
+
+## 社区
+
+- **问题与需求：** 在仓库的 GitHub Issues 提交，附上版本、设备、复现步骤和脱敏后的示例仓库。
+- **安全：** 不要开公开 issue，请按 [SECURITY.md](SECURITY.md) 使用仓库托管的私密安全报告流程。
+- **贡献：** 构建、测试和 PR 规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+- **项目网站** · [RepoShell GitHub Pages](https://kozakemi.github.io/RepoShell/)
 
 ## 许可证
 
-本项目以 [GNU General Public License v3.0](LICENSE) 发布。
+[GNU General Public License v3.0](LICENSE)。RepoShell 是独立应用：名称、图标、bundle identifier 和数据模型都属于本项目，不会从其他客户端自动迁移数据。
+
+<p align="center">
+  <sub>RepoShell 0.1.0 · iPhone + iPad · 原生 Git 与离线 Linux 终端</sub>
+</p>

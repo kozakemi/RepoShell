@@ -1,23 +1,86 @@
 {
-  "generatedBy": "dsh-plugin-tailor",
+  "generatedBy": "RepoShell brand kit \u00b7 hand-built SVGs, palette aligned with docs/images/reposhell-icon.png",
+  "version": "0.1.0",
   "style": "reposhell-product",
   "concept": "prompt",
-  "palette": {
-    "brand": "#2E7D5B",
-    "deep": "#123B2B",
-    "ink": "#07120D",
-    "green": "#E9A23B",
-    "bg": "#0A1F17",
-    "border": "#1E4D3A",
-    "onBrand": "#FFFFFF",
-    "onDeep": "#FFFFFF",
-    "onLight": "#0B1020",
-    "onDark": "#F4F7FF",
-    "soft": "#103023",
-    "line": "#1E4D3A",
-    "accent": "#E9A23B",
-    "glow": "#CBDFD6"
+  "sourceIcon": "docs/images/reposhell-icon.png",
+  "iconColors": {
+    "background": "#248288",
+    "mark": "#FFFFFF",
+    "previewPaper": "#E4DED3"
   },
+  "palette": {
+    "brand": "#248288",
+    "deep": "#15545A",
+    "ink": "#061A1D",
+    "bg": "#081F23",
+    "bg2": "#0C2A2F",
+    "border": "#1E5056",
+    "cream": "#E4DED3",
+    "cyan": "#78CBD0",
+    "muted": "#9FC9CB",
+    "onBrand": "#FFFFFF",
+    "onDark": "#F4F7FF",
+    "onLight": "#061A1D"
+  },
+  "contrast": [
+    {
+      "pair": "Icon onBrand / brand",
+      "fg": "#FFFFFF",
+      "bg": "#248288",
+      "ratio": 4.54,
+      "grade": "AA",
+      "pass": true
+    },
+    {
+      "pair": "Body onDark / bg",
+      "fg": "#F4F7FF",
+      "bg": "#081F23",
+      "ratio": 15.92,
+      "grade": "AAA",
+      "pass": true
+    },
+    {
+      "pair": "Body cream / ink",
+      "fg": "#E4DED3",
+      "bg": "#061A1D",
+      "ratio": 13.37,
+      "grade": "AAA",
+      "pass": true
+    },
+    {
+      "pair": "Accent cyan / bg",
+      "fg": "#78CBD0",
+      "bg": "#081F23",
+      "ratio": 9.14,
+      "grade": "AAA",
+      "pass": true
+    },
+    {
+      "pair": "Brand / bg (graphics)",
+      "fg": "#248288",
+      "bg": "#081F23",
+      "ratio": 3.76,
+      "grade": "AA-large",
+      "pass": true
+    },
+    {
+      "pair": "Muted / bg",
+      "fg": "#9FC9CB",
+      "bg": "#081F23",
+      "ratio": 9.5,
+      "grade": "AAA",
+      "pass": true
+    },
+    {
+      "pair": "Body onLight / cream",
+      "fg": "#061A1D",
+      "bg": "#E4DED3",
+      "ratio": 13.37,
+      "grade": "AAA",
+      "pass": true
+    }
+  ],
   "design": {
     "spacing": [
       4,
@@ -32,163 +95,52 @@
     ],
     "radii": [
       8,
-      12,
-      16,
-      24,
+      14,
+      22,
+      35,
       112
     ],
     "type": {
       "families": {
-        "display": "Inter, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
-        "body": "Inter, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif",
-        "mono": "Consolas, SFMono-Regular, Menlo, monospace"
+        "display": "Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "body": "Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
       },
       "sizes": [
         12,
         14,
         16,
-        19,
-        24,
-        30,
-        44,
+        18,
+        25,
+        40,
+        52,
         64
       ],
       "tracking": {
         "display": "-0.03em",
         "body": "0"
       }
-    },
-    "motion": {
-      "press": 90,
-      "hover": 160,
-      "page": 320,
-      "exitRatio": 0.625,
-      "easing": {
-        "enter": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "exit": "cubic-bezier(0.4, 0, 1, 1)"
-      },
-      "rules": [
-        "no looping decorative motion",
-        "exit faster than enter",
-        "start from 0.96 scale + opacity 0"
-      ]
     }
-  },
-  "contrast": {
-    "pass": true,
-    "checks": [
-      {
-        "id": "ondark-on-bg",
-        "label": "正文 onDark / bg",
-        "fg": "#F4F7FF",
-        "bg": "#0A1F17",
-        "ratio": 16.04,
-        "min": 7,
-        "grade": "AAA",
-        "pass": true
-      },
-      {
-        "id": "ondark-on-ink",
-        "label": "标题 onDark / ink",
-        "fg": "#F4F7FF",
-        "bg": "#07120D",
-        "ratio": 17.79,
-        "min": 7,
-        "grade": "AAA",
-        "pass": true
-      },
-      {
-        "id": "onbrand-on-brand",
-        "label": "图标 onBrand / brand",
-        "fg": "#FFFFFF",
-        "bg": "#2E7D5B",
-        "ratio": 5,
-        "min": 3,
-        "grade": "AA",
-        "pass": true
-      },
-      {
-        "id": "brand-on-bg",
-        "label": "品牌色 / bg（图形）",
-        "fg": "#2E7D5B",
-        "bg": "#0A1F17",
-        "ratio": 3.44,
-        "min": 3,
-        "grade": "AA-large",
-        "pass": true
-      },
-      {
-        "id": "green-on-ink",
-        "label": "强调色 / ink（图形）",
-        "fg": "#E9A23B",
-        "bg": "#07120D",
-        "ratio": 8.8,
-        "min": 3,
-        "grade": "AAA",
-        "pass": true
-      },
-      {
-        "id": "onlight-on-light",
-        "label": "浅底正文 onLight / #F7F9FF",
-        "fg": "#0B1020",
-        "bg": "#F7F9FF",
-        "ratio": 17.99,
-        "min": 7,
-        "grade": "AAA",
-        "pass": true
-      }
-    ]
   },
   "assets": {
-    "assets/icon.svg": {
-      "width": 512,
-      "height": 512,
-      "usage": "app icon / avatar"
-    },
-    "assets/icon-maskable.svg": {
-      "width": 512,
-      "height": 512,
-      "usage": "maskable icon (safe area 80%)"
-    },
-    "assets/logo.svg": {
-      "width": 760,
-      "height": 176,
-      "usage": "light theme lockup"
-    },
-    "assets/logo-dark.svg": {
-      "width": 760,
-      "height": 176,
-      "usage": "dark theme lockup"
-    },
-    "assets/wordmark.svg": {
-      "width": 760,
-      "height": 120,
-      "usage": "text-only lockup (light)"
-    },
-    "assets/wordmark-dark.svg": {
-      "width": 760,
-      "height": 120,
-      "usage": "text-only lockup (dark)"
-    },
-    "assets/banner.svg": {
-      "width": 1280,
-      "height": 400,
-      "usage": "README hero / release post"
-    },
-    "assets/banner-light.svg": {
-      "width": 1280,
-      "height": 400,
-      "usage": "light docs / slides"
-    },
-    "assets/social-preview.svg": {
-      "width": 1280,
-      "height": 640,
-      "usage": "GitHub social preview"
-    },
-    "assets/brand-sheet.svg": {
-      "width": 1280,
-      "height": 0,
-      "usage": "concept + contrast reference"
-    }
+    "icon.svg": "512x512 rounded app icon, derived from the canonical PNG",
+    "icon-maskable.svg": "512x512 full-bleed maskable icon",
+    "logo.svg": "760x176 lockup, light theme",
+    "logo-dark.svg": "760x176 lockup, dark theme",
+    "banner.svg": "1280x400 dark hero",
+    "banner-light.svg": "1280x400 light hero",
+    "banner.png": "1280x400 raster for release posts",
+    "social-preview.svg": "1280x640 social card",
+    "social-preview.png": "1280x640 raster for GitHub social preview",
+    "brand-sheet.svg": "1280x900 palette and contrast sheet",
+    "banner-light.png": "1280x400 rasterized light hero",
+    "banner-zh.svg": "1280x400 zh dark hero",
+    "banner-zh.png": "1280x400 zh raster dark hero",
+    "banner-zh-light.svg": "1280x400 zh light hero",
+    "banner-zh-light.png": "1280x400 zh raster light hero",
+    "banner-ja.svg": "1280x400 ja dark hero",
+    "banner-ja.png": "1280x400 ja raster dark hero",
+    "banner-ja-light.svg": "1280x400 ja light hero",
+    "banner-ja-light.png": "1280x400 ja raster light hero"
   }
 }

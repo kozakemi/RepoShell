@@ -6,4 +6,4 @@ Sources are unchanged; the local package manifest includes only the library,
 without benchmark, documentation or command-line dependencies. Metal shader
 source is copied for the upstream runtime fallback, so building does not require
 the optional Xcode Metal Toolchain. This keeps
-Gitling builds independent of additional package downloads.
+RepoShell builds independent of additional package downloads.

@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 120" width="760" height="120" role="img" aria-label="RepoShell wordmark">
-  <rect x="8" y="26" width="8" height="68" rx="4" fill="#2E7D5B"/>
-  <text x="40" y="78" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="68" font-weight="800" letter-spacing="-1.6" fill="#07120D">RepoShell</text>
-  <text x="42" y="106" font-family="Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" letter-spacing="0.2" fill="#4F6B5C">One Repo, Two Modes.</text>
+  <text x="40" y="78" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="68" font-weight="800" letter-spacing="-1.6" fill="#061A1D">RepoShell</text>
+  <text x="42" y="106" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15" letter-spacing="0.2" fill="#4A777B">Native Git · Offline shell</text>
 </svg>

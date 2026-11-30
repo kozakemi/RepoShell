@@ -53,9 +53,13 @@ private struct RepositoryNavigationHost<Content: View>: View {
     @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack(path: $path, root: content)
-            .environment(\.popToTopLevel, PopToTopLevel { path = NavigationPath() })
-            .environment(\.openFileRoute, OpenFileRoute { path.append($0) })
+        let openFileRoute = OpenFileRoute { path.append($0) }
+        NavigationStack(path: $path) {
+            content()
+                .environment(\.openFileRoute, openFileRoute)
+        }
+        .environment(\.popToTopLevel, PopToTopLevel { path = NavigationPath() })
+        .environment(\.openFileRoute, openFileRoute)
     }
 }
 
@@ -74,53 +78,12 @@ struct AdaptiveActionGroup<Content: View>: View {
     }
 }
 
-/// Tab changes on the selector work even when the content owns horizontal
-/// scrolling (source, diff, Markdown tables, images). Vertical drags do nothing.
+/// A horizontal swipe on a two-way picker moves to the neighbouring value. Vertical drags do nothing.
 enum SectionSwipe {
-    struct DragPlacement {
-        var fraction: CGFloat
-        var side: CGFloat
-        var neighborOffset: Int?
-    }
-
     static func destination<Value: Equatable>(from value: Value, values: [Value], translation: CGSize) -> Value? {
         guard abs(translation.width) >= 60, abs(translation.width) > abs(translation.height) * 1.5,
               let current = values.firstIndex(of: value) else { return nil }
         let next = current + (translation.width < 0 ? 1 : -1)
-        return values.indices.contains(next) ? values[next] : nil
-    }
-
-    /// Finger offset while a page is under the finger. `fraction` is in pages
-    /// (-1...1). `side` is +1 when the neighbor enters from the right.
-    static func dragPlacement(translationX: CGFloat, width: CGFloat, canRetreat: Bool, canAdvance: Bool) -> DragPlacement {
-        guard width > 1 else { return DragPlacement(fraction: 0, side: 0, neighborOffset: nil) }
-        let advancing = translationX < 0
-        let retreating = translationX > 0
-        let allowed = (advancing && canAdvance) || (retreating && canRetreat)
-        guard allowed else {
-            let limit: CGFloat = 0.18
-            let fraction = min(max((translationX / width) * 0.22, -limit), limit)
-            return DragPlacement(fraction: fraction, side: 0, neighborOffset: nil)
-        }
-        let fraction = min(max(translationX / width, -1), 1)
-        return DragPlacement(fraction: fraction, side: advancing ? 1 : -1, neighborOffset: advancing ? 1 : -1)
-    }
-
-    /// Commit only after release. A fast flick can finish a short drag; a fast
-    /// reversal returns to the page the drag started on.
-    static func interactiveDestination<Value: Equatable>(from value: Value, values: [Value], translation: CGSize, velocity: CGPoint) -> Value? {
-        guard let current = values.firstIndex(of: value) else { return nil }
-        let horizontal = abs(translation.width) > abs(translation.height) * 1.5 || abs(velocity.x) > abs(velocity.y) * 1.5
-        guard horizontal else { return nil }
-        if translation.width * velocity.x < 0, abs(velocity.x) > 600 { return nil }
-        let distanceCommits = abs(translation.width) >= 60 && abs(translation.width) > abs(translation.height) * 1.5
-        let flickCommits = abs(velocity.x) >= 900 && abs(velocity.x) > abs(velocity.y) * 1.5
-        let direction: CGFloat
-        if distanceCommits { direction = translation.width }
-        else if flickCommits { direction = velocity.x }
-        else { return nil }
-        guard direction != 0 else { return nil }
-        let next = current + (direction < 0 ? 1 : -1)
         return values.indices.contains(next) ? values[next] : nil
     }
 }
@@ -144,20 +107,5 @@ extension View {
                 selection.wrappedValue = next
             }
         })
-    }
-}
-
-/// Keep heavy Git/preview work lazy. A page starts its readers when it is
-/// selected or when a horizontal drag reveals it. Resting on one tab does not
-/// preload history, blame, or media.
-struct LazySectionPages<Value: Hashable, Content: View>: View {
-    @Environment(\.layoutDirection) private var readingDirection
-    @Binding var selection: Value
-    let values: [Value]
-    @ViewBuilder var content: (Value) -> Content
-    var body: some View {
-        StableSectionPager(selection: selection, onSelect: { selection = $0 }, values: values) { value in
-            AnyView(content(value).environment(\.layoutDirection, readingDirection))
-        }
     }
 }

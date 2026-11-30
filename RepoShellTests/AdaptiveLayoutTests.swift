@@ -43,27 +43,14 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
     }
 
-    func testSectionSwipeChangesOneTabAndPreservesVerticalScrollingAndEdges() {
-        let pages = FileInspectSection.allCases
-        XCTAssertEqual(SectionSwipe.destination(from: .contents, values: pages, translation: CGSize(width: -100, height: 5)), .history)
-        XCTAssertEqual(SectionSwipe.destination(from: .history, values: pages, translation: CGSize(width: 100, height: 5)), .contents)
-        XCTAssertNil(SectionSwipe.destination(from: .contents, values: pages, translation: CGSize(width: 100, height: 0)))
-        XCTAssertNil(SectionSwipe.destination(from: .blame, values: pages, translation: CGSize(width: -100, height: 0)))
-        XCTAssertNil(SectionSwipe.destination(from: .history, values: pages, translation: CGSize(width: 10, height: 100)))
-        XCTAssertNil(SectionSwipe.destination(from: .history, values: pages, translation: CGSize(width: -40, height: 0)))
-        XCTAssertEqual(SectionSwipe.destination(from: GitClient.DiffScope.worktree, values: [.worktree, .staged], translation: CGSize(width: -100, height: 0)), .staged)
-        XCTAssertEqual(SectionSwipe.interactiveDestination(from: .contents, values: pages, translation: CGSize(width: -100, height: 5), velocity: .zero), .history)
-        XCTAssertEqual(SectionSwipe.interactiveDestination(from: .history, values: pages, translation: CGSize(width: -10, height: 0), velocity: CGPoint(x: -900, y: 0)), .blame)
-        XCTAssertNil(SectionSwipe.interactiveDestination(from: .history, values: pages, translation: CGSize(width: -100, height: 0), velocity: CGPoint(x: 700, y: 0)))
-        XCTAssertNil(SectionSwipe.interactiveDestination(from: .contents, values: pages, translation: CGSize(width: 120, height: 0), velocity: .zero))
-        let follow = SectionSwipe.dragPlacement(translationX: -100, width: 400, canRetreat: true, canAdvance: true)
-        XCTAssertEqual(follow.fraction, -0.25, accuracy: 0.001)
-        XCTAssertEqual(follow.side, 1)
-        XCTAssertEqual(follow.neighborOffset, 1)
-        let edge = SectionSwipe.dragPlacement(translationX: 200, width: 400, canRetreat: false, canAdvance: true)
-        XCTAssertEqual(edge.fraction, 0.11, accuracy: 0.001)
-        XCTAssertNil(edge.neighborOffset)
-        XCTAssertEqual(SectionSwipe.dragPlacement(translationX: -800, width: 400, canRetreat: true, canAdvance: true).fraction, -1, accuracy: 0.001)
+    func testSwipeMovesToTheNeighbouringValueOnlyForAHorizontalSwipeAndNeverPastTheEnds() {
+        let scopes: [GitClient.DiffScope] = [.worktree, .staged]
+        XCTAssertEqual(SectionSwipe.destination(from: GitClient.DiffScope.worktree, values: scopes, translation: CGSize(width: -100, height: 5)), .staged)
+        XCTAssertEqual(SectionSwipe.destination(from: GitClient.DiffScope.staged, values: scopes, translation: CGSize(width: 100, height: 5)), .worktree)
+        XCTAssertNil(SectionSwipe.destination(from: GitClient.DiffScope.worktree, values: scopes, translation: CGSize(width: 100, height: 0)), "No value before the first")
+        XCTAssertNil(SectionSwipe.destination(from: GitClient.DiffScope.staged, values: scopes, translation: CGSize(width: -100, height: 0)), "No value after the last")
+        XCTAssertNil(SectionSwipe.destination(from: GitClient.DiffScope.worktree, values: scopes, translation: CGSize(width: -10, height: 100)), "A vertical drag does nothing")
+        XCTAssertNil(SectionSwipe.destination(from: GitClient.DiffScope.worktree, values: scopes, translation: CGSize(width: -40, height: 0)), "A short drag does nothing")
     }
 
     func testCommitRowsGrowForLargeTextAndDenseGraphStaysBounded() {

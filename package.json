@@ -1,0 +1,47 @@
+{
+  "name": "reposhell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A native Git client for iPhone and iPad that pairs review, diff and commit with a persistent offline Linux shell.",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "git",
+    "ios",
+    "ipados",
+    "swiftui",
+    "terminal",
+    "linux",
+    "libgit2",
+    "offline"
+  ],
+  "engines": {
+    "node": ">=20",
+    "xcode": "26 || 27",
+    "ios": ">=18.0"
+  },
+  "scripts": {
+    "test": "./scripts/test.sh",
+    "test:host-policies": "sh scripts/test-host-policies.sh",
+    "check:localizations": "python3 scripts/check-localizations.py",
+    "build:ipa": "./scripts/build-ipa.sh",
+    "site": "python3 -m http.server 8080 --directory docs"
+  },
+  "files": [
+    "RepoShell/",
+    "RepoShellFileProvider/",
+    "RepoShellTests/",
+    "RepoShellUITests/",
+    "Shared/",
+    "Vendor/",
+    "Prototypes/",
+    "scripts/",
+    "assets/",
+    "docs/",
+    "RepoShell.xcodeproj/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.zh-CN.md",
+    "README.ja.md"
+  ]
+}
