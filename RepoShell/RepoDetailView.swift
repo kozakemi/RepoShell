@@ -36,7 +36,10 @@ struct RepoDetailView: View {
     @State private var pendingSubmodules = false
     @State private var detachedOID: String?
     @State private var operation: GitOperationSnapshot?
-    @State private var section = 0
+    @State private var localSection = 0
+    private let selection: Binding<Int>?
+    private var section: Int { sectionBinding.wrappedValue }
+    private var sectionBinding: Binding<Int> { selection ?? $localSection }
     @State private var branch = ""
     @State private var origin = ""
     @State private var upstream: String?
@@ -80,8 +83,9 @@ struct RepoDetailView: View {
     @State private var refreshTask: Task<Void, Never>?
     @ScaledMetric(relativeTo: .body) private var commitRowHeight: CGFloat = 56
 
-    init(name: String, terminal: RepositoryTerminalModel? = nil) {
+    init(name: String, terminal: RepositoryTerminalModel? = nil, selection: Binding<Int>? = nil) {
         self.name = name
+        self.selection = selection
         _terminal = StateObject(wrappedValue: terminal ?? RepositoryTerminalModel())
     }
 
@@ -185,7 +189,7 @@ struct RepoDetailView: View {
             .padding(.top, 4)
             .padding(.bottom, 4)
 
-            TabView(selection: $section) {
+            TabView(selection: sectionBinding) {
                 Tab("Files", systemImage: "folder", value: 0) {
                     FileBrowser(repo: repoURL, directory: "", terminal: terminal).environmentObject(store)
                 }
@@ -235,7 +239,9 @@ struct RepoDetailView: View {
         .navigationDestination(for: RepositoryRoute.self) { route in
             switch route {
             case .fileSearch:
-                FileSearchPage(repo: repoURL).environmentObject(store)
+                FileSearchPage(repo: repoURL)
+                    .environmentObject(store)
+                    .environment(\.openFileRoute, openFileRoute)
             }
         }
         .navigationDestination(for: FileRoute.self) { route in

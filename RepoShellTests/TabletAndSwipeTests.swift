@@ -17,8 +17,7 @@ import XCTest
     }
 
     func testTabletSettingsAndRepositoryScreenshots() async throws {
-        // The same flow runs on phones; an iPad additionally exercises the
-        // actual split navigation rather than only synthetic width fixtures.
+        // Render the real repository and settings views on the destination's screen.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -30,33 +29,24 @@ import XCTest
         let store = RepoStore(root: root, reloadOnStart: false)
         await store.reload()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        var host: UIHostingController<AnyView>? = UIHostingController(rootView: AnyView(RepoListView().environmentObject(store).environment(\.scenePhase, .active)))
+        let terminal = RepositoryTerminalModel()
+        var host: UIHostingController<AnyView>? = UIHostingController(rootView: AnyView(
+            RepositoryDetailNavigation(selection: name) {
+                RepoDetailView(name: name, terminal: terminal, selection: .constant(3))
+            }.environmentObject(store).environment(\.scenePhase, .active)))
         let window = UIWindow(windowScene: scene); window.rootViewController = host
         window.makeKeyAndVisible(); host!.view.layoutIfNeeded()
-        defer { window.isHidden = true; window.rootViewController = nil }
-        store.focusName = name
+        defer { terminal.stop(); window.isHidden = true; window.rootViewController = nil }
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { descendants($0) } }
-        // SwiftUI's TabView is a UITabBarController. Never hold it in a local: it would outlive the window.
-        func selectConsole(in controller: UIViewController) -> Bool {
-            if let tabs = controller as? UITabBarController, tabs.tabs.count == 4 {
-                tabs.selectedTab = tabs.tabs[3]
-                return true
-            }
-            return controller.children.contains { selectConsole(in: $0) }
-        }
-        var selected = false
-        for _ in 0..<240 {
-            if selectConsole(in: host!) { selected = true; break }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        XCTAssertTrue(selected, "The repository tab bar never appeared")
         for _ in 0..<300 {
             if descendants(host!.view).contains(where: { $0.accessibilityIdentifier == "terminal.surface" }) { break }
             try await Task.sleep(for: .milliseconds(50))
         }
+        XCTAssertTrue(descendants(host!.view).contains { $0.accessibilityIdentifier == "terminal.surface" })
         host!.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(500))
-        capture(host!.view, name: "Repository terminal and split navigation")
+        capture(host!.view, name: "Repository terminal")
+        terminal.stop()
         // Invalidate the test's navigation tree before replacing its window.
         // UIKit may retain a removed split controller through scene teardown.
         host?.rootView = AnyView(EmptyView())

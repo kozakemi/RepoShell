@@ -87,7 +87,6 @@ final class PagingGestureTests: XCTestCase {
     }
 
     func testFileOpenedFromSearchAlsoReturnsToTheFirstLevel() {
-        // Search pages are pushed the older way, not through the path, so check they pop too.
         let search = app.buttons["Search Files"].firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 15)); search.tap()
         let field = app.searchFields.firstMatch
@@ -126,6 +125,17 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertFalse(app.segmentedControls.firstMatch.exists)
         XCTAssertLessThan(heading.frame.minY - bar.frame.maxY, 40)
         capture("Markdown below the navigation bar")
+    }
+
+    func testLongSourceScrollsWithLineNumbers() {
+        openFile("Sample.swift")
+        let source = app.textViews.firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 10), app.debugDescription)
+        let scrollbar = source.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Vertical scroll bar")).firstMatch
+        XCTAssertTrue(scrollbar.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertEqual(scrollbar.value as? String, "0%")
+        source.swipeUp()
+        waitFor("value != '0%'", element: scrollbar)
     }
 
     func testMarkdownSourceAndRenderedSwitchFromTheNavigationBar() {
@@ -426,8 +436,16 @@ final class PagingGestureTests: XCTestCase {
         waitFor("label == 'running'", element: app.staticTexts["gesture.qa.phase"], timeout: 120)
         let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
         XCTAssertTrue(surface.waitForExistence(timeout: 10)); surface.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
         surface.typeText("touch /shared/from-shell.txt\n")
-        app.tabBars.buttons["Files"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["from-shell.txt"].firstMatch.waitForExistence(timeout: 15))
+        let hide = app.buttons["terminal.keyboard.hide"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 8))
+        hide.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        let files = app.tabBars.buttons["Files"].firstMatch
+        XCTAssertTrue(files.isHittable)
+        files.tap()
+        waitFor("label == 'suspended'", element: app.staticTexts["gesture.qa.phase"])
+        XCTAssertTrue(app.staticTexts["from-shell.txt"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
 }

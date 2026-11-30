@@ -135,7 +135,9 @@ private struct FileSearchRequest: Equatable { let query: String; let revision: I
 struct FileSearchPage: View {
     @EnvironmentObject private var store: RepoStore
     let repo: URL
+    @Environment(\.openFileRoute) private var openFileRoute
     @State private var query = ""
+    @State private var searchPresented = false
     @StateObject private var model = RepositorySearchModel<WorkEntry>()
     var body: some View {
         List {
@@ -150,8 +152,27 @@ struct FileSearchPage: View {
                 Text("Searches files throughout the working folder, including hidden and untracked files. Git metadata and symbolic links are excluded.")
             }
             ForEach(model.items) { entry in
-                NavigationLink(value: FileRoute.file(path: entry.path, name: entry.name)) {
-                    Label { Text(entry.path).font(.body.monospaced()) } icon: { Image(systemName: "doc.text") }
+                let route = FileRoute.file(path: entry.path, name: entry.name)
+                let label = Label { Text(entry.path).font(.body.monospaced()) } icon: { Image(systemName: "doc.text") }
+                if let openFileRoute {
+                    Button {
+                        // Close the search presentation before pushing onto the repository's path.
+                        searchPresented = false
+                        openFileRoute(route)
+                    } label: {
+                        HStack {
+                            label
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(.primary)
+                } else {
+                    NavigationLink(value: route) { label }
                 }
             }
             if model.hasMore {
@@ -160,7 +181,7 @@ struct FileSearchPage: View {
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, 4, for: .scrollContent)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+        .searchable(text: $query, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text("File name or relative path"))
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)

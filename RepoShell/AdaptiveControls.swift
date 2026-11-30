@@ -53,12 +53,14 @@ private struct RepositoryNavigationHost<Content: View>: View {
     @State private var path = NavigationPath()
 
     var body: some View {
-        let openFileRoute = OpenFileRoute { path.append($0) }
-        NavigationStack(path: $path) {
+        let pathBinding = $path
+        // Navigation callbacks need only the path, so they do not keep the repository view alive.
+        let openFileRoute = OpenFileRoute { pathBinding.wrappedValue.append($0) }
+        NavigationStack(path: pathBinding) {
             content()
                 .environment(\.openFileRoute, openFileRoute)
         }
-        .environment(\.popToTopLevel, PopToTopLevel { path = NavigationPath() })
+        .environment(\.popToTopLevel, PopToTopLevel { pathBinding.wrappedValue = NavigationPath() })
         .environment(\.openFileRoute, openFileRoute)
     }
 }

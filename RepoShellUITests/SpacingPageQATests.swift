@@ -18,9 +18,12 @@ final class SpacingPageQATests: XCTestCase {
         XCTAssertTrue(app.staticTexts["gesture.md"].firstMatch.waitForExistence(timeout: 10))
         query.typeText("\n")
         capture("Search files", app)
-        // An active search replaces the navigation bar; closing it brings the back button back.
-        app.navigationBars.buttons["Close"].firstMatch.tap()
-        app.navigationBars["Search Files"].buttons.firstMatch.tap()
+        // Older iOS uses Cancel where newer versions use Close.
+        let dismissSearch = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cancel"])).firstMatch
+        if dismissSearch.isHittable { dismissSearch.tap() }
+        let back = app.navigationBars["Search Files"].buttons.firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 8), app.debugDescription)
+        back.tap()
 
         let commits = app.tabBars.buttons["Commits"].firstMatch
         XCTAssertTrue(commits.waitForExistence(timeout: 8))

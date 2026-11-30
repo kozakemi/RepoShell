@@ -158,7 +158,9 @@ final class SourceLineNumberTests: XCTestCase {
             SourceTextView(text: text, spans: [], lineNumbers: true)
                 .environmentObject(PreviewFindCoordinator())
         )
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 500)
         window.rootViewController = host
         window.makeKeyAndVisible()
         defer { window.isHidden = true; window.rootViewController = nil }
@@ -169,14 +171,13 @@ final class SourceLineNumberTests: XCTestCase {
         }
         let view = try XCTUnwrap(sourceView(in: host.view))
         _ = UIGraphicsImageRenderer(size: view.bounds.size).image { _ in
-            view.draw(view.bounds)
+            view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
         }
         view.layoutIfNeeded()
+        XCTAssertTrue(view.showsLineNumbers)
+        XCTAssertTrue(view.isScrollEnabled)
         XCTAssertGreaterThan(view.contentSize.height, view.bounds.height)
-        let bottom = view.contentSize.height - view.bounds.height
-        view.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
-        view.layoutIfNeeded()
-        XCTAssertEqual(view.contentOffset.y, bottom, accuracy: 1)
+        XCTAssertEqual(view.lineStarts.count, 151)
     }
 
     func testWebPreviewDoesNotRequestImagesUntilAllowedAndDropsOldDocument() async throws {

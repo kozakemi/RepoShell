@@ -18,6 +18,28 @@ private struct FontPreviewHost: View {
     var body: some View { TerminalFontSizeSheet(size: $selection.size) }
 }
 
+private final class RepositoryTerminalTestScope: ObservableObject {
+    @Published var section = 0
+    @Published var terminal: RepositoryTerminalModel?
+
+    init(terminal: RepositoryTerminalModel?) {
+        self.terminal = terminal
+    }
+}
+
+private struct RepositoryTerminalTestHost: View {
+    let name: String
+    @ObservedObject var scope: RepositoryTerminalTestScope
+
+    var body: some View {
+        if let terminal = scope.terminal {
+            RepositoryDetailNavigation(selection: name) {
+                RepoDetailView(name: name, terminal: terminal, selection: $scope.section)
+            }
+        }
+    }
+}
+
 @MainActor final class RepositoryTerminalLayoutTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -197,7 +219,9 @@ private struct FontPreviewHost: View {
         let store = RepoStore(root: root, reloadOnStart: false)
         let model = RepositoryTerminalModel()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let host = UIHostingController(rootView: RepoDetailView(name: name, terminal: model).environmentObject(store).environment(\.scenePhase, .active))
+        let scope = RepositoryTerminalTestScope(terminal: model)
+        let host = UIHostingController(rootView: RepositoryTerminalTestHost(name: name, scope: scope)
+            .environmentObject(store).environment(\.scenePhase, .active))
         let window = UIWindow(windowScene: scene); window.rootViewController = host
         window.makeKeyAndVisible(); host.view.layoutIfNeeded()
         defer { model.stop(); window.isHidden = true; window.rootViewController = nil }
@@ -205,12 +229,7 @@ private struct FontPreviewHost: View {
         XCTAssertEqual(model.phase, .stopped, "Files must not boot a terminal or wait for it to park")
         XCTAssertTrue(model.nativeAccessReady)
         XCTAssertNoThrow(try GitClient.status(at: root.appendingPathComponent(name)))
-        let tabs = try XCTUnwrap(Self.tabController(in: host))
-        func select(to section: Int) {
-            Self.select(section, in: tabs)
-            host.view.layoutIfNeeded()
-        }
-        select(to: 3)
+        scope.section = 3
         for _ in 0..<200 {
             if model.phase == .running { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -222,7 +241,7 @@ private struct FontPreviewHost: View {
             if String(decoding: emulator.getTerminal().getBufferAsData(), as: UTF8.self).contains("__TAB_READY__") { break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        select(to: 2)
+        scope.section = 2
         for _ in 0..<200 {
             if model.phase == .suspended { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -230,7 +249,7 @@ private struct FontPreviewHost: View {
         XCTAssertEqual(model.phase, .suspended)
         XCTAssertTrue(model.active)
         XCTAssertNoThrow(try GitClient.status(at: root.appendingPathComponent(name)))
-        select(to: 3)
+        scope.section = 3
         for _ in 0..<200 {
             if model.phase == .running { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -281,26 +300,28 @@ private struct FontPreviewHost: View {
         let name = "leave-" + UUID().uuidString
         try GitClient.initialize(name: name, root: root)
         let store = RepoStore(root: root, reloadOnStart: false)
-        var owner: RepositoryTerminalModel? = RepositoryTerminalModel()
-        weak var released = owner
+        let scope = RepositoryTerminalTestScope(terminal: RepositoryTerminalModel())
+        weak var released = scope.terminal
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        var host: UIHostingController<AnyView>? = UIHostingController(rootView: AnyView(
-            RepoDetailView(name: name, terminal: owner).environmentObject(store).environment(\.scenePhase, .active)))
-        window.rootViewController = host; window.makeKeyAndVisible(); host?.view.layoutIfNeeded()
-        // Do not keep the tab controller in a local; it would retain the very scope this test releases.
-        XCTAssertTrue(Self.selectSection(3, in: host!))
-        for _ in 0..<3000 { if owner?.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
-        XCTAssertEqual(owner?.phase, .running, owner?.error ?? "Console must start on selection")
-        owner?.setTerminalVisible(false)
-        for _ in 0..<3000 { if owner?.phase == .suspended { break }; try await Task.sleep(for: .milliseconds(50)) }
-        XCTAssertEqual(owner?.phase, .suspended)
-        window.isHidden = true; window.rootViewController = nil; host = nil; owner = nil
+        let host = UIHostingController(rootView: RepositoryTerminalTestHost(name: name, scope: scope)
+            .environmentObject(store).environment(\.scenePhase, .active))
+        defer { released?.stop(); window.isHidden = true; window.rootViewController = nil }
+        window.rootViewController = host; window.makeKeyAndVisible(); host.view.layoutIfNeeded()
+        scope.section = 3
+        for _ in 0..<3000 { if released?.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(released?.phase, .running, released?.error ?? "Console must start on selection")
+        scope.section = 2
+        for _ in 0..<3000 { if released?.phase == .suspended { break }; try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(released?.phase, .suspended)
+        let parkedRevision = store.revision
+        // Remove an active navigation subtree while the scene stays mounted.
+        scope.terminal = nil
         for _ in 0..<240 {
-            if released == nil && gp_ish_active_threads() == 0 && store.revision > 0 && (try? RepositoryAccessGate.holdNative()) != nil { break }
+            if released == nil && gp_ish_active_threads() == 0 && store.revision > parkedRevision && (try? RepositoryAccessGate.holdNative()) != nil { break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        XCTAssertGreaterThan(store.revision, 0, "Sidebar and cached pages must refresh even after the session owner is deallocated")
+        XCTAssertGreaterThan(store.revision, parkedRevision, "Sidebar and cached pages must refresh even after the session owner is deallocated")
         XCTAssertNil(released, "Completion closures and terminal coordinators must not retain the repository scope")
         XCTAssertEqual(gp_ish_active_threads(), 0)
         XCTAssertNoThrow(try RepositoryAccessGate.holdNative())
@@ -374,21 +395,6 @@ private struct FontPreviewHost: View {
         if let label = view as? UILabel, let text = label.text { result.append(text) }
         for child in view.subviews { result.append(contentsOf: labels(in: child)) }
         return result
-    }
-
-    /// SwiftUI's TabView is hosted by a UITabBarController, the same control a user taps.
-    private static func tabController(in controller: UIViewController) -> UITabBarController? {
-        if let tabs = controller as? UITabBarController, tabs.tabBar.items?.count == 4 || tabs.tabs.count == 4 { return tabs }
-        for child in controller.children { if let found = tabController(in: child) { return found } }
-        return nil
-    }
-    private static func selectSection(_ section: Int, in controller: UIViewController) -> Bool {
-        guard let tabs = tabController(in: controller) else { return false }
-        select(section, in: tabs)
-        return true
-    }
-    private static func select(_ section: Int, in tabs: UITabBarController) {
-        if tabs.tabs.indices.contains(section) { tabs.selectedTab = tabs.tabs[section] } else { tabs.selectedIndex = section }
     }
 
     private static func control(identifier: String, in root: UIView) -> UIView? {
