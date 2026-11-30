@@ -6,11 +6,15 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 output="$root/build/HostPolicyTests"
 mkdir -p "$output/tmp" "$output/ModuleCache"
 export TMPDIR="$output/tmp/"
-frameworks="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks"
-libraries="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/usr/lib"
+platform="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+frameworks="$platform/Library/Frameworks"
+private_frameworks="$platform/Library/PrivateFrameworks"
+libraries="$platform/usr/lib"
 xcrun --sdk macosx swiftc -D HOST_POLICY_TEST -module-cache-path "$output/ModuleCache" \
   -F "$frameworks" -I "$libraries" -L "$libraries" \
-  -Xlinker -rpath -Xlinker "$frameworks" -Xlinker -rpath -Xlinker "$libraries" \
+  -Xlinker -rpath -Xlinker "$frameworks" \
+  -Xlinker -rpath -Xlinker "$private_frameworks" \
+  -Xlinker -rpath -Xlinker "$libraries" \
   "$root/RepoShell/RenderedGitCache.swift" "$root/RepoShell/TerminalSSHTrust.swift" \
   "$root/RepoShell/TerminalGitCredentials.swift" "$root/RepoShell/Accounts.swift" \
   "$root/RepoShell/SSHKeys.swift" "$root/RepoShell/KeychainStore.swift" \
