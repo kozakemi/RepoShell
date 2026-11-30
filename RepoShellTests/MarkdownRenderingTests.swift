@@ -130,7 +130,10 @@ final class SourceLineNumberTests: XCTestCase {
 
     func testGutterTogglePreservesTextSelectionAndSyntaxAttributes() throws {
         let text = "let title = \"😀\"\n" + String(repeating: "wrapped text ", count: 40) + "\n"
-        let host = UIHostingController(rootView: SourceTextView(text: text, spans: SyntaxHighlighter.spans(in: text, path: "code.swift"), lineNumbers: true))
+        let host = UIHostingController(rootView:
+            SourceTextView(text: text, spans: SyntaxHighlighter.spans(in: text, path: "code.swift"), lineNumbers: true)
+                .environmentObject(PreviewFindCoordinator())
+        )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 240, height: 400))
         window.rootViewController = host; window.makeKeyAndVisible(); host.view.layoutIfNeeded()
         defer { window.isHidden = true; window.rootViewController = nil }
@@ -151,7 +154,10 @@ final class SourceLineNumberTests: XCTestCase {
 
     func testDrawingLineNumbersKeepsLongSourceScrollable() throws {
         let text = String(repeating: "let row = 1\n", count: 150)
-        let host = UIHostingController(rootView: SourceTextView(text: text, spans: [], lineNumbers: true))
+        let host = UIHostingController(rootView:
+            SourceTextView(text: text, spans: [], lineNumbers: true)
+                .environmentObject(PreviewFindCoordinator())
+        )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
         window.rootViewController = host
         window.makeKeyAndVisible()
