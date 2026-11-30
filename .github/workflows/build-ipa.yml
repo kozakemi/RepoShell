@@ -33,16 +33,14 @@ jobs:
       - name: Check localizations
         run: ./scripts/check-localizations.py
 
-      - name: Test terminal controls on macOS
-        run: sh scripts/test-host-policies.sh
-
       - name: Build IPA
         run: ./scripts/build-ipa.sh
 
-      - name: Test kernel boundaries
+      - name: Test kernel boundaries and terminal controls
         run: |
           python3 -m unittest discover -s Prototypes/Ish -p 'test_uname.py'
           python3 -m unittest discover -s Prototypes/Ish -p 'test_visibility.py'
+          sh scripts/test-host-policies.sh
 
       - name: Inspect IPA
         run: |
