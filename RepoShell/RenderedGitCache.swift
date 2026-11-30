@@ -11,6 +11,11 @@ struct BoundedTextCache<Key: Hashable> {
     let maximumCost: Int
     let maximumCount: Int
 
+    init(maximumCost: Int, maximumCount: Int) {
+        self.maximumCost = maximumCost
+        self.maximumCount = maximumCount
+    }
+
     mutating func value(for key: Key) -> String? {
         guard var entry = entries[key] else { return nil }
         clock &+= 1; entry.access = clock; entries[key] = entry

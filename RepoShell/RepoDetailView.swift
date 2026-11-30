@@ -86,6 +86,61 @@ struct RepoDetailView: View {
     }
 
     var body: some View {
+        repositoryActions
+        .task(id: store.revision) {
+            refreshTask?.cancel()
+            if !cacheRestored {
+                cacheRestored = true
+                if let cached = RepoDetailCache.load(name) {
+                    applyCache(cached)
+                } else {
+                    historyResetNeeded = true
+                }
+            } else {
+                historyResetNeeded = true
+            }
+            await load(showSpinner: false)
+            await loadTags()
+        }
+        .onDisappear { refreshTask?.cancel(); terminal.setTerminalVisible(false) }
+        .onAppear {
+            terminal.setTerminalVisible(section == 3)
+            terminal.setForeground(scenePhase == .active)
+            let repositoryName = name
+            terminal.didFinish = { [weak store = store] safe in
+                guard safe, let store else { return }
+                Task { await store.refreshAfterTerminal(repository: repositoryName) }
+            }
+            terminal.ensureStarted(repo: repoURL, visible: section == 3)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            terminal.setForeground(phase == .active)
+            if phase == .active { terminal.ensureStarted(repo: repoURL, visible: section == 3) }
+        }
+        .onChange(of: terminal.nativeAccessReady) { _, ready in
+            if ready && section != 3 {
+                historyResetNeeded = true
+                if terminal.phase == .suspended {
+                    // Pausing preserves the shell, but its writes have changed
+                    // both the file tree and mutable diffs. Revision restarts
+                    // readers that were blocked before the tree was parked.
+                    store.invalidateTerminalViews(repository: name)
+                } else { requestLoad(showSpinner: false) }
+            }
+        }
+        .onChange(of: section) { _, newSection in
+            composerFocused = false
+            terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
+            if newSection == 1 {
+                requestLoad(showSpinner: false)
+                Task { await loadTags() }
+            } else if newSection == 2 {
+                requestLoad(showSpinner: false)
+            }
+        }
+    }
+
+    private var repositoryContent: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 if let detachedOID {
@@ -155,6 +210,10 @@ struct RepoDetailView: View {
                     .padding(.bottom, 8)
             }
         }
+    }
+
+    private var repositoryNavigation: some View {
+        repositoryContent
         .overlay {
             if !store.isBusy && (spinnerLoads > 0 || preparingRestore) {
                 ZStack {
@@ -211,6 +270,10 @@ struct RepoDetailView: View {
             // A split view can present these destinations outside the stack's environment.
             .environment(\.openFileRoute, openFileRoute)
         }
+    }
+
+    private var repositoryActions: some View {
+        repositoryNavigation
         .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {
             TextField("Branch name", text: $newBranchName)
                 .textInputAutocapitalization(.never)
@@ -337,57 +400,6 @@ struct RepoDetailView: View {
                 store.link(name: name, bookmark: bookmark)
             } catch {
                 store.alert = String(localized: "Could not use that folder.")
-            }
-        }
-        .task(id: store.revision) {
-            refreshTask?.cancel()
-            if !cacheRestored {
-                cacheRestored = true
-                if let cached = RepoDetailCache.load(name) {
-                    applyCache(cached)
-                } else {
-                    historyResetNeeded = true
-                }
-            } else {
-                historyResetNeeded = true
-            }
-            await load(showSpinner: false)
-            await loadTags()
-        }
-        .onDisappear { refreshTask?.cancel(); terminal.setTerminalVisible(false) }
-        .onAppear {
-            terminal.setTerminalVisible(section == 3)
-            terminal.setForeground(scenePhase == .active)
-            let repositoryName = name
-            terminal.didFinish = { [weak store = store] safe in
-                guard safe, let store else { return }
-                Task { await store.refreshAfterTerminal(repository: repositoryName) }
-            }
-            terminal.ensureStarted(repo: repoURL, visible: section == 3)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            terminal.setForeground(phase == .active)
-            if phase == .active { terminal.ensureStarted(repo: repoURL, visible: section == 3) }
-        }
-        .onChange(of: terminal.nativeAccessReady) { _, ready in
-            if ready && section != 3 {
-                historyResetNeeded = true
-                if terminal.phase == .suspended {
-                    // Pausing preserves the shell, but its writes have changed
-                    // both the file tree and mutable diffs. Revision restarts
-                    // readers that were blocked before the tree was parked.
-                    store.invalidateTerminalViews(repository: name)
-                } else { requestLoad(showSpinner: false) }
-            }
-        }
-        .onChange(of: section) { _, newSection in
-            composerFocused = false
-            terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
-            if newSection == 1 {
-                requestLoad(showSpinner: false)
-                Task { await loadTags() }
-            } else if newSection == 2 {
-                requestLoad(showSpinner: false)
             }
         }
     }
