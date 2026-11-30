@@ -930,8 +930,10 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
     }
     private struct MarkdownHarness: View {
         @ObservedObject var state: MarkdownState
+        @StateObject private var find = PreviewFindCoordinator()
         var body: some View {
             PreviewMarkdownView(markdown: state.source)
+                .environmentObject(find)
                 .background(Color(.systemGroupedBackground))
                 .environment(\.dynamicTypeSize, state.size)
                 .environment(\.colorScheme, state.scheme)
@@ -1100,7 +1102,10 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
         XCTAssertFalse(rendered.contains("cdn.example"))
         XCTAssertTrue(rendered.contains("cat"))
 
-        let host = UIHostingController(rootView: PreviewMarkdownView(markdown: decoded.text))
+        let host = UIHostingController(rootView:
+            PreviewMarkdownView(markdown: decoded.text)
+                .environmentObject(PreviewFindCoordinator())
+        )
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
         window.rootViewController = host
         window.makeKeyAndVisible()
