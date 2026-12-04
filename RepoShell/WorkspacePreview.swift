@@ -38,6 +38,27 @@ enum PreviewSource: Hashable, Sendable {
     }
 }
 
+enum PreviewReadMode: Equatable, Sendable {
+    case contents
+    case share
+    case imageComparison
+}
+
+struct ImageComparison: Sendable {
+    let before: PreviewLoadResult
+    let after: PreviewLoadResult
+
+    init?(before: PreviewLoadResult, after: PreviewLoadResult) {
+        guard before.descriptor.kind == .image || after.descriptor.kind == .image else { return nil }
+        self.before = before
+        self.after = after
+    }
+
+    static func missing(_ path: String) -> PreviewLoadResult {
+        PreviewLoadResult(descriptor: .init(source: .worktree(path), status: .missing))
+    }
+}
+
 enum PreviewKind: Equatable, Sendable {
     case text, markdown, image, pdf, svg, html, document, audio, video, lfsPointer, other, binary, archive
 }
@@ -154,15 +175,7 @@ final class PreviewProgressRelay: @unchecked Sendable {
     }
 }
 
-final class PreviewCancellation: @unchecked Sendable {
-    private let lock = NSLock()
-    private var cancelled = false
-    func cancel() { lock.lock(); cancelled = true; lock.unlock() }
-    func check() throws {
-        lock.lock(); let value = cancelled; lock.unlock()
-        if value || Task.isCancelled { throw CancellationError() }
-    }
-}
+typealias PreviewCancellation = SearchCancellation
 
 /// Snapshot preparation shares one queue so two previews cannot decode at once.
 final class PreviewCoordinator: @unchecked Sendable {
@@ -267,7 +280,7 @@ final class PreviewCache: @unchecked Sendable {
     }
 }
 
-final class PreviewAsset: @unchecked Sendable {
+final class PreviewAsset: Identifiable, @unchecked Sendable {
     let id: UUID
     let directory: URL
     let fileURL: URL
@@ -482,12 +495,12 @@ enum WorkspacePreview {
         }
     }
 
-    static func load(root: URL, path: String, budget: PreviewBudget = .standard, cache: PreviewCache, token: PreviewCancellation = PreviewCancellation(), progress: PreviewProgressRelay? = nil, whileReading: (@Sendable () -> Void)? = nil, support: PreviewSystemSupport = .live) throws -> PreviewLoadResult {
+    static func load(root: URL, path: String, budget: PreviewBudget = .standard, cache: PreviewCache, token: PreviewCancellation = PreviewCancellation(), progress: PreviewProgressRelay? = nil, whileReading: (@Sendable () -> Void)? = nil, support: PreviewSystemSupport = .live, mode: PreviewReadMode = .contents) throws -> PreviewLoadResult {
         let access = try RepositoryAccessGate.holdNative()
         defer { withExtendedLifetime(access) {} }
         try token.check()
         do {
-            return try read(root: root, path: path, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading, support: support)
+            return try read(root: root, path: path, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading, support: support, mode: mode)
         } catch is CancellationError {
             throw CancellationError()
         } catch PreviewControl.changed {
@@ -499,7 +512,7 @@ enum WorkspacePreview {
         }
     }
 
-    private static func read(root: URL, path: String, budget: PreviewBudget, cache: PreviewCache, token: PreviewCancellation, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, support: PreviewSystemSupport) throws -> PreviewLoadResult {
+    private static func read(root: URL, path: String, budget: PreviewBudget, cache: PreviewCache, token: PreviewCancellation, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, support: PreviewSystemSupport, mode: PreviewReadMode) throws -> PreviewLoadResult {
         let opened: Opened
         do { opened = try open(root: root, path: path) }
         catch is WorkingTreeError {
@@ -509,7 +522,7 @@ enum WorkspacePreview {
         case .status(let status):
             return result(path: path, status: status)
         case .file(let parent, let file, let stamp):
-            let loaded = try finish(path: path, parent: parent, file: file, leaf: leafName(path), stamp: stamp, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading, support: support)
+            let loaded = try finish(path: path, parent: parent, file: file, leaf: leafName(path), stamp: stamp, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading, support: support, mode: mode)
             do {
                 try token.check()
                 guard case .file(_, _, let current) = try open(root: root, path: path), stamp.sameContents(as: current) else {
@@ -521,7 +534,15 @@ enum WorkspacePreview {
         }
     }
 
-    private static func finish(path: String, parent: Descriptor, file: Descriptor, leaf: String, stamp: PreviewStamp, budget: PreviewBudget, cache: PreviewCache, token: PreviewCancellation, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, support: PreviewSystemSupport) throws -> PreviewLoadResult {
+    private static func finish(path: String, parent: Descriptor, file: Descriptor, leaf: String, stamp: PreviewStamp, budget: PreviewBudget, cache: PreviewCache, token: PreviewCancellation, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, support: PreviewSystemSupport, mode: PreviewReadMode) throws -> PreviewLoadResult {
+        if mode == .share {
+            guard stamp.size <= cache.byteBudget else {
+                return result(path: path, kind: .binary, status: .tooLarge(limit: cache.byteBudget), bytes: stamp.size)
+            }
+            return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .binary, type: .data, name: leaf, token: token, cache: cache, progress: progress, whileReading: whileReading) { _ in
+                result(path: path, kind: .binary, status: .ready, bytes: stamp.size)
+            }
+        }
         if stamp.size <= 1024, stamp.size > 0 {
             let header = try read(fd: file.raw, count: Int(stamp.size), token: token)
             if let text = String(data: header, encoding: .utf8), let pointer = LFSPointer.parse(text) {
@@ -535,6 +556,19 @@ enum WorkspacePreview {
         let prefixCount = Int(min(stamp.size, 4096))
         let prefix = prefixCount == 0 ? Data() : try read(fd: file.raw, count: prefixCount, token: token)
         let sniffedImage = imageType(prefix)
+        if mode == .imageComparison {
+            guard let type = comparisonImageType(prefix, path: path) else {
+                return result(path: path, status: .unsupported, bytes: stamp.size)
+            }
+            guard stamp.size <= budget.fileBytes else {
+                return result(path: path, kind: .image, status: .tooLarge(limit: budget.fileBytes), bytes: stamp.size)
+            }
+            let image = try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .image, type: type, name: "content.imgdata", token: token, cache: cache, progress: progress, whileReading: whileReading) { url in
+                imageResult(url, path: path, type: type, size: stamp.size, budget: budget, recognized: sniffedImage != nil)
+            }
+            image.close()
+            return PreviewLoadResult(descriptor: image.descriptor, thumbnail: image.thumbnail)
+        }
         let sniffedPDF = prefix.starts(with: Data("%PDF-".utf8))
         let textual = textKind(prefix: prefix, path: path)
 
@@ -582,7 +616,7 @@ enum WorkspacePreview {
                 return result(path: path, kind: package.kind, status: .unsupported, bytes: stamp.size)
             }
             let type = UTType(filenameExtension: suffix) ?? .data
-            return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: package.kind, type: type, name: "content." + suffix, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading) { url in
+            return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: package.kind, type: type, name: "content." + suffix, token: token, cache: cache, progress: progress, whileReading: whileReading) { url in
                 let allowed = package.kind == .document ? support.canPreview(url) : support.canPlay(url)
                 let descriptor = PreviewDescriptor(source: .worktree(path), kind: package.kind, status: allowed ? .ready : .systemUnavailable, byteCount: stamp.size, typeIdentifier: package.typeIdentifier)
                 return PreviewLoadResult(descriptor: descriptor)
@@ -590,7 +624,7 @@ enum WorkspacePreview {
         }
 
         if sniffedPDF {
-            return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .pdf, type: UTType.pdf, name: "content.pdf", budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading) { url in
+            return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .pdf, type: UTType.pdf, name: "content.pdf", token: token, cache: cache, progress: progress, whileReading: whileReading) { url in
                 let classified = PreviewPDF.classify(url: url)
                 let descriptor = PreviewDescriptor(source: .worktree(path), kind: .pdf, status: classified.status, byteCount: stamp.size, typeIdentifier: UTType.pdf.identifier, pageCount: classified.pageCount)
                 return PreviewLoadResult(descriptor: descriptor)
@@ -600,20 +634,8 @@ enum WorkspacePreview {
         let hinted = sniffedImage == nil ? extensionImageType(path) : nil
         if sniffedImage != nil || (hinted != nil && textual == nil) {
             let type = sniffedImage ?? hinted ?? .image
-            let decoded = try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .image, type: type, name: "content.imgdata", budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading) { url -> PreviewLoadResult in
-                switch decodeImage(at: url, budget: budget) {
-                case .image(let thumbnail, let pixels, let displayed, let frames):
-                    let descriptor = PreviewDescriptor(source: .worktree(path), kind: .image, status: .ready, byteCount: stamp.size, typeIdentifier: type.identifier, pixelWidth: pixels.width, pixelHeight: pixels.height, frameCount: frames, displayedWidth: displayed.width, displayedHeight: displayed.height)
-                    return PreviewLoadResult(descriptor: descriptor, thumbnail: thumbnail)
-                case .pixelBudget(let pixels):
-                    var descriptor = PreviewDescriptor(source: .worktree(path), kind: .image, status: .pixelBudget, byteCount: stamp.size, typeIdentifier: type.identifier, pixelWidth: pixels.width, pixelHeight: pixels.height)
-                    return PreviewLoadResult(descriptor: descriptor)
-                case .failed:
-                    if sniffedImage != nil {
-                        return result(path: path, kind: .image, status: .damaged, bytes: stamp.size, type: type.identifier)
-                    }
-                    return PreviewLoadResult(descriptor: PreviewDescriptor(source: .worktree(path), status: .unsupported))
-                }
+            let decoded = try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .image, type: type, name: "content.imgdata", token: token, cache: cache, progress: progress, whileReading: whileReading) { url -> PreviewLoadResult in
+                imageResult(url, path: path, type: type, size: stamp.size, budget: budget, recognized: sniffedImage != nil)
             }
             if decoded.descriptor.status != .unsupported { return decoded }
         }
@@ -629,7 +651,7 @@ enum WorkspacePreview {
                 return PreviewLoadResult(descriptor: descriptor, text: decision.text, textBytes: data, encoding: decision.encoding, encodingConfidence: decision.confidence)
             }
         }
-        return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .binary, type: .data, name: "content.bin", budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading) { url in
+        return try snapshot(path: path, parent: parent, file: file, leaf: leaf, stamp: stamp, kind: .binary, type: .data, name: "content.bin", token: token, cache: cache, progress: progress, whileReading: whileReading) { url in
             PreviewLoadResult(descriptor: .init(source: .worktree(path), kind: .binary, status: .ready, byteCount: stamp.size),
                               hex: try PreviewHexPage.read(url: url, offset: 0, token: token))
         }
@@ -637,7 +659,7 @@ enum WorkspacePreview {
 
     /// Copies into a private directory, then keeps that directory only when `body` returns a ready asset.
     /// A fallback `unsupported` result drops the copy so content can be classified another way.
-    private static func snapshot(path: String, parent: Descriptor, file: Descriptor, leaf: String, stamp: PreviewStamp, kind: PreviewKind, type: UTType, name: String, budget: PreviewBudget, cache: PreviewCache, token: PreviewCancellation, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, body: (URL) throws -> PreviewLoadResult) throws -> PreviewLoadResult {
+    private static func snapshot(path: String, parent: Descriptor, file: Descriptor, leaf: String, stamp: PreviewStamp, kind: PreviewKind, type: UTType, name: String, token: PreviewCancellation, cache: PreviewCache, progress: PreviewProgressRelay?, whileReading: (@Sendable () -> Void)?, body: (URL) throws -> PreviewLoadResult) throws -> PreviewLoadResult {
         try token.check()
         let reservation = try cache.reserve(bytes: stamp.size)
         var keep = false
@@ -793,6 +815,10 @@ enum WorkspacePreview {
     private static func decodeImage(at url: URL, budget: PreviewBudget) -> ImageDecode {
         let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else { return .failed }
+        return decodeImage(source, budget: budget)
+    }
+
+    private static func decodeImage(_ source: CGImageSource, budget: PreviewBudget) -> ImageDecode {
         let frames = CGImageSourceGetCount(source)
         guard frames > 0 else { return .failed }
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return .failed }
@@ -839,6 +865,50 @@ enum WorkspacePreview {
         case "avif", "avis": return UTType("public.avif") ?? .heic
         default: return nil
         }
+    }
+
+    static func hasImageExtension(_ path: String) -> Bool { extensionImageType(path) != nil }
+
+    private static func comparisonImageType(_ prefix: Data, path: String) -> UTType? {
+        if let type = imageType(prefix) { return type }
+        guard let hint = extensionImageType(path), textKind(prefix: prefix, path: path) == nil else { return nil }
+        return hint
+    }
+
+    static func comparisonImage(bytes: UnsafeRawBufferPointer, path: String, budget: PreviewBudget) -> PreviewLoadResult {
+        let prefix = Data(bytes.prefix(4096))
+        guard let type = comparisonImageType(prefix, path: path) else {
+            return result(path: path, status: .unsupported, bytes: Int64(bytes.count))
+        }
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        let source = CGImageSourceCreateWithData(Data(bytes) as CFData, options)
+        let decoded = source.map { decodeImage($0, budget: budget) } ?? .failed
+        return imageResult(decoded, path: path, type: type, size: Int64(bytes.count), recognized: imageType(prefix) != nil)
+    }
+
+    private static func imageResult(_ url: URL, path: String, type: UTType, size: Int64, budget: PreviewBudget, recognized: Bool) -> PreviewLoadResult {
+        imageResult(decodeImage(at: url, budget: budget), path: path, type: type, size: size, recognized: recognized)
+    }
+
+    private static func imageResult(_ decoded: ImageDecode, path: String, type: UTType, size: Int64, recognized: Bool) -> PreviewLoadResult {
+        var descriptor = PreviewDescriptor(source: .worktree(path), kind: .image, status: .ready, byteCount: size, typeIdentifier: type.identifier)
+        switch decoded {
+        case .image(let thumbnail, let pixels, let displayed, let frames):
+            descriptor.pixelWidth = pixels.width
+            descriptor.pixelHeight = pixels.height
+            descriptor.displayedWidth = displayed.width
+            descriptor.displayedHeight = displayed.height
+            descriptor.frameCount = frames
+            return PreviewLoadResult(descriptor: descriptor, thumbnail: thumbnail)
+        case .pixelBudget(let pixels):
+            descriptor.status = .pixelBudget
+            descriptor.pixelWidth = pixels.width
+            descriptor.pixelHeight = pixels.height
+        case .failed:
+            guard recognized else { return result(path: path, status: .unsupported, bytes: size) }
+            descriptor.status = .damaged
+        }
+        return PreviewLoadResult(descriptor: descriptor)
     }
 
     private static func extensionImageType(_ path: String) -> UTType? {

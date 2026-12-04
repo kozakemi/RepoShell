@@ -194,11 +194,14 @@ enum WorkingTree {
         guard parent.isDirectory, parent.repoName == current.repoName else { throw WorkingTreeError.outside }
         let name = newName ?? current.fileURL.lastPathComponent
         try requireSafeName(name)
+        guard !current.isDirectory || (parent.relative != current.relative && !parent.relative.hasPrefix(current.relative + "/")) else {
+            throw WorkingTreeError.outside
+        }
         return try RepoWriteLock.withSharedLock(at: current.repoURL) {
             let destination = parent.fileURL.appendingPathComponent(name)
             let sameFile = destination.standardizedFileURL.path == current.fileURL.standardizedFileURL.path
             if !sameFile {
-                if FileManager.default.fileExists(atPath: destination.path) { throw WorkingTreeError.collision }
+                if (try? destination.resourceValues(forKeys: [.isSymbolicLinkKey])) != nil { throw WorkingTreeError.collision }
                 try FileManager.default.moveItem(at: current.fileURL, to: destination)
             }
             if let contents, !current.isDirectory {
@@ -207,6 +210,25 @@ enum WorkingTree {
             }
             let relative = parent.relative.isEmpty ? name : parent.relative + "/" + name
             return WorkingTree.identifier(repo: current.repoName, relative: relative)
+        }
+    }
+
+    static func copy(root: URL, identifier: String, parentIdentifier: String, workRoot: URL? = nil) throws {
+        let access = try RepositoryAccessGate.holdNative()
+        defer { withExtendedLifetime(access) {} }
+        let source = try node(root: root, identifier: identifier, workRoot: workRoot)
+        let parent = try node(root: root, identifier: parentIdentifier, workRoot: workRoot)
+        guard !source.isRepoRoot, parent.isDirectory, source.repoName == parent.repoName else { throw WorkingTreeError.outside }
+        guard !source.isDirectory || (parent.relative != source.relative && !parent.relative.hasPrefix(source.relative + "/")) else {
+            throw WorkingTreeError.outside
+        }
+        try RepoWriteLock.withSharedLock(at: source.repoURL) {
+            let destination = parent.fileURL.appendingPathComponent(source.fileURL.lastPathComponent)
+            guard (try? destination.resourceValues(forKeys: [.isSymbolicLinkKey])) == nil else { throw WorkingTreeError.collision }
+            let temporary = parent.fileURL.appendingPathComponent(".reposhell-copy-" + UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: temporary) }
+            try FileManager.default.copyItem(at: source.fileURL, to: temporary)
+            try FileManager.default.moveItem(at: temporary, to: destination)
         }
     }
 

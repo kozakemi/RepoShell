@@ -39,6 +39,12 @@
 | --- | --- |
 | <img src="docs/images/readme/iphone-status.png" width="300" alt="RepoShell Status tab on iPhone with staged and unstaged files, a one-line summary and a commit composer"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="Colorized working-tree diff of Routes.txt on iPhone with removed and added lines"> |
 
+**iPhone 16 Pro · File actions.** Long-press a file or folder to copy, cut, rename or delete it, then paste it in the destination.
+
+| File actions menu | Paste and import menu |
+| --- | --- |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="File actions menu"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="Paste and import menu"> |
+
 **iPad Pro 13-inch · Line-by-line blame.** The repository sidebar, line numbers and the commit behind the selected lines stay on one screen.
 
 <p align="center">

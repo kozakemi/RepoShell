@@ -1,6 +1,132 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Copy" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピー" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复制" } }
+      }
+    },
+    "Cut" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カット" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "剪切" } }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "名前を変更" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重命名" } }
+      }
+    },
+    "Move Here" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ここに移動" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移动到此处" } }
+      }
+    },
+    "Paste" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ペースト" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴" } }
+      }
+    },
+    "Delete this item?" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この項目を削除しますか？" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除此项目？" } }
+      }
+    },
+    "File Operation Failed" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイル操作に失敗しました" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件操作失败" } }
+      }
+    },
+    "Photo Library" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "フォトライブラリ" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "照片图库" } }
+      }
+    },
+    "Take Photo or Video" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "写真またはビデオを撮影" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拍照或录像" } }
+      }
+    },
+    "Choose Files" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを選択" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选取文件" } }
+      }
+    },
+    "Add Files" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを追加" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加文件" } }
+      }
+    },
+    "Camera is unavailable on this device." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このデバイスではカメラを使用できません。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此设备无法使用相机。" } }
+      }
+    },
+    "Could Not Import File" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを読み込めません" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法导入文件" } }
+      }
+    },
+    "Could not import this file." : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このファイルを読み込めません。" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法导入此文件。" } }
+      }
+    },
+    "Share File" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを共有" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分享文件" } }
+      }
+    },
+    "Preparing File…" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを準備中…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在准备文件…" } }
+      }
+    },
+    "Could Not Share File" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを共有できません" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法分享文件" } }
+      }
+    },
+    "Index" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "インデックス" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂存区" } }
+      }
+    },
+    "Working Tree" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "作業ツリー" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "工作区" } }
+      }
+    },
+    "No file in this version" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このバージョンにはファイルがありません" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此版本没有该文件" } }
+      }
+    },
+    "No image preview available" : {
+      "localizations" : {
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "画像をプレビューできません" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法预览图片" } }
+      }
+    },
     "" : {},
     "$ %@" : {
       "extractionState" : "stale",
@@ -6587,22 +6713,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从此处新建分支…"
-          }
-        }
-      }
-    },
-    "New File" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新規ファイル"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新建文件"
           }
         }
       }

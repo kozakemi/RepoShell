@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -278,7 +279,7 @@ struct RepoDetailView: View {
         }
     }
 
-    private var repositoryActions: some View {
+    private var repositoryPages: some View {
         repositoryNavigation
         .alert("New Branch", isPresented: Binding(get: { branchTarget != nil }, set: { if !$0 { branchTarget = nil } })) {
             TextField("Branch name", text: $newBranchName)
@@ -329,6 +330,10 @@ struct RepoDetailView: View {
         } message: { commit in
             Text(String(format: String(localized: "Apply “%@” to the current branch."), commit.summary))
         }
+    }
+
+    private var repositoryActions: some View {
+        repositoryPages
         .toolbar {
             if section == 1 {
                 NavigationLink {
@@ -339,6 +344,7 @@ struct RepoDetailView: View {
                 }.accessibilityIdentifier("comparison.open")
             } else if section == 0 {
                 NavigationLink(value: RepositoryRoute.fileSearch) { Label("Search Files", systemImage: "magnifyingglass") }
+                AddFilesMenu(repo: repoURL, directory: "", ready: terminal.nativeAccessReady)
             }
             Menu {
                 Section {
@@ -693,7 +699,7 @@ struct RepoDetailView: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             NavigationLink {
-                DiffPage(repo: repoURL, path: entry.path, scope: staged ? .staged : .worktree)
+                DiffPage(repo: repoURL, path: entry.path, originalPath: entry.originalPath, scope: staged ? .staged : .worktree)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.path).font(.body.monospaced())
@@ -963,6 +969,11 @@ private struct FileBrowser: View {
     @State private var entries: [WorkEntry] = []
     @State private var error: String?
     @State private var loaded = false
+    @State private var importError: String?
+    @State private var importing = false
+    @State private var renameEntry: WorkEntry?
+    @State private var renameText = ""
+    @State private var deleteEntry: WorkEntry?
     @Environment(\.popToTopLevel) private var popToTopLevel
 
     var body: some View {
@@ -975,14 +986,21 @@ private struct FileBrowser: View {
                 ContentUnavailableView("Empty folder", systemImage: "doc")
             } else {
                 List(entries) { entry in
-                    if entry.isDirectory {
-                        NavigationLink(value: FileRoute.folder(path: entry.path, name: entry.name)) {
-                            Label(entry.name, systemImage: "folder")
+                    NavigationLink(value: entry.isDirectory ? FileRoute.folder(path: entry.path, name: entry.name) : FileRoute.file(path: entry.path, name: entry.name)) {
+                        Label(entry.name, systemImage: entry.isDirectory ? "folder" : "doc.text")
+                    }
+                    .contextMenu {
+                        Button("Copy", systemImage: "doc.on.doc") {
+                            store.fileClipboard = .init(repository: repo, path: entry.path, move: false)
                         }
-                    } else {
-                        NavigationLink(value: FileRoute.file(path: entry.path, name: entry.name)) {
-                            Label(entry.name, systemImage: "doc.text")
+                        Button("Cut", systemImage: "scissors") {
+                            store.fileClipboard = .init(repository: repo, path: entry.path, move: true)
                         }
+                        Button("Rename", systemImage: "pencil") {
+                            renameText = entry.name
+                            renameEntry = entry
+                        }
+                        Button("Delete", systemImage: "trash", role: .destructive) { deleteEntry = entry }
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -994,6 +1012,13 @@ private struct FileBrowser: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
         .toolbar {
+            // The root folder's copy of this menu sits on the repository's own toolbar: a toolbar
+            // item declared inside a tab never reaches the navigation bar.
+            if !directory.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AddFilesMenu(repo: repo, directory: directory, ready: terminal.nativeAccessReady) { await load() }
+                }
+            }
             // From the second folder down the tab bar is far away, so offer a way straight back to it.
             if directory.contains("/"), let popToTopLevel {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1002,6 +1027,39 @@ private struct FileBrowser: View {
                 }
             }
         }
+        .sheet(item: $renameEntry) { entry in
+            NavigationStack {
+                Form {
+                    TextField("File name", text: $renameText)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .navigationTitle("Rename")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { renameEntry = nil }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Rename") {
+                            performFileOperation(.rename(entry.path, renameText))
+                            renameEntry = nil
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+        .confirmationDialog("Delete this item?", isPresented: Binding(get: { deleteEntry != nil }, set: { if !$0 { deleteEntry = nil } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let entry = deleteEntry { performFileOperation(.delete(entry.path)) }
+                deleteEntry = nil
+            }
+            Button("Cancel", role: .cancel) { deleteEntry = nil }
+        } message: { Text(deleteEntry?.name ?? "") }
+        .alert("File Operation Failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK", role: .cancel) { importError = nil }
+        } message: { Text(importError ?? "") }
         .task(id: "\(repo.path):\(directory):\(store.revision):\(terminal.nativeAccessReady)") {
             guard terminal.nativeAccessReady else { return }
             if directory.isEmpty, !loaded, let cached = RepoDetailCache.load(repo.lastPathComponent)?.rootEntries {
@@ -1009,6 +1067,43 @@ private struct FileBrowser: View {
                 loaded = true
             }
             await load()
+        }
+    }
+
+    private enum FileOperation {
+        case rename(String, String)
+        case delete(String)
+    }
+
+    private func performFileOperation(_ operation: FileOperation) {
+        importing = true
+        let repo = repo
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    let access = try WorktreeLink.beginForFileRestore(repoName: repo.lastPathComponent)
+                    defer { access?.stop() }
+                    let workRoot = access?.url ?? repo
+                    let root = repo.deletingLastPathComponent()
+                    func identifier(_ path: String) -> String { WorkingTree.identifier(repo: repo.lastPathComponent, relative: path) }
+                    switch operation {
+                    case .rename(let path, let name):
+                        _ = try WorkingTree.update(root: root, identifier: identifier(path), newName: name, newParentIdentifier: nil, contents: nil, workRoot: workRoot)
+                    case .delete(let path):
+                        try WorkingTree.delete(root: root, identifier: identifier(path), workRoot: workRoot)
+                    }
+                }.value
+                switch operation {
+                case .rename(let path, _), .delete(let path):
+                    if let clipboard = store.fileClipboard, clipboard.repository == repo,
+                       clipboard.path == path || clipboard.path.hasPrefix(path + "/") {
+                        store.fileClipboard = nil
+                    }
+                }
+                await store.refreshAfterTerminal(repository: repo.lastPathComponent)
+                await load()
+            } catch { importError = error.localizedDescription }
+            importing = false
         }
     }
 
@@ -1033,6 +1128,215 @@ private struct FileBrowser: View {
             guard !Task.isCancelled else { return }
             if entries.isEmpty { self.error = error.localizedDescription }
             loaded = true
+        }
+    }
+}
+
+/// Adds files to one folder. The root folder's instance is attached to the repository's own
+/// toolbar, because a toolbar item declared inside a tab never reaches the navigation bar; a
+/// pushed folder page carries its own instance in the same trailing slot.
+private struct AddFilesMenu: View {
+    @EnvironmentObject private var store: RepoStore
+    let repo: URL
+    let directory: String
+    let ready: Bool
+    var reload: (() async -> Void)? = nil
+
+    @State private var showFiles = false
+    @State private var showPhotos = false
+    @State private var showCamera = false
+    @State private var importing = false
+    @State private var importError: String?
+
+    var body: some View {
+        Menu {
+            if let clipboard = store.fileClipboard, clipboard.repository == repo {
+                Button(clipboard.move ? "Move Here" : "Paste", systemImage: "doc.on.clipboard") {
+                    paste(clipboard)
+                }
+            }
+            Button("Photo Library", systemImage: "photo.on.rectangle") { showPhotos = true }
+            Button("Take Photo or Video", systemImage: "camera") {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) { showCamera = true }
+                else { importError = String(localized: "Camera is unavailable on this device.") }
+            }
+            Button("Choose Files", systemImage: "folder") { showFiles = true }
+        } label: { Image(systemName: "plus") }
+        .accessibilityLabel(Text("Add Files"))
+        .disabled(importing || !ready)
+        .accessibilityIdentifier("files.add")
+        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls): importFiles(urls)
+            case .failure(let error): importError = error.localizedDescription
+            }
+        }
+        .sheet(isPresented: $showPhotos) {
+            RepositoryPhotoPicker(imported: { url, name in importTemporary(url, name: name) }, failed: { importError = $0 })
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            RepositoryCameraPicker(imported: { url, name in importTemporary(url, name: name) }, failed: { importError = $0 })
+                .ignoresSafeArea()
+        }
+        .alert("File Operation Failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK", role: .cancel) { importError = nil }
+        } message: { Text(importError ?? "") }
+    }
+
+    private func finish() async {
+        await store.refreshAfterTerminal(repository: repo.lastPathComponent)
+        await reload?()
+    }
+
+    private func paste(_ clipboard: RepoStore.FileClipboard) {
+        importing = true
+        let repo = repo, directory = directory
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    let access = try WorktreeLink.beginForFileRestore(repoName: repo.lastPathComponent)
+                    defer { access?.stop() }
+                    let workRoot = access?.url ?? repo
+                    let root = repo.deletingLastPathComponent()
+                    func identifier(_ path: String) -> String { WorkingTree.identifier(repo: repo.lastPathComponent, relative: path) }
+                    if clipboard.move {
+                        _ = try WorkingTree.update(root: root, identifier: identifier(clipboard.path), newName: nil, newParentIdentifier: identifier(directory), contents: nil, workRoot: workRoot)
+                    } else {
+                        try WorkingTree.copy(root: root, identifier: identifier(clipboard.path), parentIdentifier: identifier(directory), workRoot: workRoot)
+                    }
+                }.value
+                if clipboard.move { store.fileClipboard = nil }
+                await finish()
+            } catch { importError = error.localizedDescription }
+            importing = false
+        }
+    }
+
+    private func importFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        importing = true
+        Task {
+            var failures: [String] = []
+            for url in urls {
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    try await Task.detached(priority: .userInitiated) {
+                        var coordinationError: NSError?
+                        var result: Result<Void, Error>?
+                        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { source in
+                            result = Result { try GitClient.importWorkFile(at: repo, directory: directory, source: source, name: url.lastPathComponent) }
+                        }
+                        if let coordinationError { throw coordinationError }
+                        guard let result else { throw GitFailure.message(String(localized: "Could not import this file.")) }
+                        try result.get()
+                    }.value
+                } catch { failures.append("\(url.lastPathComponent): \(error.localizedDescription)") }
+            }
+            importing = false
+            await finish()
+            if !failures.isEmpty { importError = failures.joined(separator: "\n") }
+        }
+    }
+
+    private func importTemporary(_ url: URL, name: String) {
+        importing = true
+        Task {
+            defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()); importing = false }
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try GitClient.importWorkFile(at: repo, directory: directory, source: url, name: name)
+                }.value
+                await finish()
+            } catch { importError = error.localizedDescription }
+        }
+    }
+}
+
+private struct RepositoryPhotoPicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let imported: (URL, String) -> Void
+    let failed: (String) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .any(of: [.images, .videos])
+        configuration.selectionLimit = 1
+        configuration.preferredAssetRepresentationMode = .current
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: PHPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let parent: RepositoryPhotoPicker
+        init(parent: RepositoryPhotoPicker) { self.parent = parent }
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            parent.dismiss()
+            guard let provider = results.first?.itemProvider,
+                  let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true || UTType($0)?.conforms(to: .movie) == true }) else { return }
+            provider.loadFileRepresentation(forTypeIdentifier: type) { url, error in
+                guard let url else {
+                    DispatchQueue.main.async { self.parent.failed(error?.localizedDescription ?? String(localized: "Could not import this file.")) }
+                    return
+                }
+                let suggested = provider.suggestedName.map { ($0 as NSString).lastPathComponent } ?? url.lastPathComponent
+                let name = (suggested as NSString).pathExtension.isEmpty && !url.pathExtension.isEmpty
+                    ? suggested + "." + url.pathExtension : suggested
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                do {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let copy = folder.appendingPathComponent(name)
+                    try FileManager.default.copyItem(at: url, to: copy)
+                    DispatchQueue.main.async { self.parent.imported(copy, name) }
+                } catch {
+                    try? FileManager.default.removeItem(at: folder)
+                    DispatchQueue.main.async { self.parent.failed(error.localizedDescription) }
+                }
+            }
+        }
+    }
+}
+
+private struct RepositoryCameraPicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let imported: (URL, String) -> Void
+    let failed: (String) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.mediaTypes = [UTType.image.identifier, UTType.movie.identifier]
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: RepositoryCameraPicker
+        init(parent: RepositoryCameraPicker) { self.parent = parent }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let name: String
+                let target: URL
+                if let video = info[.mediaURL] as? URL {
+                    name = "Video-\(UUID().uuidString)." + (video.pathExtension.isEmpty ? "mov" : video.pathExtension)
+                    target = folder.appendingPathComponent(name)
+                    try FileManager.default.copyItem(at: video, to: target)
+                } else if let photo = info[.originalImage] as? UIImage, let data = photo.jpegData(compressionQuality: 0.95) {
+                    name = "Photo-\(UUID().uuidString).jpg"
+                    target = folder.appendingPathComponent(name)
+                    try data.write(to: target)
+                } else { throw CocoaError(.fileReadUnknown) }
+                parent.dismiss()
+                parent.imported(target, name)
+            } catch {
+                try? FileManager.default.removeItem(at: folder)
+                parent.dismiss()
+                parent.failed(error.localizedDescription)
+            }
         }
     }
 }
@@ -1230,8 +1534,6 @@ private struct RepoOperationsSheet: View {
     @State private var confirmUnlink = false
     @State private var remoteName = ""
     @State private var remoteURL = ""
-    @State private var itemName = ""
-    @State private var itemIsDirectory = false
     @State private var confirmReset = false
 
     var body: some View {
@@ -1272,13 +1574,6 @@ private struct RepoOperationsSheet: View {
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {
                         Label("Remotes", systemImage: "network")
-                    }
-                    NavigationLink {
-                        List { filesContent }
-                            .navigationTitle("Files")
-                            .navigationBarTitleDisplayMode(.inline)
-                    } label: {
-                        Label("New File", systemImage: "doc.badge.plus")
                     }
                 }
                 Section("Repository") {
@@ -1452,21 +1747,6 @@ private struct RepoOperationsSheet: View {
         }
     }
 
-    @ViewBuilder
-    private var filesContent: some View {
-        Section {
-            TextField("File name", text: $itemName)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Toggle("Directory", isOn: $itemIsDirectory)
-            Button("Create") {
-                store.createWorkItem(name: name, itemName: itemName, directory: itemIsDirectory)
-                dismiss()
-            }
-            .disabled(itemName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-    }
-
     private var accountFields: some View {
         Group {
             TextField("Username", text: $username)
@@ -1486,14 +1766,17 @@ private struct DiffPage: View {
     @EnvironmentObject private var store: RepoStore
     let repo: URL
     let path: String?
+    let originalPath: String?
     @State private var scope: GitClient.DiffScope
+    @State private var images: ImageComparison?
     @State private var text: String
     @State private var error: String?
     @State private var isLoading: Bool
 
-    init(repo: URL, path: String? = nil, scope: GitClient.DiffScope = .worktree) {
+    init(repo: URL, path: String? = nil, originalPath: String? = nil, scope: GitClient.DiffScope = .worktree) {
         self.repo = repo
         self.path = path
+        self.originalPath = originalPath
         _scope = State(initialValue: scope)
         _text = State(initialValue: "")
         _isLoading = State(initialValue: true)
@@ -1505,6 +1788,11 @@ private struct DiffPage: View {
         } content: {
             if isLoading { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             else if let error { Text(error).padding() }
+            else if let images {
+                ImageComparisonView(comparison: images,
+                                    beforeTitle: scope == .worktree ? "Index" : "HEAD",
+                                    afterTitle: scope == .staged ? "Index" : "Working Tree")
+            }
             else if text.isEmpty { Text("No changes").foregroundStyle(.secondary).padding() }
             else { DiffTextView(text: text).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
@@ -1515,20 +1803,36 @@ private struct DiffPage: View {
             let repo = repo
             let path = path
             let selectedScope = scope
+            let originalPath = originalPath
+            images = nil
             if let cached = RenderedGitCache.diff(repo: repo, path: path, scope: selectedScope.rawValue, revision: revision) {
                 text = cached
                 error = nil
-                isLoading = false
+                isLoading = path != nil
             } else {
                 text = ""
                 error = nil
                 isLoading = true
             }
+            let token = PreviewCancellation()
             do {
-                let value = try await Task.detached(priority: .userInitiated) {
-                    try GitClient.diff(at: repo, scope: selectedScope, path: path)
-                }.value
+                let (value, comparison) = try await withTaskCancellationHandler {
+                    try await Task.detached(priority: .userInitiated) {
+                        let value = try GitClient.diff(at: repo, scope: selectedScope, path: path)
+                        let comparison: ImageComparison?
+                        if let path, !value.isEmpty {
+                            comparison = try? GitClient.worktreeImageComparison(at: repo, scope: selectedScope,
+                                                                                path: path, originalPath: originalPath, token: token)
+                        } else {
+                            comparison = nil
+                        }
+                        return (value, comparison)
+                    }.value
+                } onCancel: {
+                    token.cancel()
+                }
                 guard !Task.isCancelled else { return }
+                images = comparison
                 text = value.count > 80_000 ? String(value.prefix(80_000)) : value
                 error = nil
                 RenderedGitCache.storeDiff(text, repo: repo, path: path, scope: selectedScope.rawValue, revision: revision)

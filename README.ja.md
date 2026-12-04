@@ -39,6 +39,12 @@
 | --- | --- |
 | <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone の RepoShell ステータス画面。ステージ済み・未ステージのファイル、1 行のサマリー、コミット入力欄を表示"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone の RepoShell で Routes.txt のワークツリー差分を色付きで表示。削除行と追加行がある"> |
 
+**iPhone 16 Pro · ファイル操作.** ファイルやフォルダを長押ししてコピー、カット、名前変更、削除を行い、移動先でペーストできます。
+
+| ファイル操作メニュー | ペーストと読み込みのメニュー |
+| --- | --- |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="ファイル操作メニュー"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="ペーストと読み込みのメニュー"> |
+
 **iPad Pro 13 インチ · 行単位の blame。** リポジトリのサイドバー、行番号、選択した行のコミットを 1 画面に表示します。
 
 <p align="center">

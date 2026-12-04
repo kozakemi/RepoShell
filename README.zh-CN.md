@@ -39,6 +39,12 @@
 | --- | --- |
 | <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone 上的 RepoShell「状态」页，显示已暂存与未暂存文件、单行摘要和提交输入框"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone 上 Routes.txt 的彩色工作区差异，标出删除与新增的行"> |
 
+**iPhone 16 Pro · 文件操作.** 长按文件或文件夹可复制、剪切、重命名或删除，再到目标目录粘贴。
+
+| 文件操作菜单 | 粘贴与导入菜单 |
+| --- | --- |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="文件操作菜单"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="粘贴与导入菜单"> |
+
 **iPad Pro 13 英寸 · 逐行追溯。** 仓库侧栏、行号和所选行对应的提交同屏显示。
 
 <p align="center">

@@ -437,7 +437,7 @@ enum GitClient {
         }
     }
 
-    enum DiffScope: String, CaseIterable {
+    enum DiffScope: String, CaseIterable, Sendable {
         case combined, worktree, staged
     }
 
@@ -483,6 +483,65 @@ enum GitClient {
             guard let pointer = buffer.ptr else { return "" }
             return String(cString: pointer)
         }
+    }
+
+    static func worktreeImageComparison(at repoURL: URL, scope: DiffScope, path: String,
+                                        originalPath: String? = nil, token: PreviewCancellation = .init()) throws -> ImageComparison? {
+        let versions = try locked {
+            try token.check()
+            try requireFilePath(path)
+            if let originalPath { try requireFilePath(originalPath) }
+            let opened = try OpenRepo(path: repoURL.path, access: nil)
+            defer { withExtendedLifetime(opened) {} }
+            let repo = opened.repo
+            var index: OpaquePointer?
+            try check(git_repository_index(&index, repo), String(localized: "Could not read changes"))
+            defer { git_index_free(index) }
+            try check(git_index_read(index, 1), String(localized: "Could not read changes"))
+
+            func indexFile(_ path: String) -> IndexedFile? {
+                guard let entry = git_index_get_bypath(index, path, 0)?.pointee else { return nil }
+                let type: git_object_t = entry.mode == UInt32(GIT_FILEMODE_COMMIT.rawValue) ? GIT_OBJECT_COMMIT : GIT_OBJECT_BLOB
+                return IndexedFile(oid: entry.id, mode: entry.mode, type: type)
+            }
+
+            let current = indexFile(path)
+            let original = originalPath.flatMap(indexFile)
+            let indexPath = current == nil && original != nil ? originalPath ?? path : path
+            var database: OpaquePointer?
+            try check(git_repository_odb(&database, repo), String(localized: "Could not read changes"))
+            defer { git_odb_free(database) }
+
+            func image(_ entry: IndexedFile?, path: String) throws -> PreviewLoadResult {
+                try previewGitFile(entry, source: .worktree(path), repo: repo, database: database,
+                                   token: token, mode: .imageComparison)
+            }
+
+            if scope == .worktree {
+                return (try image(current ?? original, path: indexPath), nil as PreviewLoadResult?)
+            }
+            let tree = try headTree(repo)
+            defer { git_tree_free(tree) }
+            let headPath = originalPath ?? path
+            let before = try image(indexedFile(tree, headPath), path: headPath)
+            let after = scope == .staged ? try image(current ?? original, path: indexPath) : nil
+            return (before, after)
+        }
+        let after = try versions.1 ?? previewWorktree(at: repoURL, path: path, token: token, mode: .imageComparison)
+        return ImageComparison(before: versions.0, after: after)
+    }
+
+    static func shareFile(at repoURL: URL, source: PreviewSource, cache: PreviewCache = .shared,
+                          token: PreviewCancellation = .init()) throws -> PreviewAsset {
+        let result: PreviewLoadResult
+        switch source {
+        case .worktree(let path):
+            result = try previewWorktree(at: repoURL, path: path, cache: cache, token: token, mode: .share)
+        case .blob(let commit, let path):
+            result = try previewRevision(at: repoURL, commit: commit, path: path, cache: cache, token: token, mode: .share)
+        }
+        guard let asset = result.asset else { throw GitFailure.message(PreviewLabels.message(result.descriptor)) }
+        return asset
     }
 
     static func stageAll(at repoURL: URL, lfsAuth: LFSAuth? = nil) throws {
@@ -1117,28 +1176,35 @@ enum GitClient {
         }
     }
 
-    static func createWorkItem(at repoURL: URL, name: String, directory: Bool) throws {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, !name.contains("/"), name != ".", name != "..", name != ".git" else {
+    static func importWorkFile(at repoURL: URL, directory: String, source: URL, name: String) throws {
+        guard !name.isEmpty, name != ".", name != "..", name.lowercased() != ".git",
+              !name.contains("/"), !name.contains("\0") else {
             throw GitFailure.message(String(localized: "Enter a file name."))
         }
         try writing(repoURL) {
-            try locked {
-                let opened = try open(repoURL)
-                defer { withExtendedLifetime(opened) {} }
-                guard let path = git_repository_workdir(opened.repo) else {
-                    throw GitFailure.message(String(localized: "Could not use that folder."))
-                }
-                let target = URL(fileURLWithPath: String(cString: path), isDirectory: true).appendingPathComponent(name)
-                if FileManager.default.fileExists(atPath: target.path) {
-                    throw GitFailure.message(String(localized: "That name is already used."))
-                }
-                if directory {
-                    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: false)
-                } else if !FileManager.default.createFile(atPath: target.path, contents: Data()) {
-                    throw GitFailure.message(String(localized: "Could not use that folder."))
-                }
+            let access = try WorktreeLink.beginForFileRestore(repoName: repoURL.lastPathComponent)
+            defer { access?.stop() }
+            let root = try SearchWorktreeAccess.root(access?.url ?? repoURL)
+            let parent = try SearchWorktreeAccess.directory(root: root, path: directory)
+            defer { close(parent) }
+            let fd = openat(parent, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
+            guard fd >= 0 else {
+                if errno == EEXIST { throw GitFailure.message(String(localized: "That name is already used.")) }
+                throw GitFailure.message(String(localized: "Could not use that folder."))
             }
+            let output = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            var success = false
+            defer {
+                try? output.close()
+                if !success { _ = unlinkat(parent, name, 0) }
+            }
+            let input = try FileHandle(forReadingFrom: source)
+            defer { try? input.close() }
+            while let chunk = try input.read(upToCount: 65536), !chunk.isEmpty {
+                try output.write(contentsOf: chunk)
+            }
+            try output.close()
+            success = true
         }
     }
 
@@ -1250,7 +1316,7 @@ enum GitClient {
     /// Read-only worktree preview. Text keeps the 256 KiB UTF-8 path. Images and PDFs are copied
     /// into an app-private snapshot; the worktree file is never handed to a previewer.
     /// A missing or rejected bookmark does not fall through to another directory.
-    static func previewWorktree(at repoURL: URL, path: String, budget: PreviewBudget = .standard, cache: PreviewCache = .shared, token: PreviewCancellation = PreviewCancellation(), progress: PreviewProgressRelay? = nil, whileReading: (@Sendable () -> Void)? = nil) throws -> PreviewLoadResult {
+    static func previewWorktree(at repoURL: URL, path: String, budget: PreviewBudget = .standard, cache: PreviewCache = .shared, token: PreviewCancellation = PreviewCancellation(), progress: PreviewProgressRelay? = nil, whileReading: (@Sendable () -> Void)? = nil, mode: PreviewReadMode = .contents) throws -> PreviewLoadResult {
         try token.check()
         let access: WorktreeLink.Access?
         do {
@@ -1265,13 +1331,13 @@ enum GitClient {
         } catch {
             return PreviewLoadResult(descriptor: PreviewDescriptor(source: .worktree(path), status: .missing))
         }
-        return try WorkspacePreview.load(root: root, path: path, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading)
+        return try WorkspacePreview.load(root: root, path: path, budget: budget, cache: cache, token: token, progress: progress, whileReading: whileReading, mode: mode)
     }
 
     /// A fixed commit/tree path, never the current index, refs or linked worktree.
     static func previewRevision(at repoURL: URL, commit: String, path: String, budget: PreviewBudget = .standard,
                                 cache: PreviewCache = .shared, token: PreviewCancellation = PreviewCancellation(),
-                                progress: PreviewProgressRelay? = nil) throws -> PreviewLoadResult {
+                                progress: PreviewProgressRelay? = nil, mode: PreviewReadMode = .contents) throws -> PreviewLoadResult {
         let source = PreviewSource.blob(oid: commit, path: path)
         func result(_ status: PreviewStatus, bytes: Int64 = 0, target: String? = nil) -> PreviewLoadResult {
             PreviewLoadResult(descriptor: .init(source: source, status: status, byteCount: bytes, recordedTarget: target))
@@ -1299,19 +1365,34 @@ enum GitClient {
         try token.check()
         let entry: IndexedFile?
         do { entry = try indexedFile(tree, path) } catch { return result(.unreadable) }
+        return try previewGitFile(entry, source: source, repo: opened.repo, database: db,
+                                  budget: budget, cache: cache, token: token, progress: progress, mode: mode)
+    }
+
+    private static func previewGitFile(_ entry: IndexedFile?, source: PreviewSource, repo: OpaquePointer,
+                                       database: OpaquePointer?, budget: PreviewBudget = .standard,
+                                       cache: PreviewCache = .shared, token: PreviewCancellation,
+                                       progress: PreviewProgressRelay? = nil, mode: PreviewReadMode) throws -> PreviewLoadResult {
+        func result(_ status: PreviewStatus, kind: PreviewKind = .other, bytes: Int64 = 0, target: String? = nil) -> PreviewLoadResult {
+            PreviewLoadResult(descriptor: .init(source: source, kind: kind, status: status, byteCount: bytes, recordedTarget: target))
+        }
+        try token.check()
         guard let entry else { return result(.missing) }
         if entry.type == GIT_OBJECT_TREE { return result(.directory) }
         if entry.type == GIT_OBJECT_COMMIT { return result(.gitlink, target: format(entry.oid)) }
         guard entry.type == GIT_OBJECT_BLOB else { return result(.unsupported) }
-        var blobOID = entry.oid
-        let blobHeader = git_odb_read_header(&size, &type, db, &blobOID)
+        var blobOID = entry.oid, size = 0, type = GIT_OBJECT_INVALID
+        let blobHeader = git_odb_read_header(&size, &type, database, &blobOID)
         if blobHeader == GIT_ENOTFOUND.rawValue { return result(.missingObject) }
         guard blobHeader == 0, type == GIT_OBJECT_BLOB else { return result(.unreadable) }
-        guard size <= min(budget.fileBytes, PreviewBudget.standard.fileBytes) else {
-            return result(.tooLarge(limit: min(budget.fileBytes, PreviewBudget.standard.fileBytes)), bytes: Int64(size))
+        let limit = mode == .share ? cache.byteBudget : min(budget.fileBytes, PreviewBudget.standard.fileBytes)
+        guard size <= limit else {
+            let kind: PreviewKind = mode == .share ? .binary
+                : mode == .imageComparison && WorkspacePreview.hasImageExtension(source.path) ? .image : .other
+            return result(.tooLarge(limit: limit), kind: kind, bytes: Int64(size))
         }
         var blob: OpaquePointer?
-        guard git_blob_lookup(&blob, opened.repo, &blobOID) == 0, let blob else { return result(.unreadable) }
+        guard git_blob_lookup(&blob, repo, &blobOID) == 0, let blob else { return result(.unreadable) }
         defer { git_blob_free(blob) }
         guard git_blob_rawsize(blob) == size else { return result(.unreadable) }
         if entry.mode == UInt32(GIT_FILEMODE_LINK.rawValue) {
@@ -1319,12 +1400,21 @@ enum GitClient {
             let bytes = git_blob_rawcontent(blob).map { Data(bytes: $0, count: size) } ?? Data()
             return result(.symlink, bytes: Int64(size), target: String(data: bytes, encoding: .utf8))
         }
+        if mode == .imageComparison {
+            let bytes = UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: size)
+            var image = WorkspacePreview.comparisonImage(bytes: bytes, path: source.path, budget: budget)
+            image.descriptor.source = source
+            try token.check()
+            return image
+        }
         let reservation: PreviewCache.Reservation
         do { reservation = try cache.reserve(bytes: Int64(size)) } catch { return result(.cacheFull) }
-        defer { cache.release(reservation.id) }
-        let ext = (path as NSString).pathExtension.lowercased()
+        var keep = false
+        defer { if !keep { cache.release(reservation.id) } }
+        let name = source.path.split(separator: "/").last.map(String.init) ?? "file"
+        let ext = (source.path as NSString).pathExtension.lowercased()
         let suffix = ext.count <= 32 && ext.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) }) ? ext : "bin"
-        let file = reservation.directory.appendingPathComponent("content." + suffix)
+        let file = reservation.directory.appendingPathComponent(mode == .share ? name : "content." + suffix)
         guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { return result(.unreadable) }
         let output = try FileHandle(forWritingTo: file)
         do {
@@ -1340,6 +1430,11 @@ enum GitClient {
             }
         }
         try token.check()
+        if mode == .share {
+            keep = true
+            return PreviewLoadResult(descriptor: .init(source: source, kind: .binary, status: .ready, byteCount: Int64(size)),
+                                     asset: PreviewAsset(id: reservation.id, directory: reservation.directory, fileURL: file, cache: cache))
+        }
         var loaded = try WorkspacePreview.load(root: reservation.directory, path: file.lastPathComponent, budget: budget, cache: cache, token: token, progress: progress)
         loaded.descriptor.source = source
         return loaded
@@ -4915,6 +5010,19 @@ extension GitClient {
 
         return ComparisonListResult(files: files, truncated: truncated,
                                     limitsReached: limitsReached, limits: limits)
+    }
+
+    static func comparisonImages(at repoURL: URL, comparison: CommitComparison, file: ComparisonFile,
+                                 token: PreviewCancellation = .init()) throws -> ImageComparison? {
+        func image(commit: String, path: String?) throws -> PreviewLoadResult {
+            guard let path else { return ImageComparison.missing(file.path) }
+            return try previewRevision(at: repoURL, commit: commit, path: path, token: token, mode: .imageComparison)
+        }
+        let before = try image(commit: comparison.base.oid,
+                               path: file.change == .added ? nil : (file.oldPath ?? file.newPath))
+        let after = try image(commit: comparison.target.oid,
+                              path: file.change == .deleted ? nil : (file.newPath ?? file.oldPath))
+        return ImageComparison(before: before, after: after)
     }
 
     /// Load one changed file from the fixed commit pair.

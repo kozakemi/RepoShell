@@ -85,6 +85,72 @@ final class SpacingPageQATests: XCTestCase {
         capture("Chinese history accessibility", app)
     }
 
+    func testFileAndFolderOperations() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--gesture-qa", "--file-operations-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        func row(_ name: String) -> XCUIElement { app.staticTexts[name].firstMatch }
+        func menu(_ name: String, action: String) {
+            XCTAssertTrue(row(name).waitForExistence(timeout: 15), app.debugDescription)
+            row(name).press(forDuration: 1.1)
+            XCTAssertTrue(app.buttons[action].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            if name == "gesture.md" && action == "Copy" { capture("File actions", app) }
+            app.buttons[action].firstMatch.tap()
+        }
+        func paste(_ action: String) {
+            let add = app.buttons["files.add"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+            add.tap()
+            XCTAssertTrue(app.buttons[action].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            capture("Destination actions", app)
+            app.buttons[action].firstMatch.tap()
+        }
+        func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        func rename(_ name: String, to newName: String) {
+            menu(name, action: "Rename")
+            let field = app.textFields["File name"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+            field.tap()
+            let value = field.value as? String ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count) + newName)
+            app.buttons["Rename"].firstMatch.tap()
+            XCTAssertTrue(row(newName).waitForExistence(timeout: 10), app.debugDescription)
+        }
+        func remove(_ name: String) {
+            menu(name, action: "Delete")
+            let confirm = app.buttons["Delete"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), app.debugDescription)
+            confirm.tap()
+            XCTAssertFalse(row(name).waitForExistence(timeout: 4), app.debugDescription)
+        }
+        XCTAssertTrue(row("gesture.md").waitForExistence(timeout: 20), app.debugDescription)
+        menu("gesture.md", action: "Copy")
+        row("Destination").tap()
+        paste("Paste")
+        XCTAssertTrue(row("gesture.md").waitForExistence(timeout: 10), app.debugDescription)
+        rename("gesture.md", to: "renamed.md")
+        menu("renamed.md", action: "Cut")
+        back()
+        paste("Move Here")
+        XCTAssertTrue(row("renamed.md").waitForExistence(timeout: 10), app.debugDescription)
+        remove("renamed.md")
+        menu("Folder", action: "Copy")
+        row("Destination").tap()
+        paste("Paste")
+        XCTAssertTrue(row("Folder").waitForExistence(timeout: 10), app.debugDescription)
+        row("Folder").tap()
+        XCTAssertTrue(row("inside.txt").waitForExistence(timeout: 10), app.debugDescription)
+        back()
+        rename("Folder", to: "Renamed Folder")
+        menu("Renamed Folder", action: "Cut")
+        back()
+        paste("Move Here")
+        XCTAssertTrue(row("Renamed Folder").waitForExistence(timeout: 10), app.debugDescription)
+        remove("Renamed Folder")
+        XCTAssertTrue(row("Folder").exists)
+    }
+
     private func capture(_ name: String, _ app: XCUIApplication) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

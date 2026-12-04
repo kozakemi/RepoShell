@@ -100,6 +100,8 @@ struct PreviewContentsToolbar: ViewModifier {
     @ObservedObject var find: PreviewFindCoordinator
     /// History and Blame entries, only for the working-tree file.
     var inspectLinks: FileInspectLinks? = nil
+    let share: () -> Void
+    let isPreparingShare: Bool
     let choose: (PreviewTextEncoding) -> Void
 
 #if compiler(>=6.4.1)
@@ -110,8 +112,6 @@ struct PreviewContentsToolbar: ViewModifier {
         guard let actions else { return false }
         return actions.isMarkdown && !actions.text.isEmpty
     }
-
-    private var showsMenu: Bool { actions != nil || inspectLinks != nil }
 
     private var actionPlacement: ToolbarItemPlacement {
 #if compiler(>=6.4.1)
@@ -125,9 +125,7 @@ struct PreviewContentsToolbar: ViewModifier {
             if showsMarkdownMode {
                 ToolbarItem(placement: actionPlacement) { markdownModeButton }
             }
-            if showsMenu {
-                ToolbarItem(placement: actionPlacement) { previewMenu }
-            }
+            ToolbarItem(placement: actionPlacement) { previewMenu }
         }
     }
 
@@ -161,9 +159,9 @@ struct PreviewContentsToolbar: ViewModifier {
                     Button("Copy Text", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
                 }
                 Button("Copy Path", systemImage: "link") { UIPasteboard.general.string = path }
-                if !text.isEmpty {
-                    ShareLink(item: text) { Label("Share Text", systemImage: "square.and.arrow.up") }
-                }
+                Button(isPreparingShare ? "Preparing File…" : "Share File", systemImage: "square.and.arrow.up", action: share)
+                    .disabled(isPreparingShare)
+                    .accessibilityIdentifier("file.preview.share")
             }
             if let actions {
                 if !text.isEmpty, !(actions.isMarkdown && actions.rendered) {
@@ -180,6 +178,72 @@ struct PreviewContentsToolbar: ViewModifier {
             Label("More", systemImage: "ellipsis.circle")
         }
         .accessibilityIdentifier("file.preview.more")
+    }
+}
+
+struct RepositoryShareSheet: UIViewControllerRepresentable {
+    let asset: PreviewAsset
+    let finish: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [asset.fileURL], applicationActivities: nil)
+        controller.completionWithItemsHandler = { [asset] _, _, _, _ in
+            withExtendedLifetime(asset) { finish() }
+        }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+struct ImageComparisonView: View {
+    let comparison: ImageComparison
+    let beforeTitle: LocalizedStringKey
+    let afterTitle: LocalizedStringKey
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            pane(comparison.before, title: beforeTitle)
+                .accessibilityIdentifier("diff.image.before")
+            pane(comparison.after, title: afterTitle)
+                .accessibilityIdentifier("diff.image.after")
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
+    }
+
+    private func pane(_ side: PreviewLoadResult, title: LocalizedStringKey) -> some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            if let data = side.thumbnail, let image = UIImage(data: data) {
+                WorkspaceImagePreview(image: image)
+                Text(PreviewLabels.imageCaption(side.descriptor))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Group {
+                    switch side.descriptor.status {
+                    case .missing:
+                        Text("No file in this version")
+                    case .unsupported:
+                        Text("No image preview available")
+                    default:
+                        Text(PreviewLabels.message(side.descriptor))
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(uiColor: .secondarySystemBackground))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 

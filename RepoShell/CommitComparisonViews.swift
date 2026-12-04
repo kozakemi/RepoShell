@@ -627,14 +627,19 @@ struct ComparisonFileDetailPage: View {
     let comparison: CommitComparison
     let file: ComparisonFile
 
-    @StateObject private var model = ComparisonLoadModel<ComparisonFileDiff>()
+    private enum Content: Sendable {
+        case images(ImageComparison)
+        case diff(ComparisonFileDiff)
+    }
+
+    @StateObject private var model = ComparisonLoadModel<Content>()
 
     var body: some View {
         GeometryReader { proxy in
             DiffPanelLayout {
                 ComparisonHeaderViewport(maximumHeight: max(96, min(260, proxy.size.height * 0.42))) {
                     VStack(alignment: .leading, spacing: 8) {
-                        fileHeader(model.value?.file.id == file.id ? model.value!.file : file)
+                        fileHeader(displayedFile)
                         NavigationLink("Preview versions") {
                             ComparisonVersionPreviewPage(repo: repo, comparison: comparison, file: file)
                         }.padding(.horizontal)
@@ -649,11 +654,19 @@ struct ComparisonFileDetailPage: View {
         .task(id: file.id) {
             let repo = repo, comparison = comparison, file = file
             await model.load { token in
-                try GitClient.comparisonFileDiff(at: repo, comparison: comparison,
-                                                 file: file, cancellation: token)
+                if let images = try? GitClient.comparisonImages(at: repo, comparison: comparison, file: file, token: token) {
+                    return .images(images)
+                }
+                return .diff(try GitClient.comparisonFileDiff(at: repo, comparison: comparison,
+                                                              file: file, cancellation: token))
             }
         }
         .onDisappear { model.cancel() }
+    }
+
+    private var displayedFile: ComparisonFile {
+        if case .diff(let result) = model.value, result.file.id == file.id { return result.file }
+        return file
     }
 
     @ViewBuilder
@@ -670,7 +683,9 @@ struct ComparisonFileDetailPage: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
             }
-        } else if let diff = model.value, diff.file.id == file.id {
+        } else if case .images(let images) = model.value {
+            ImageComparisonView(comparison: images, beforeTitle: "Base commit", afterTitle: "Target commit")
+        } else if case .diff(let diff) = model.value, diff.file.id == file.id {
             switch diff.content {
             case .patch(let patch):
                 VStack(alignment: .leading, spacing: 6) {

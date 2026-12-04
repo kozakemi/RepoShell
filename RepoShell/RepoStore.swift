@@ -10,6 +10,12 @@ final class RepoStore: ObservableObject {
     private var progressRelay: GitProgressRelay?
     private var activeProgressID: UUID?
     @Published var alert: String?
+    struct FileClipboard {
+        let repository: URL
+        let path: String
+        let move: Bool
+    }
+    @Published var fileClipboard: FileClipboard?
     @Published var revision = 0
     @Published var userName: String
     @Published var userEmail: String
@@ -934,13 +940,6 @@ final class RepoStore: ObservableObject {
         let url = repoURL(name)
         run(String(localized: "Working…"), repository: name) {
             try GitClient.removeRemote(at: url, name: remote)
-        }
-    }
-
-    func createWorkItem(name: String, itemName: String, directory: Bool) {
-        let url = repoURL(name)
-        run(String(localized: "Working…"), repository: name) {
-            try GitClient.createWorkItem(at: url, name: itemName, directory: directory)
         }
     }
 

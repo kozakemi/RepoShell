@@ -9,8 +9,10 @@ struct GestureQAView: View {
     @State private var error: String?
     var body: some View {
         VStack(spacing: 0) {
-            Text(verbatim: String(describing: terminal.phase)).font(.caption)
-                .accessibilityIdentifier("gesture.qa.phase")
+            if !ProcessInfo.processInfo.arguments.contains("--file-operations-qa") {
+                Text(verbatim: String(describing: terminal.phase)).font(.caption)
+                    .accessibilityIdentifier("gesture.qa.phase")
+            }
             if let store {
                 RepositoryDetailNavigation(selection: "Gesture QA") { RepoDetailView(name: "Gesture QA", terminal: terminal) }.environmentObject(store)
             } else if let error { Text(verbatim: error) }
@@ -67,6 +69,11 @@ struct GestureQAView: View {
                     // One untracked file and one edited tracked file, so the Status tab has rows to act on.
                     try Data("draft\n".utf8).write(to: repo.appendingPathComponent("draft.txt"))
                     try Data("A note three folders down, edited.\n".utf8).write(to: deep.appendingPathComponent("note.txt"))
+                }
+                if ProcessInfo.processInfo.arguments.contains("--file-operations-qa") {
+                    try FileManager.default.createDirectory(at: repo.appendingPathComponent("Destination"), withIntermediateDirectories: true)
+                    try FileManager.default.createDirectory(at: repo.appendingPathComponent("Folder"), withIntermediateDirectories: true)
+                    try Data("folder contents\n".utf8).write(to: repo.appendingPathComponent("Folder/inside.txt"))
                 }
                 RepoDetailCache.remove("Gesture QA")
                 store = RepoStore(root: root, reloadOnStart: false)

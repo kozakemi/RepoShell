@@ -107,6 +107,9 @@ struct PreviewContentsPage: View {
     @StateObject private var model = WorkspacePreviewModel()
     @StateObject private var find = PreviewFindCoordinator()
     @State private var textActions: PreviewTextActions?
+    @State private var shareTask: Task<Void, Never>?
+    @State private var shareAsset: PreviewAsset?
+    @State private var shareError: String?
 
     var body: some View {
         Group {
@@ -192,11 +195,56 @@ struct PreviewContentsPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environmentObject(find)
         .onPreferenceChange(PreviewTextActionsKey.self) { textActions = $0 }
-        .modifier(PreviewContentsToolbar(actions: textActions, markdownMode: $model.markdownMode, path: source.path, find: find, inspectLinks: inspectLinks) { model.choose($0) })
+        .modifier(PreviewContentsToolbar(actions: textActions, markdownMode: $model.markdownMode, path: source.path,
+                                         find: find, inspectLinks: inspectLinks, share: prepareShare,
+                                         isPreparingShare: shareTask != nil) { model.choose($0) })
+        .sheet(item: $shareAsset) { asset in
+            RepositoryShareSheet(asset: asset) { shareAsset = nil }
+        }
+        .alert("Could Not Share File", isPresented: Binding(
+            get: { shareError != nil },
+            set: { if !$0 { shareError = nil } }
+        )) {
+            Button("OK", role: .cancel) { shareError = nil }
+        } message: {
+            Text(shareError ?? "")
+        }
         .task(id: PreviewRequestKey(repo: repo, source: source)) {
+            cancelSharePreparation()
             await model.load(repo: repo, source: source)
         }
-        .onDisappear { model.cancel() }
+        .onDisappear {
+            model.cancel()
+            cancelSharePreparation()
+        }
+    }
+
+    private func prepareShare() {
+        guard shareTask == nil else { return }
+        let repo = repo, source = source
+        let token = PreviewCancellation()
+        shareTask = Task {
+            do {
+                let asset = try await withTaskCancellationHandler {
+                    try await Task.detached(priority: .userInitiated) {
+                        try GitClient.shareFile(at: repo, source: source, token: token)
+                    }.value
+                } onCancel: {
+                    token.cancel()
+                }
+                guard !Task.isCancelled else { return }
+                shareAsset = asset
+            } catch {
+                guard !Task.isCancelled else { return }
+                shareError = error.localizedDescription
+            }
+            shareTask = nil
+        }
+    }
+
+    private func cancelSharePreparation() {
+        shareTask?.cancel()
+        shareTask = nil
     }
 }
 

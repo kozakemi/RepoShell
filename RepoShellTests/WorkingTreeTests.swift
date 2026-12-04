@@ -50,6 +50,26 @@ final class WorkingTreeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: repo.appendingPathComponent("renamed.md").path))
     }
 
+    func testCopyMoveAndCollisionForFilesAndFolders() throws {
+        let root = try makeRoot()
+        let repo = root.appendingPathComponent("notes")
+        let source = repo.appendingPathComponent("source")
+        let destination = repo.appendingPathComponent("destination")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        try Data("content".utf8).write(to: source.appendingPathComponent("note.txt"))
+        let sourceID = WorkingTree.identifier(repo: "notes", relative: "source")
+        let targetID = WorkingTree.identifier(repo: "notes", relative: "destination")
+        try WorkingTree.copy(root: root, identifier: sourceID, parentIdentifier: targetID)
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("source/note.txt")), Data("content".utf8))
+        XCTAssertThrowsError(try WorkingTree.copy(root: root, identifier: sourceID, parentIdentifier: targetID))
+        XCTAssertThrowsError(try WorkingTree.copy(root: root, identifier: sourceID, parentIdentifier: sourceID))
+        let noteID = WorkingTree.identifier(repo: "notes", relative: "source/note.txt")
+        _ = try WorkingTree.update(root: root, identifier: noteID, newName: nil, newParentIdentifier: targetID, contents: nil)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: source.appendingPathComponent("note.txt").path))
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("note.txt")), Data("content".utf8))
+    }
+
     func testWriteIsRefusedWhileGitHoldsTheLock() throws {
         let root = try makeRoot()
         let repo = root.appendingPathComponent("notes", isDirectory: true)
