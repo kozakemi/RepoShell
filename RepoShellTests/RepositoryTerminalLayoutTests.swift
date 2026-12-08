@@ -11,11 +11,19 @@ private final class HorizontalTestPan: UIPanGestureRecognizer {
 
 private final class FontSelection: ObservableObject {
     @Published var size = 22.0
+    @Published var familyID = TerminalFontFamily.system.rawValue
+    @Published var themeID = TerminalTheme.system.id
 }
 
 private struct FontPreviewHost: View {
     @ObservedObject var selection: FontSelection
-    var body: some View { TerminalFontSizeSheet(size: $selection.size) }
+    var body: some View {
+        TerminalSettingsSheet(
+            fontSize: $selection.size,
+            fontFamilyID: $selection.familyID,
+            themeID: $selection.themeID
+        )
+    }
 }
 
 private final class RepositoryTerminalTestScope: ObservableObject {
@@ -44,6 +52,8 @@ private struct RepositoryTerminalTestHost: View {
     override func setUp() {
         super.setUp()
         UserDefaults.standard.set(TerminalFont.fallback, forKey: TerminalFont.storageKey)
+        UserDefaults.standard.set(TerminalFontFamily.system.rawValue, forKey: TerminalFontFamily.storageKey)
+        UserDefaults.standard.set(TerminalTheme.system.id, forKey: TerminalTheme.storageKey)
     }
 
     func testDuoNarrowWideAndKeyboardHeightLayoutsKeepTerminalAndControlsVisible() throws {
@@ -340,11 +350,76 @@ private struct RepositoryTerminalTestHost: View {
         defer { window.isHidden = true; window.rootViewController = nil }
         let preview = try XCTUnwrap(Self.control(identifier: "terminal.font.preview", in: host.view) as? UILabel)
         XCTAssertEqual(preview.font.pointSize, 22, accuracy: 0.5)
-        XCTAssertEqual(preview.text, "/shared $ git status")
+        XCTAssertEqual(preview.text, "\u{e725} main  /shared $ git status")
         selection.size = 16
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
         XCTAssertEqual(preview.font.pointSize, 16, accuracy: 0.5, "The sample should follow the slider while it is moving")
+        selection.size = 1
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        XCTAssertEqual(preview.font.pointSize, 1, accuracy: 0.5, "The sample should support the 1pt minimum font size")
+        XCTAssertGreaterThanOrEqual(preview.bounds.height, 1)
+    }
+
+    func testTerminalFontMinimumAndClamping() {
+        XCTAssertEqual(TerminalFont.minimum, 1.0)
+        XCTAssertEqual(TerminalFont.maximum, 24.0)
+        XCTAssertEqual(TerminalFont.clamped(0.0), 1.0)
+        XCTAssertEqual(TerminalFont.clamped(-5.0), 1.0)
+        XCTAssertEqual(TerminalFont.clamped(1.0), 1.0)
+        XCTAssertEqual(TerminalFont.clamped(12.0), 12.0)
+        XCTAssertEqual(TerminalFont.clamped(30.0), 24.0)
+    }
+
+    func testTerminalFontFamilyResolutionAndSizing() {
+        XCTAssertEqual(TerminalFontFamily.resolved(id: "system"), .system)
+        XCTAssertEqual(TerminalFontFamily.resolved(id: "mesloLGSNF"), .mesloLGSNF)
+        XCTAssertEqual(TerminalFontFamily.resolved(id: "jetbrainsMonoNF"), .jetbrainsMonoNF)
+        XCTAssertEqual(TerminalFontFamily.resolved(id: "hackNF"), .hackNF)
+        XCTAssertEqual(TerminalFontFamily.resolved(id: "unknown-family"), .system)
+
+        for family in TerminalFontFamily.allCases {
+            let onePt = family.font(size: 1.0)
+            XCTAssertEqual(onePt.pointSize, 1.0, accuracy: 0.1, "\(family.rawValue) must support 1pt")
+            let clamped = family.font(size: 0.2)
+            XCTAssertEqual(clamped.pointSize, CGFloat(TerminalFont.minimum), accuracy: 0.1, "\(family.rawValue) must clamp below 1pt")
+        }
+    }
+
+    func testTerminalThemeResolutionAndApplicationOnSurface() throws {
+        XCTAssertEqual(TerminalTheme.all.count, 8)
+        XCTAssertEqual(TerminalTheme.resolved(id: "unknown-theme"), .system)
+        for theme in TerminalTheme.all {
+            XCTAssertEqual(theme.ansiColors.count, 16, "\(theme.id) must define 16 ANSI colors")
+        }
+
+        let paged = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 346, height: 400))
+        paged.requestedFontSize = 1.0
+        paged.requestedFontFamily = .mesloLGSNF
+        paged.layoutSubviews()
+        XCTAssertEqual(paged.font.pointSize, 1.0, accuracy: 0.1)
+
+        UserDefaults.standard.set(TerminalFont.minimum, forKey: TerminalFont.storageKey)
+        UserDefaults.standard.set(TerminalFontFamily.jetbrainsMonoNF.rawValue, forKey: TerminalFontFamily.storageKey)
+        UserDefaults.standard.set(TerminalTheme.oneDark.id, forKey: TerminalTheme.storageKey)
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let model = RepositoryTerminalModel()
+        let host = UIHostingController(rootView: RepositoryTerminalView(repo: URL(fileURLWithPath: "/unused"), model: model))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        let surface = try XCTUnwrap(model.surface)
+        XCTAssertEqual(surface.font.pointSize, 1.0, accuracy: 0.1)
+        XCTAssertEqual(surface.nativeBackgroundColor, TerminalTheme.oneDark.background)
+        XCTAssertEqual(surface.nativeForegroundColor, TerminalTheme.oneDark.foreground)
+        XCTAssertEqual(surface.caretColor, TerminalTheme.oneDark.cursor)
     }
 
     func testTerminalHorizontalPanYieldsToSystemNavigation() {

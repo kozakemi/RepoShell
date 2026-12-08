@@ -154,9 +154,14 @@ final class PagingGestureTests: XCTestCase {
     func testFileMenuOffersFindCopyShareAndEncoding() {
         openFile("Sample.swift")
         XCTAssertTrue(moreMenu.waitForExistence(timeout: 10)); moreMenu.tap()
-        for title in ["Find in File", "Copy Text", "Copy Path", "Share Text", "Line numbers"] {
+        for title in ["Find in File", "Copy Text", "Copy Path", "Line numbers"] {
             XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
         }
+        // Sharing now exports the original file, including non-text formats.
+        let share = app.buttons["file.preview.share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(share.label, "Share File")
+        XCTAssertTrue(share.isEnabled)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UTF-8")).firstMatch.exists, "The encoding is in the menu now")
         XCTAssertFalse(app.buttons["file.preview.markdown.mode"].exists, "A source file has no rendered mode")
     }
@@ -405,10 +410,10 @@ final class PagingGestureTests: XCTestCase {
         XCTAssertTrue(branch.waitForExistence(timeout: 10), app.debugDescription)
         // Nothing has focus yet, so the keyboard button offers to show it.
         let hide = app.buttons["terminal.keyboard.show"].firstMatch
-        let font = app.buttons["terminal.font"].firstMatch
-        XCTAssertTrue(hide.waitForExistence(timeout: 5)); XCTAssertTrue(font.exists)
+        let settings = app.buttons["terminal.settings"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 5)); XCTAssertTrue(settings.exists)
         XCTAssertEqual(branch.frame.midY, hide.frame.midY, accuracy: 6, "The branch name and the controls must be on one line")
-        XCTAssertEqual(branch.frame.midY, font.frame.midY, accuracy: 6)
+        XCTAssertEqual(branch.frame.midY, settings.frame.midY, accuracy: 6)
         let sameName = app.staticTexts.matching(NSPredicate(format: "label == %@", branch.label))
         XCTAssertEqual(sameName.count, 1, "The branch must not also be shown on a separate line above")
         capture("Console header on one line")

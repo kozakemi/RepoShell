@@ -2,14 +2,6 @@ import SwiftUI
 import SwiftTerm
 import RepoShellIsh
 
-enum TerminalFont {
-    static let storageKey = "terminal.fontSize"
-    static let minimum = 10.0
-    static let maximum = 24.0
-    static let fallback = 10.0
-    static func clamped(_ value: Double) -> Double { min(max(value, minimum), maximum) }
-}
-
 @MainActor final class RepositoryTerminalModel: ObservableObject {
     enum Phase { case stopped, starting, running, suspended, stopping }
     @Published private(set) var phase: Phase = .stopped
@@ -158,7 +150,7 @@ enum TerminalFont {
     }
     func terminalSurface() -> TerminalView {
         if let surface { return surface }
-        let view = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 480, height: 300), font: .monospacedSystemFont(ofSize: CGFloat(TerminalFont.fallback), weight: .regular))
+        let view = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 480, height: 300), font: TerminalFontFamily.system.font(size: CGFloat(TerminalFont.fallback)))
         view.focusChanged = { [weak self] focused in
             // Never publish from inside a responder-chain change, which can run during a view update.
             DispatchQueue.main.async { self?.keyboardFocused = focused }
@@ -174,9 +166,13 @@ struct RepositoryTerminalView: View {
     /// Shown at the leading edge of the button row so the branch and the controls share one line.
     var branch: String = ""
     @AppStorage(TerminalFont.storageKey) private var storedFontSize = TerminalFont.fallback
-    @State private var showFontSize = false
+    @AppStorage(TerminalFontFamily.storageKey) private var storedFontFamily = TerminalFontFamily.system.rawValue
+    @AppStorage(TerminalTheme.storageKey) private var storedThemeID = TerminalTheme.system.id
+    @State private var showTerminalSettings = false
     @AppStorage(TerminalEnvironmentStore.pendingKey) private var resetPending = false
     private var fontSize: CGFloat { CGFloat(TerminalFont.clamped(storedFontSize)) }
+    private var fontFamily: TerminalFontFamily { TerminalFontFamily.resolved(id: storedFontFamily) }
+    private var theme: TerminalTheme { TerminalTheme.resolved(id: storedThemeID) }
     /// A shell that is blocked from restarting (repository being removed, or a failure that needs
     /// the app reopened) must not offer a button that cannot work.
     private var canRestart: Bool {
@@ -198,7 +194,7 @@ struct RepositoryTerminalView: View {
                 Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            TerminalSurface(model: model, fontSize: fontSize)
+            TerminalSurface(model: model, fontSize: fontSize, fontFamily: fontFamily, theme: theme)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .overlay(alignment: .bottom) { endedBanner }
@@ -207,8 +203,12 @@ struct RepositoryTerminalView: View {
         .onDisappear {
             DispatchQueue.main.async { [weak model] in _ = model?.surface?.resignFirstResponder() }
         }
-        .sheet(isPresented: $showFontSize) {
-            TerminalFontSizeSheet(size: $storedFontSize)
+        .sheet(isPresented: $showTerminalSettings) {
+            TerminalSettingsSheet(
+                fontSize: $storedFontSize,
+                fontFamilyID: $storedFontFamily,
+                themeID: $storedThemeID
+            )
         }
     }
 
@@ -256,67 +256,10 @@ struct RepositoryTerminalView: View {
             .disabled(!model.keyboardFocused && model.phase != .running)
             .accessibilityIdentifier(model.keyboardFocused ? "terminal.keyboard.hide" : "terminal.keyboard.show")
             .accessibilityLabel(Text(model.keyboardFocused ? "Hide Keyboard" : "Show Keyboard"))
-            Button { showFontSize = true } label: { Image(systemName: "textformat.size") }
-                .accessibilityIdentifier("terminal.font")
-                .accessibilityLabel(Text("Terminal Text Size"))
+            Button { showTerminalSettings = true } label: { Image(systemName: "gearshape") }
+                .accessibilityIdentifier("terminal.settings")
+                .accessibilityLabel(Text("Terminal Settings"))
         }.font(.subheadline)
-    }
-}
-
-struct TerminalFontSizeSheet: View {
-    @Binding var size: Double
-    @Environment(\.dismiss) private var dismiss
-    private var pointSize: CGFloat { CGFloat(TerminalFont.clamped(size)) }
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                TerminalFontPreview(size: pointSize)
-                    .frame(maxWidth: .infinity, minHeight: pointSize * 2.4, alignment: .leading)
-                HStack(spacing: 12) {
-                    Image(systemName: "textformat.size.smaller").accessibilityHidden(true)
-                    Slider(value: $size, in: TerminalFont.minimum...TerminalFont.maximum, step: 1)
-                        .accessibilityIdentifier("terminal.font.slider")
-                        .accessibilityLabel(Text("Terminal Text Size"))
-                    Image(systemName: "textformat.size.larger").accessibilityHidden(true)
-                }
-                Text("\(Int(pointSize)) pt")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("terminal.font.value")
-                Spacer(minLength: 0)
-            }
-            .padding(16)
-            .navigationTitle("Terminal Text Size")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.height(280), .medium])
-    }
-}
-
-/// Live sample of the terminal face. The label is the same monospaced font the
-/// PTY uses, so dragging the slider changes this preview immediately.
-struct TerminalFontPreview: UIViewRepresentable {
-    var size: CGFloat
-    func makeUIView(context: Context) -> UILabel {
-        let label = UILabel()
-        label.accessibilityIdentifier = "terminal.font.preview"
-        label.text = "/shared $ git status"
-        label.adjustsFontForContentSizeCategory = false
-        label.backgroundColor = .secondarySystemGroupedBackground
-        label.layer.cornerRadius = 10
-        label.clipsToBounds = true
-        label.textAlignment = .left
-        apply(size, to: label)
-        return label
-    }
-    func updateUIView(_ label: UILabel, context: Context) { apply(size, to: label) }
-    private func apply(_ size: CGFloat, to label: UILabel) {
-        label.font = .monospacedSystemFont(ofSize: size, weight: .regular)
-        label.textColor = .label
     }
 }
 
@@ -336,11 +279,20 @@ final class PagedTerminalView: TerminalView {
         return resigned
     }
     var requestedFontSize: CGFloat = CGFloat(TerminalFont.fallback)
+    var requestedFontFamily: TerminalFontFamily = .system
+    private var appliedFontFamily: TerminalFontFamily = .system
+
+    func applyRequestedFontIfNeeded() {
+        let clampedSize = max(requestedFontSize, CGFloat(TerminalFont.minimum))
+        if abs(font.pointSize - clampedSize) > 0.1 || appliedFontFamily != requestedFontFamily {
+            font = requestedFontFamily.font(size: clampedSize)
+            appliedFontFamily = requestedFontFamily
+        }
+    }
+
     override func layoutSubviews() {
         guard bounds.width >= 80, bounds.height >= 40 else { return }
-        if abs(font.pointSize - requestedFontSize) > 0.1 {
-            font = .monospacedSystemFont(ofSize: requestedFontSize, weight: .regular)
-        }
+        applyRequestedFontIfNeeded()
         super.layoutSubviews()
     }
 
@@ -358,29 +310,61 @@ final class PagedTerminalView: TerminalView {
 struct TerminalSurface: UIViewRepresentable {
     @ObservedObject var model: RepositoryTerminalModel
     var fontSize: CGFloat
+    var fontFamily: TerminalFontFamily = .system
+    var theme: TerminalTheme = .system
+    @Environment(\.colorScheme) private var colorScheme
+
     func makeUIView(context: Context) -> TerminalView {
         let view = model.terminalSurface()
         view.terminalDelegate = context.coordinator
         view.isDirectionalLockEnabled = true
         view.alwaysBounceVertical = true
         view.showsVerticalScrollIndicator = true
-        view.nativeBackgroundColor = .secondarySystemGroupedBackground
-        view.nativeForegroundColor = .label
         // The scroll view otherwise adopts the page safe area and draws the
         // first row below the filled background.
         view.contentInsetAdjustmentBehavior = .never
         view.contentInset = .zero
         view.scrollIndicatorInsets = .zero
         view.automaticallyAdjustsScrollIndicatorInsets = false
-        view.backgroundColor = .secondarySystemGroupedBackground
-        view.layer.backgroundColor = UIColor.secondarySystemGroupedBackground.cgColor
         view.accessibilityIdentifier = "terminal.surface"
+        if let paged = view as? PagedTerminalView {
+            paged.requestedFontSize = fontSize
+            paged.requestedFontFamily = fontFamily
+            paged.applyRequestedFontIfNeeded()
+        }
+        applyTheme(to: view)
+        context.coordinator.appliedThemeID = theme.id
+        context.coordinator.appliedColorScheme = colorScheme
         model.surface = view
         return view
     }
     func updateUIView(_ view: TerminalView, context: Context) {
-        (view as? PagedTerminalView)?.requestedFontSize = fontSize
+        if let paged = view as? PagedTerminalView {
+            paged.requestedFontSize = fontSize
+            paged.requestedFontFamily = fontFamily
+            if paged.bounds.width >= 80, paged.bounds.height >= 40 {
+                paged.applyRequestedFontIfNeeded()
+            }
+        }
+        if context.coordinator.appliedThemeID != theme.id
+            || (theme.isSystem && context.coordinator.appliedColorScheme != colorScheme) {
+            applyTheme(to: view)
+            context.coordinator.appliedThemeID = theme.id
+            context.coordinator.appliedColorScheme = colorScheme
+        }
         view.setNeedsLayout()
+    }
+    private func applyTheme(to view: TerminalView) {
+        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        let bg = theme.isSystem ? theme.background.resolvedColor(with: traits) : theme.background
+        let fg = theme.isSystem ? theme.foreground.resolvedColor(with: traits) : theme.foreground
+        let cursor = theme.isSystem ? theme.cursor.resolvedColor(with: traits) : theme.cursor
+        view.nativeBackgroundColor = bg
+        view.nativeForegroundColor = fg
+        view.backgroundColor = bg
+        view.layer.backgroundColor = bg.cgColor
+        view.caretColor = cursor
+        view.installColors(theme.ansiColors)
     }
     static func dismantleUIView(_ view: TerminalView, coordinator: Coordinator) {
         if view.terminalDelegate === coordinator { view.terminalDelegate = nil }
@@ -388,6 +372,8 @@ struct TerminalSurface: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(model) }
     @MainActor final class Coordinator: NSObject, @preconcurrency TerminalViewDelegate {
         weak var model: RepositoryTerminalModel?
+        var appliedThemeID: String?
+        var appliedColorScheme: ColorScheme?
         init(_ model: RepositoryTerminalModel) { self.model = model }
         func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) { model?.resize(rows: newRows, cols: newCols) }
         func send(source: TerminalView, data: ArraySlice<UInt8>) { model?.send(data) }
