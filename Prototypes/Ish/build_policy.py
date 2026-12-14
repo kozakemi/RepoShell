@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 from prepare import CACHE, ROOT, kernel_source_path
 
+def target_triple(platform):
+    return 'arm64-apple-ios17.0' + ('-simulator' if platform == 'iphonesimulator' else '')
+
 def call(args):
     return subprocess.check_output([str(arg) for arg in args], text=True).strip()
 
@@ -35,7 +38,7 @@ def main(platform="iphonesimulator", force_component_walk=False):
     assert call(['git','-C',src,'rev-parse','HEAD']) == PIN
     out=CACHE/('policy' if platform=='iphonesimulator' else 'policy-device'); out.mkdir(exist_ok=True)
     sdk=call(['xcrun','--sdk',platform,'--show-sdk-path'])
-    triple='arm64-apple-ios18.0' + ('-simulator' if platform=='iphonesimulator' else '')
+    triple = target_triple(platform)
     includes=['-I'+str(src),'-I'+str(ROOT/'Prototypes/Ish')]
     common=['xcrun','clang','-target',triple,'-isysroot',sdk,'-std=gnu11','-O2','-DGUEST_ARM64=1','-DENGINE_ASBESTOS=1','-DLOG_HANDLER_STDERR=1','-fno-stack-protector',*includes]
     if force_component_walk: common.append('-DGP_FORCE_COMPONENT_WALK=1')

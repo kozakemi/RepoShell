@@ -12,6 +12,25 @@ final class DocumentsSharingTests: XCTestCase {
         let problem: String? = await withCheckedContinuation { continuation in
             FileProviderRegistration.register { continuation.resume(returning: $0) }
         }
+#if targetEnvironment(simulator)
+        try ProviderWorkspace.withCurrentRoots { root, metadata in
+            XCTAssertEqual(root.resolvingSymlinksInPath(), RepoStorage.repositoriesRoot().resolvingSymlinksInPath())
+            XCTAssertEqual(metadata.resolvingSymlinksInPath(), RepoStorage.storageBase().resolvingSymlinksInPath())
+        }
+        if #unavailable(iOS 18), problem != nil, !FileProviderRegistration.usesProviderLocation {
+            // Only the simulator's EPERM fallback can take this branch with a valid group.
+            XCTAssertNotNil(RepoStorage.groupContainer)
+            XCTAssertTrue(RepoStorage.usesDocumentsFolder)
+            let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+            let repositories = documents.appendingPathComponent("repositories", isDirectory: true)
+            XCTAssertEqual(repositories.resolvingSymlinksInPath(), RepoStorage.repositoriesRoot().resolvingSymlinksInPath())
+            XCTAssertTrue(FileManager.default.isReadableFile(atPath: repositories.path))
+            let location = await RepoStore(reloadOnStart: false).filesLocationExplanation()
+            XCTAssertEqual(location, String(localized: "In the Files app, open On My iPhone, then RepoShell."))
+            print("Replicated domain denied on simulator. Verified the live Documents fallback.")
+            return
+        }
+#endif
         XCTAssertNil(problem)
         let domains: [NSFileProviderDomain] = try await withCheckedThrowingContinuation { continuation in
             NSFileProviderManager.getDomainsWithCompletionHandler { domains, error in
@@ -20,12 +39,6 @@ final class DocumentsSharingTests: XCTestCase {
             }
         }
         XCTAssertTrue(domains.contains { $0.identifier == FileProviderRegistration.domain.identifier })
-#if targetEnvironment(simulator)
-        try ProviderWorkspace.withCurrentRoots { root, metadata in
-            XCTAssertEqual(root.resolvingSymlinksInPath(), RepoStorage.repositoriesRoot().resolvingSymlinksInPath())
-            XCTAssertEqual(metadata.resolvingSymlinksInPath(), RepoStorage.storageBase().resolvingSymlinksInPath())
-        }
-#endif
     }
 
 #if targetEnvironment(simulator)

@@ -19,7 +19,7 @@ verification you ran.
 Requirements:
 
 - Apple Silicon Mac with Xcode 26 or 27
-- iOS 18.0 or later simulator, or a signed device
+- iOS 17.0 or later simulator, or a signed device
 - `python3` for the repository checks
 
 ```sh
@@ -44,7 +44,28 @@ python3 scripts/check-localizations.py
 
 `./scripts/test.sh` deliberately refuses to fall back to a personal device or to
 create simulators. On CI it chooses an available iPhone; locally it uses the
-approved simulator IDs baked into the script.
+approved simulator IDs baked into the script. To select the local iPhone 13
+Pro Max with iOS 17.0, run
+
+```sh
+TEST_DESTINATION="platform=iOS Simulator,id=0733D6B9-92E0-4110-8713-CECAEF15975C" ./scripts/test.sh
+```
+
+To reproduce a single CI job locally, set `TEST_SUITE` to `unit`, `ui-files`
+or `ui-workflows` before running `./scripts/test.sh`. The file group selects
+specific preview and navigation tests. The workflow group runs all remaining
+UI tests, including new cases. Use `TEST_DRY_RUN=1` to inspect the filters.
+
+The Build IPA workflow runs these three jobs on iOS 26 alongside the device
+archive. Documentation-only changes skip the macOS jobs. The archive job
+uploads `RepoShell-untested-ipa` for one day. Only a successful full run
+produces `RepoShell-unsigned-ipa` for 30 days. Failed test jobs retain their
+diagnostics for seven days.
+
+Manual runs default to `full`. Choose `build-only` to omit simulator testing,
+or `ios17` to run the full suite on one temporary runner with iOS 17. The
+latter attempts to install iOS 17.5 if necessary and fails if that runtime
+is unavailable. It does not change the local simulator allowlist.
 
 When you add behaviour, add a test next to the closest existing file in
 `RepoShellTests/` or `RepoShellUITests/`. See [BENCHMARK.md](BENCHMARK.md) for the

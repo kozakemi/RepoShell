@@ -30,7 +30,9 @@
 </p>
 
 <p align="center">
-  <strong>Source build</strong> · iOS 18+ · Xcode 26 / 27 · <a href="#install-options">Install in three steps →</a>
+  <strong>Source build</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#install-options">Install in three steps →</a>
+  <br>
+  <small>iOS 17 builds are experimental. If the iOS 17 simulator denies File Provider registration, open Files → On My iPhone → RepoShell → repositories.</small>
 </p>
 
 ## Gallery
@@ -103,7 +105,7 @@ Download the unsigned IPA from GitHub Releases or build RepoShell from source. I
 **Requirements**
 
 - Apple Silicon Mac with **Xcode 26 or 27**
-- **iOS or iPadOS 18.0 or later** simulator, or a signed device
+- **iOS or iPadOS 17.0 or later** simulator, or a signed device
 - `python3` for the repository checks
 
 **Build and run**

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "static-libgit2",
-    platforms: [.iOS(.v18)],
+    platforms: [.iOS(.v17)],
     products: [
         .library(name: "static-libgit2", targets: ["Clibgit2", "LinkerConfigurator"]),
     ],

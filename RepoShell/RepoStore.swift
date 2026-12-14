@@ -700,11 +700,14 @@ final class RepoStore: ObservableObject {
     }
 
     func filesLocationExplanation() async -> String {
-        if !FileProviderRegistration.usesProviderLocation {
-            return String(localized: "In the Files app, open On My iPhone, then RepoShell.")
-        }
+        let documents = String(localized: "In the Files app, open On My iPhone, then RepoShell.")
+        guard FileProviderRegistration.usesProviderLocation else { return documents }
         return await withCheckedContinuation { continuation in
             FileProviderRegistration.register { problem in
+                guard FileProviderRegistration.usesProviderLocation else {
+                    continuation.resume(returning: documents)
+                    return
+                }
                 var text = String(localized: "In the Files app, open Browse, tap the More button, tap Edit, and turn on RepoShell.")
                 if let problem { text += "\n\n" + problem }
                 continuation.resume(returning: text)

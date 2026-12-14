@@ -258,6 +258,14 @@ struct MarkdownWebPreview: UIViewRepresentable {
         register(view)
         return view
     }
+
+    // iOS 17 can block approved images when replacing an about:blank preview.
+    // Give the generated page a local origin without changing its image policy.
+    private static var documentURL: URL? {
+        if #available(iOS 18, *) { return nil }
+        return URL(string: "reposhell-preview://document/")
+    }
+
     func updateUIView(_ view: WKWebView, context: Context) {
         context.coordinator.onLink = onLink
         let key = Key(source: markdown, size: pointSize, dark: dark, images: imagesAllowed, context: localContext)
@@ -279,7 +287,7 @@ struct MarkdownWebPreview: UIViewRepresentable {
             coordinator.images.install(context: key.context, references: document.localImages)
             coordinator.links = document.links
             discoveredImages(document.remoteImages)
-            view.loadHTMLString(document.html(pointSize: key.size, dark: key.dark, imagesAllowed: key.images), baseURL: nil)
+            view.loadHTMLString(document.html(pointSize: key.size, dark: key.dark, imagesAllowed: key.images), baseURL: Self.documentURL)
         }
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: WKWebView, context: Context) -> CGSize? {
@@ -307,7 +315,10 @@ struct MarkdownWebPreview: UIViewRepresentable {
                 return
             }
             // Otherwise only the locally generated document and its in-page anchors navigate.
-            decisionHandler(url?.scheme == "about" && action.targetFrame?.isMainFrame == true ? .allow : .cancel)
+            var document = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+            document?.fragment = nil
+            let local = url?.scheme == "about" || MarkdownWebPreview.documentURL.map { document?.url == $0 } == true
+            decisionHandler(local && action.targetFrame?.isMainFrame == true ? .allow : .cancel)
         }
     }
 }

@@ -2,7 +2,7 @@
 
 These static archives combine libssh2 1.11.1 and OpenSSL 3.5.9 libcrypto for the libgit2 SSH transport. Each archive is also included in the corresponding `Clibgit2.xcframework` slice.
 
-The device and simulator slices both target arm64 and iOS 18 or later.
+The device and simulator slices both target arm64 and iOS 17 or later.
 
 ```text
 ios-arm64/lib/libssh2.a

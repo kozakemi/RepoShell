@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -8,11 +9,20 @@ import unittest
 import subprocess
 from unittest.mock import patch
 
+import build_policy
 import prepare
 import run
 
 
 class PrototypePreparationTests(unittest.TestCase):
+    def test_terminal_targets_match_xcode(self):
+        project = prepare.ROOT / 'RepoShell.xcodeproj/project.pbxproj'
+        versions = set(re.findall(r'IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+);', project.read_text()))
+        self.assertEqual(len(versions), 1)
+        target = 'arm64-apple-ios' + versions.pop()
+        self.assertEqual(build_policy.target_triple('iphoneos'), target)
+        self.assertEqual(build_policy.target_triple('iphonesimulator'), target + '-simulator')
+
     def test_descriptor_boundary_with_actual_symlink_race(self):
         root = Path(__file__).resolve().parents[2]
         cache = root / 'build/ish-prototype'

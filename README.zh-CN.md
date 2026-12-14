@@ -30,7 +30,9 @@
 </p>
 
 <p align="center">
-  <strong>源码构建</strong> · iOS 18+ · Xcode 26 / 27 · <a href="#安装方式">三步开始 →</a>
+  <strong>源码构建</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#安装方式">三步开始 →</a>
+  <br>
+  <small>iOS 17 构建仍在验证中。如果 iOS 17 模拟器拒绝注册文件提供程序，请打开“文件”→“我的 iPhone”→ RepoShell → repositories。</small>
 </p>
 
 ## 界面
@@ -103,7 +105,7 @@
 **环境要求**
 
 - Apple Silicon Mac，安装 **Xcode 26 或 27**
-- **iOS 或 iPadOS 18.0 及以上**的模拟器，或已签名设备
+- **iOS 或 iPadOS 17.0 及以上**的模拟器，或已签名设备
 - 运行仓库检查需要 `python3`
 
 **构建与运行**

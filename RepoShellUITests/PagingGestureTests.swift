@@ -132,6 +132,18 @@ final class PagingGestureTests: XCTestCase {
         let source = app.textViews.firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 10), app.debugDescription)
         let scrollbar = source.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Vertical scroll bar")).firstMatch
+        // iOS 17 exposes each line but can omit the scroll indicator.
+        if #unavailable(iOS 18), !scrollbar.exists {
+            let first = source.textViews["let value1 = 1 // line 1"]
+            XCTAssertTrue(first.waitForExistence(timeout: 5), app.debugDescription)
+            let initialY = first.frame.minY
+            source.swipeUp()
+            let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                first.exists && first.frame.minY < initialY - 5
+            }, object: first)
+            XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 5), .completed)
+            return
+        }
         XCTAssertTrue(scrollbar.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertEqual(scrollbar.value as? String, "0%")
         source.swipeUp()

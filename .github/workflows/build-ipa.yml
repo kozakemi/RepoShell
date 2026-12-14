@@ -3,63 +3,120 @@ name: Build IPA
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'assets/**'
+      - '*.md'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Validation scope
+        type: choice
+        default: full
+        options: [full, build-only, ios17]
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-ipa-${{ github.ref }}
+  group: build-ipa-${{ github.ref }}-${{ inputs.mode || 'full' }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build unsigned IPA
-    runs-on: macos-15
-    timeout-minutes: 60
-
+  checks:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.scope.outputs.build }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Select toolchain
-        run: |
-          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
-          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Check localizations
-        run: ./scripts/check-localizations.py
-
-      - name: Build IPA
-        run: ./scripts/build-ipa.sh
-
-      - name: Test kernel boundaries and terminal controls
-        run: |
-          python3 -m unittest discover -s Prototypes/Ish -p 'test_uname.py'
-          python3 -m unittest discover -s Prototypes/Ish -p 'test_visibility.py'
-          sh scripts/test-host-policies.sh
-
-      - name: Inspect IPA
-        run: |
-          ls -lh build/RepoShell.ipa
-          unzip -l build/RepoShell.ipa | sed -n '1,20p'
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: RepoShell-unsigned-ipa
+          fetch-depth: 2
+      - id: scope
+        name: Check pull request scope
+        run: |
+          build=true
+          # Compare the PR merge commit with its base parent. Keep required checks visible.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . \
+            ':(exclude)docs/**' ':(exclude)assets/**' ':(exclude,glob)*.md' ':(exclude).github/ISSUE_TEMPLATE/**'; then
+            build=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: Check localizations and vendored binaries
+        if: steps.scope.outputs.build == 'true'
+        run: |
+          ./scripts/check-localizations.py
+          sha256sum --check --quiet Vendor/git-sources/PREBUILT-SHA256SUMS
+
+  archive:
+    needs: checks
+    if: needs.checks.outputs.build == 'true'
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ios
+      - name: Build IPA and check deployment targets
+        run: |
+          ./scripts/build-ipa.sh
+          python3 scripts/check-ios-target.py
+      - name: Test terminal, packaging and host policies
+        run: |
+          for test in prepare uname visibility terminal_bundle; do
+            python3 -m unittest discover -s Prototypes/Ish -p "test_$test.py"
+          done
+          sh scripts/test-host-policies.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RepoShell-untested-ipa
           path: build/RepoShell.ipa
+          compression-level: 0
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
-      - name: Run tests
+  tests:
+    needs: checks
+    if: needs.checks.outputs.build == 'true' && inputs.mode != 'build-only'
+    runs-on: macos-15
+    timeout-minutes: ${{ inputs.mode == 'ios17' && 75 || 45 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(inputs.mode == 'ios17' && '["all"]' || '["unit","ui-files","ui-workflows"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ios
+      - name: Prepare iOS 17 on the temporary runner
+        if: inputs.mode == 'ios17'
+        run: |
+          if ! xcrun simctl list devices available -j | jq -e '
+            .devices | to_entries |
+            any(.[] | select(.key | contains(".iOS-17-")) | .value[]; .name | startswith("iPhone"))' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion 17.5
+            xcrun simctl create "iPhone 15 Pro CI" com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro com.apple.CoreSimulator.SimRuntime.iOS-17-5
+          fi
+      - name: Run simulator tests
+        env:
+          TEST_SUITE: ${{ matrix.suite }}
+          TEST_IOS_MAJOR: ${{ inputs.mode == 'ios17' && '17' || '26' }}
         run: ./scripts/test.sh
-
-      - name: Collect test diagnostics
+      - name: Check simulator runtime deployment target
+        if: matrix.suite == 'unit' || matrix.suite == 'all'
+        run: python3 scripts/check-ios-target.py --simulator
+      - name: Summarize tests
         if: always()
+        run: |
+          found=false
+          for result in build/TestDerivedData-*/Logs/Test/*.xcresult; do
+            [[ -d "$result" ]] || continue
+            found=true
+            xcrun xcresulttool get test-results summary --path "$result" |
+              jq -er 'select(.totalTestCount > 0) | "Passed \(.passedTests), failed \(.failedTests), skipped \(.skippedTests)"' >> "$GITHUB_STEP_SUMMARY"
+          done
+          [[ "$found" == true ]]
+      - name: Collect test diagnostics
+        if: failure()
         run: |
           mkdir -p build/ci-diagnostics
           python3 - <<'PY'
@@ -80,12 +137,43 @@ jobs:
           PY
 
       - name: Upload test diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: RepoShell-test-diagnostics
+          name: RepoShell-diagnostics-${{ matrix.suite }}
           path: |
             build/TestDerivedData-*/Logs/Test/
             build/ci-diagnostics/
           if-no-files-found: warn
           retention-days: 7
+
+  build:
+    name: Build unsigned IPA
+    needs: [checks, archive, tests]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all requested checks
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BUILD: ${{ needs.checks.outputs.build }}
+          ARCHIVE: ${{ needs.archive.result }}
+          TESTS: ${{ needs.tests.result }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          [[ "$CHECKS" == success ]] || exit 1
+          if [[ "$BUILD" == false ]]; then exit 0; fi
+          [[ "$BUILD" == true && "$ARCHIVE" == success ]] || exit 1
+          [[ "$MODE" == build-only || "$TESTS" == success ]] || exit 1
+      - uses: actions/download-artifact@v4
+        if: needs.tests.result == 'success'
+        with:
+          name: RepoShell-untested-ipa
+      - uses: actions/upload-artifact@v4
+        if: needs.tests.result == 'success'
+        with:
+          name: RepoShell-unsigned-ipa
+          path: RepoShell.ipa
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

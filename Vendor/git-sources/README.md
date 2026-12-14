@@ -19,7 +19,7 @@ shasum -a 256 -c Vendor/git-sources/PREBUILT-SHA256SUMS
 ./scripts/build-libgit2.sh
 ```
 
-The normal Xcode and IPA builds use the shipped XCFramework. The rebuild script verifies the source checksums before extraction and applies the [iOS SecureTransport patch](libgit2-ios-securetransport.patch). It targets arm64 and iOS 18.0, builds libssh2 against static OpenSSL libcrypto, and combines both with libgit2. Git HTTPS uses Apple's SecureTransport. The script writes the new prebuilt SHA-256 manifest and copies upstream license texts into the app resources.
+The normal Xcode and IPA builds use the shipped XCFramework. The rebuild script verifies the source checksums before extraction and applies the [iOS SecureTransport patch](libgit2-ios-securetransport.patch). It targets arm64 and iOS 17.0, builds libssh2 against static OpenSSL libcrypto, and combines both with libgit2. Git HTTPS uses Apple's SecureTransport. The script writes the new prebuilt SHA-256 manifest and copies upstream license texts into the app resources.
 
 The published archives were built with Xcode 27.2 (27B52) and CMake 4.5.1. The prebuilt manifest identifies the files shipped with this repository. Rebuilds with a different toolchain may produce different bytes.
 

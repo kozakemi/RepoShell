@@ -190,22 +190,8 @@ struct RepoDetailView: View {
             .padding(.top, 4)
             .padding(.bottom, 4)
 
-            TabView(selection: sectionBinding) {
-                Tab("Files", systemImage: "folder", value: 0) {
-                    FileBrowser(repo: repoURL, directory: "", terminal: terminal).environmentObject(store)
-                }
-                Tab("Commits", systemImage: "clock.arrow.circlepath", value: 1) {
-                    historyList.environmentObject(store)
-                }
-                Tab("Status", systemImage: "plus.forwardslash.minus", value: 2) {
-                    statusView.environmentObject(store)
-                }
-                .badge(statusLoaded ? changeCount : 0)
-                Tab("Console", systemImage: "terminal", value: 3) {
-                    consoleView.environmentObject(store)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            repositoryTabs
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if let loadError {
                 Text(loadError)
@@ -215,6 +201,51 @@ struct RepoDetailView: View {
                     .padding(.bottom, 8)
             }
         }
+    }
+
+    @ViewBuilder
+    private var repositoryTabs: some View {
+        if #available(iOS 18.0, *) {
+            TabView(selection: sectionBinding) {
+                Tab("Files", systemImage: "folder", value: 0) { filesTabContent }
+                Tab("Commits", systemImage: "clock.arrow.circlepath", value: 1) { commitsTabContent }
+                Tab("Status", systemImage: "plus.forwardslash.minus", value: 2) { statusTabContent }
+                    .badge(statusLoaded ? changeCount : 0)
+                Tab("Console", systemImage: "terminal", value: 3) { consoleTabContent }
+            }
+        } else {
+            TabView(selection: sectionBinding) {
+                filesTabContent
+                    .tabItem { Label("Files", systemImage: "folder") }
+                    .tag(0)
+                commitsTabContent
+                    .tabItem { Label("Commits", systemImage: "clock.arrow.circlepath") }
+                    .tag(1)
+                statusTabContent
+                    .tabItem { Label("Status", systemImage: "plus.forwardslash.minus") }
+                    .tag(2)
+                    .badge(statusLoaded ? changeCount : 0)
+                consoleTabContent
+                    .tabItem { Label("Console", systemImage: "terminal") }
+                    .tag(3)
+            }
+        }
+    }
+
+    private var filesTabContent: some View {
+        FileBrowser(repo: repoURL, directory: "", terminal: terminal).environmentObject(store)
+    }
+
+    private var commitsTabContent: some View {
+        historyList.environmentObject(store)
+    }
+
+    private var statusTabContent: some View {
+        statusView.environmentObject(store)
+    }
+
+    private var consoleTabContent: some View {
+        consoleView.environmentObject(store)
     }
 
     private var repositoryNavigation: some View {

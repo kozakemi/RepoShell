@@ -30,7 +30,9 @@
 </p>
 
 <p align="center">
-  <strong>ソースからビルド</strong> · iOS 18+ · Xcode 26 / 27 · <a href="#インストール">3 ステップで開始 →</a>
+  <strong>ソースからビルド</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#インストール">3 ステップで開始 →</a>
+  <br>
+  <small>iOS 17 向けビルドは検証中です。iOS 17 シミュレータで File Provider の登録が拒否された場合は、「ファイル」→「この iPhone 内」→ RepoShell → repositories を開いてください。</small>
 </p>
 
 ## ギャラリー
@@ -103,7 +105,7 @@ GitHub Releases から未署名の IPA をダウンロードするか、ソー�
 **必要なもの**
 
 - Apple Silicon Mac と **Xcode 26 または 27**
-- **iOS / iPadOS 18.0 以降**のシミュレータ、または署名済みの実機
+- **iOS / iPadOS 17.0 以降**のシミュレータ、または署名済みの実機
 - リポジトリのチェック用に `python3`
 
 **ビルドと実行**

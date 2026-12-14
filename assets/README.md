@@ -76,7 +76,7 @@ blue-leaning neutrals. Re-apply these rules afterwards:
    a rounded square (radius ≈ 22% of the side).
 2. Use the palette above; never reintroduce the older green `#2E7D5B` or amber.
 3. Keep the `NATIVE GIT · OFFLINE SHELL` caption and the `v0.1.0`, `GPLv3`,
-   `iOS 18+`, `Offline shell` chips.
+   `iOS 17+`, `Offline shell` chips.
 4. Re-export `banner.png` and `social-preview.png` with `sips`; GitHub does not
    accept SVG for the social preview upload.
 

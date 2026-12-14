@@ -12,6 +12,7 @@ import subprocess
 import time
 import json
 import hashlib
+from build_policy import target_triple
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / 'build/ish-prototype'
@@ -57,7 +58,7 @@ def main():
     # same hardened kernel and a separately compiled ABI adapter.
     sdk = call(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'])
     lib = CACHE / 'kernel/libIshKernel.xcframework/ios-arm64-simulator'
-    call(['xcrun', 'clang', '-target', 'arm64-apple-ios18.0-simulator',
+    call(['xcrun', 'clang', '-target', target_triple('iphonesimulator'),
           '-isysroot', sdk, '-I', lib / 'Headers', '-c', ROOT / 'Prototypes/Ish/RuntimeBridge.c',
           '-o', CACHE / 'bridge.o'])
     call(['xcrun', 'ar', 'rcs', CACHE / 'libRepoShellIshBridge.a', CACHE / 'bridge.o'])

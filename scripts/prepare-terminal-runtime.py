@@ -45,7 +45,7 @@ def main():
         build_policy.main(platform, force_component_walk=force_walk)
         slice_name = 'ios-arm64' + ('-simulator' if platform == 'iphonesimulator' else '')
         headers = prepare.CACHE / 'kernel/libIshKernel.xcframework' / slice_name / 'Headers'
-        triple = 'arm64-apple-ios18.0' + ('-simulator' if platform == 'iphonesimulator' else '')
+        triple = build_policy.target_triple(platform)
         subprocess.run(['xcrun', 'clang', '-target', triple, '-isysroot', sdk, '-O2', '-I', str(headers),
                         '-c', str(ROOT / 'Prototypes/Ish/RuntimeBridge.c'), '-o', str(out / 'bridge.o')], check=True)
         policy = prepare.CACHE / ('policy' if platform == 'iphonesimulator' else 'policy-device') / 'libIshKernel.a'

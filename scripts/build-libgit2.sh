@@ -8,7 +8,7 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 export PATH="/opt/homebrew/bin:$DEVELOPER_DIR/usr/bin:$PATH"
 export LC_ALL=C
 jobs="$(sysctl -n hw.ncpu)"
-deployment_target=18.0
+deployment_target=17.0
 
 (cd "$sources" && shasum -a 256 -c SHA256SUMS)
 mkdir -p "$root/build"

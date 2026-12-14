@@ -1,5 +1,6 @@
 import FileProvider
 import Foundation
+import os
 
 enum FileProviderRegistration {
     static let domain = NSFileProviderDomain(
@@ -7,10 +8,15 @@ enum FileProviderRegistration {
         displayName: "RepoShell"
     )
 
+#if targetEnvironment(simulator)
+    private static let documentsFallback = OSAllocatedUnfairLock(initialState: false)
+#endif
+
     static var usesProviderLocation: Bool {
-        // Standard Xcode simulator signing supplies the App Group entitlement.
-        // Use our provider rather than the simulator's broken app-container source.
-        RepoStorage.groupContainer != nil
+#if targetEnvironment(simulator)
+        if documentsFallback.withLock({ $0 }) { return false }
+#endif
+        return RepoStorage.groupContainer != nil
     }
 
     static func register(report: ((String?) -> Void)? = nil) {
@@ -24,6 +30,14 @@ enum FileProviderRegistration {
         }
 #endif
         NSFileProviderManager.add(domain) { error in
+#if targetEnvironment(simulator)
+            // The 17.0 simulator can deny creation of the replicated root.
+            // Only offer Documents if it is already the live workspace.
+            if #unavailable(iOS 18), RepoStorage.usesDocumentsFolder {
+                let denied = (error as? POSIXError)?.code == .EPERM
+                documentsFallback.withLock { $0 = denied }
+            }
+#endif
             if error == nil { signal() }
             let message = error.map { error in
                 String(
