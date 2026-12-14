@@ -24,6 +24,7 @@
       }
     },
     "%@, %@" : {
+      "shouldTranslate" : false,
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -50,7 +51,7 @@
       }
     },
     "%lld" : {
-
+      "shouldTranslate" : false
     },
     "%lld / %lld" : {
       "localizations" : {
@@ -299,10 +300,10 @@
       }
     },
     "+%lld" : {
-
+      "shouldTranslate" : false
     },
     "−%lld" : {
-
+      "shouldTranslate" : false
     },
     "$ %@" : {
       "extractionState" : "stale",
