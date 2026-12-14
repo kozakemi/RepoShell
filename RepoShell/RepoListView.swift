@@ -226,6 +226,9 @@ struct RepoListView: View {
 enum RepositoryListLabels {
     static func subtitle(_ repo: RepoSummary, locale: Locale = .current) -> String {
         if repo.unavailable { return String(localized: "Not a Git repository", locale: locale) }
+        if repo.branch == nil && repo.statusState == .unavailable {
+            return String(localized: "Status unavailable", locale: locale)
+        }
         let branch = repo.branch ?? String(localized: repo.statusState == .checking ? "Loading repository…" : "No commits yet", locale: locale)
         let state: String
         switch repo.statusState {

@@ -85,7 +85,7 @@ final class RepoStore: ObservableObject {
                 return GitClient.summaryMetadata(at: url)
             }.value
             guard generation == reloadGeneration else { return }
-            replaceSummary(metadata, named: name)
+            replaceSummary(metadata.map(mergingBusySummary), named: name)
             let summary = metadata == nil ? nil : await Task.detached { reader(url) }.value
             guard generation == reloadGeneration else { return }
             if let summary { replaceSummary(summary, named: name) }
@@ -158,7 +158,18 @@ final class RepoStore: ObservableObject {
 
     private func publishMetadata(_ summaries: [RepoSummary], generation: Int) {
         guard generation == reloadGeneration else { return }
-        if repos != summaries { repos = summaries }
+        let merged = summaries.map(mergingBusySummary)
+        if repos != merged { repos = merged }
+    }
+
+    private func mergingBusySummary(_ summary: RepoSummary) -> RepoSummary {
+        guard !summary.unavailable, summary.branch == nil, summary.statusState == .unavailable,
+              let existing = repos.first(where: { $0.name == summary.name }), !existing.unavailable else {
+            return summary
+        }
+        var preserved = existing
+        preserved.statusState = .unavailable
+        return preserved
     }
 
     private func replaceSummary(_ summary: RepoSummary?, named name: String) {

@@ -6,6 +6,11 @@ All notable changes to RepoShell are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Updated the file menu UI regression test to check the current Share File
+  action by its accessibility identifier, fixing the GitHub Actions test failure.
+
 ## [0.1.0] - 2026-11-30
 
 ### Changed

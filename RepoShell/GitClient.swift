@@ -111,13 +111,26 @@ enum GitClient {
         return children.compactMap { url in
             let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
             guard isDirectory else { return nil }
-            return (try? summarize(at: url)) ?? RepoSummary(
-                name: url.lastPathComponent,
-                branch: nil,
-                isDirty: false,
-                origin: nil,
-                unavailable: true
-            )
+            do {
+                return try summarize(at: url)
+            } catch WorkingTreeError.busy {
+                return RepoSummary(
+                    name: url.lastPathComponent,
+                    branch: nil,
+                    isDirty: false,
+                    origin: nil,
+                    unavailable: false,
+                    statusState: .unavailable
+                )
+            } catch {
+                return RepoSummary(
+                    name: url.lastPathComponent,
+                    branch: nil,
+                    isDirty: false,
+                    origin: nil,
+                    unavailable: true
+                )
+            }
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -1491,6 +1504,8 @@ enum GitClient {
             }
             return RepoSummary(name: repoURL.lastPathComponent, branch: headLabel(opened.repo), isDirty: false,
                                origin: origin, unavailable: false, statusState: .checking)
+        } catch WorkingTreeError.busy {
+            return RepoSummary(name: repoURL.lastPathComponent, branch: nil, isDirty: false, origin: nil, unavailable: false, statusState: .unavailable)
         } catch {
             return RepoSummary(name: repoURL.lastPathComponent, branch: nil, isDirty: false, origin: nil, unavailable: true)
         }

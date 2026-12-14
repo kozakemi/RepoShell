@@ -175,6 +175,34 @@ final class RepositoryListReadinessTests: XCTestCase {
         let failed = try XCTUnwrap(GitClient.summary(at: repo))
         XCTAssertEqual(failed.statusState, .unavailable)
     }
+
+    func testBusyGuestGateDoesNotMarkValidRepositoryAsNotAGitRepository() async throws {
+        let root = try root(), repo = root.appendingPathComponent("first")
+        let store = RepoStore(root: root, reloadOnStart: false)
+        await store.reload()
+        let initialBranch = try XCTUnwrap(store.repos.first { $0.name == "first" }?.branch)
+
+        var guest: RepoWriteLock.Hold? = try RepositoryAccessGate.holdGuest()
+        let busyMetadata = GitClient.summaryMetadata(at: repo)
+        XCTAssertFalse(busyMetadata.unavailable)
+        XCTAssertNil(busyMetadata.branch)
+        XCTAssertEqual(busyMetadata.statusState, .unavailable)
+        XCTAssertEqual(RepositoryListLabels.subtitle(busyMetadata, locale: Locale(identifier: "en")), String(localized: "Status unavailable", locale: Locale(identifier: "en")))
+
+        await store.reload(waitForStatus: false)
+        let row = try XCTUnwrap(store.repos.first { $0.name == "first" })
+        XCTAssertFalse(row.unavailable)
+        XCTAssertEqual(row.branch, initialBranch)
+        XCTAssertEqual(row.statusState, .unavailable)
+        XCTAssertNotEqual(RepositoryListLabels.subtitle(row, locale: Locale(identifier: "en")), String(localized: "Not a Git repository", locale: Locale(identifier: "en")))
+
+        withExtendedLifetime(guest) {}
+        guest = nil
+        await store.reload()
+        let recovered = try XCTUnwrap(store.repos.first { $0.name == "first" })
+        XCTAssertFalse(recovered.unavailable)
+        XCTAssertEqual(recovered.statusState, .ready)
+    }
 }
 
 private final class SummaryGate: @unchecked Sendable {

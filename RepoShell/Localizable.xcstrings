@@ -1,150 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Copy" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピー" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复制" } }
-      }
-    },
-    "Cut" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カット" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "剪切" } }
-      }
-    },
-    "Rename" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "名前を変更" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重命名" } }
-      }
-    },
-    "Move Here" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ここに移動" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移动到此处" } }
-      }
-    },
-    "Paste" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ペースト" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴" } }
-      }
-    },
-    "Delete this item?" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この項目を削除しますか？" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除此项目？" } }
-      }
-    },
-    "File Operation Failed" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイル操作に失敗しました" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件操作失败" } }
-      }
-    },
-    "Photo Library" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "フォトライブラリ" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "照片图库" } }
-      }
-    },
-    "Take Photo or Video" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "写真またはビデオを撮影" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拍照或录像" } }
-      }
-    },
-    "Choose Files" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを選択" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选取文件" } }
-      }
-    },
-    "Add Files" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを追加" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加文件" } }
-      }
-    },
-    "Camera is unavailable on this device." : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このデバイスではカメラを使用できません。" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此设备无法使用相机。" } }
-      }
-    },
-    "Could Not Import File" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを読み込めません" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法导入文件" } }
-      }
-    },
-    "Could not import this file." : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このファイルを読み込めません。" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法导入此文件。" } }
-      }
-    },
-    "Share File" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを共有" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分享文件" } }
-      }
-    },
-    "Preparing File…" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを準備中…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在准备文件…" } }
-      }
-    },
-    "Could Not Share File" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを共有できません" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法分享文件" } }
-      }
-    },
-    "Index" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "インデックス" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂存区" } }
-      }
-    },
-    "Working Tree" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "作業ツリー" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "工作区" } }
-      }
-    },
-    "No file in this version" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "このバージョンにはファイルがありません" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此版本没有该文件" } }
-      }
-    },
-    "No image preview available" : {
-      "localizations" : {
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "画像をプレビューできません" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法预览图片" } }
-      }
-    },
-    "" : {},
-    "$ %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "$ %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "$ %@"
-          }
-        }
-      }
-    },
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -167,6 +23,16 @@
         }
       }
     },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%d repositories" : {
       "localizations" : {
         "ja" : {
@@ -182,6 +48,9 @@
           }
         }
       }
+    },
+    "%lld" : {
+
     },
     "%lld / %lld" : {
       "localizations" : {
@@ -201,6 +70,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld / %lld"
+          }
+        }
+      }
+    },
+    "%lld × %lld pixels" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld × %lldピクセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld × %lld 像素"
           }
         }
       }
@@ -391,22 +276,6 @@
         }
       }
     },
-    "%lld × %lld pixels" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld × %lldピクセル"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld × %lld 像素"
-          }
-        }
-      }
-    },
     "%lld%% similar" : {
       "localizations" : {
         "en" : {
@@ -425,6 +294,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "相似度 %lld%%"
+          }
+        }
+      }
+    },
+    "+%lld" : {
+
+    },
+    "−%lld" : {
+
+    },
+    "$ %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "$ %@"
           }
         }
       }
@@ -457,54 +349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 个仓库"
-          }
-        }
-      }
-    },
-    "A Git LFS object failed its checksum." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git LFSオブジェクトのチェックサムが一致しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git LFS 对象校验失败。"
-          }
-        }
-      }
-    },
-    "A Git LFS object is missing from the server." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git LFSオブジェクトがサーバーにありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务器缺少 Git LFS 对象。"
-          }
-        }
-      }
-    },
-    "A Git operation is running on this repository. Try again shortly." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このリポジトリでGit操作を実行中です。しばらくしてからもう一度お試しください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个仓库正在执行 Git 操作，请稍后再试。"
           }
         }
       }
@@ -566,6 +410,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有文件或目录阻挡恢复。请先移走该内容，再解决冲突或中止操作。"
+          }
+        }
+      }
+    },
+    "A Git LFS object failed its checksum." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFSオブジェクトのチェックサムが一致しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFS 对象校验失败。"
+          }
+        }
+      }
+    },
+    "A Git LFS object is missing from the server." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFSオブジェクトがサーバーにありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器缺少 Git LFS 对象。"
+          }
+        }
+      }
+    },
+    "A Git operation is running on this repository. Try again shortly." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリでGit操作を実行中です。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个仓库正在执行 Git 操作，请稍后再试。"
           }
         }
       }
@@ -744,6 +636,22 @@
         }
       }
     },
+    "Add Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加文件"
+          }
+        }
+      }
+    },
     "Add GitHub Account" : {
       "localizations" : {
         "ja" : {
@@ -831,6 +739,7 @@
       }
     },
     "All branches" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -934,22 +843,6 @@
         }
       }
     },
-    "Apply Stash" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スタッシュを適用"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用 Stash"
-          }
-        }
-      }
-    },
     "Apply “%@” to the current branch." : {
       "localizations" : {
         "ja" : {
@@ -962,6 +855,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将“%@”应用到当前分支。"
+          }
+        }
+      }
+    },
+    "Apply Stash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スタッシュを適用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用 Stash"
           }
         }
       }
@@ -1389,6 +1298,7 @@
       }
     },
     "Branch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1518,6 +1428,22 @@
         }
       }
     },
+    "Camera is unavailable on this device." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスではカメラを使用できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法使用相机。"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "ja" : {
@@ -1621,6 +1547,7 @@
       }
     },
     "Changes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1680,6 +1607,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂存待提交的更改："
+          }
+        }
+      }
+    },
+    "Check out a local branch before starting this operation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作の前にローカルブランチをチェックアウトしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始此操作前请检出本地分支。"
           }
         }
       }
@@ -1756,23 +1700,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检出标签？"
-          }
-        }
-      }
-    },
-    "Check out a local branch before starting this operation." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この操作の前にローカルブランチをチェックアウトしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始此操作前请检出本地分支。"
           }
         }
       }
@@ -1882,6 +1809,7 @@
       }
     },
     "Checkout" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1974,98 +1902,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要摘取这个提交吗?"
-          }
-        }
-      }
-    },
-    "Choose Base" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Base"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "基準コミットを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择基准提交"
-          }
-        }
-      }
-    },
-    "Choose Folder" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择文件夹"
-          }
-        }
-      }
-    },
-    "Choose Private Key File" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "秘密鍵ファイルを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择私钥文件"
-          }
-        }
-      }
-    },
-    "Choose Repository Folder" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リポジトリフォルダを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择仓库文件夹"
-          }
-        }
-      }
-    },
-    "Choose Target" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Target"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "対象コミットを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择目标提交"
           }
         }
       }
@@ -2174,6 +2010,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择编码"
+          }
+        }
+      }
+    },
+    "Choose Base" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Base"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基準コミットを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择基准提交"
+          }
+        }
+      }
+    },
+    "Choose Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选取文件"
+          }
+        }
+      }
+    },
+    "Choose Folder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件夹"
+          }
+        }
+      }
+    },
+    "Choose Private Key File" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "秘密鍵ファイルを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择私钥文件"
+          }
+        }
+      }
+    },
+    "Choose Repository Folder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリフォルダを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择仓库文件夹"
+          }
+        }
+      }
+    },
+    "Choose Target" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Target"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象コミットを選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择目标提交"
           }
         }
       }
@@ -2895,6 +2839,7 @@
       }
     },
     "Contents" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2987,6 +2932,54 @@
         }
       }
     },
+    "Copy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制"
+          }
+        }
+      }
+    },
+    "Copy commit hash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットハッシュをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制提交哈希"
+          }
+        }
+      }
+    },
+    "Copy commit message" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットメッセージをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制提交信息"
+          }
+        }
+      }
+    },
     "Copy Import" : {
       "localizations" : {
         "ja" : {
@@ -3031,38 +3024,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝文本"
-          }
-        }
-      }
-    },
-    "Copy commit hash" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コミットハッシュをコピー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制提交哈希"
-          }
-        }
-      }
-    },
-    "Copy commit message" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コミットメッセージをコピー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制提交信息"
           }
         }
       }
@@ -3277,6 +3238,23 @@
         }
       }
     },
+    "Could Not Import File" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを読み込めません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入文件"
+          }
+        }
+      }
+    },
     "Could not import repository." : {
       "localizations" : {
         "ja" : {
@@ -3289,6 +3267,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法导入仓库。"
+          }
+        }
+      }
+    },
+    "Could not import this file." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルを読み込めません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入此文件。"
           }
         }
       }
@@ -3605,28 +3599,6 @@
         }
       }
     },
-    "Could not read that tag's target." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not read that tag's target."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "そのタグの参照先を読み取れませんでした。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取该标签的目标。"
-          }
-        }
-      }
-    },
     "Could not read that tag." : {
       "localizations" : {
         "en" : {
@@ -3645,6 +3617,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取此标签。"
+          }
+        }
+      }
+    },
+    "Could not read that tag's target." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read that tag's target."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのタグの参照先を読み取れませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取该标签的目标。"
           }
         }
       }
@@ -3805,18 +3799,18 @@
         }
       }
     },
-    "Could not stage Git LFS files." : {
+    "Could Not Share File" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Git LFSファイルをステージできませんでした。"
+            "value" : "ファイルを共有できません"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法暂存 Git LFS 文件。"
+            "value" : "无法分享文件"
           }
         }
       }
@@ -3833,6 +3827,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法暂存文件"
+          }
+        }
+      }
+    },
+    "Could not stage Git LFS files." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFSファイルをステージできませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法暂存 Git LFS 文件。"
           }
         }
       }
@@ -4035,44 +4045,6 @@
         }
       }
     },
-    "Create Branch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチを作成"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建分支"
-          }
-        }
-      }
-    },
-    "Create Branch to Keep Work" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create Branch to Keep Work"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチを作成して作業を保持"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建分支以保留工作"
-          }
-        }
-      }
-    },
     "Create a branch at the current commit to keep your work." : {
       "localizations" : {
         "en" : {
@@ -4107,6 +4079,44 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建一个具有 read_api、read_user、read_repository 和 write_repository 权限的令牌。"
+          }
+        }
+      }
+    },
+    "Create Branch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチを作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建分支"
+          }
+        }
+      }
+    },
+    "Create Branch to Keep Work" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Branch to Keep Work"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチを作成して作業を保持"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建分支以保留工作"
           }
         }
       }
@@ -4226,6 +4236,44 @@
         }
       }
     },
+    "Cut" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪切"
+          }
+        }
+      }
+    },
+    "Decrease Font Size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease Font Size"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントサイズを小さくする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "减小字体大小"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "ja" : {
@@ -4286,6 +4334,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除此分支？"
+          }
+        }
+      }
+    },
+    "Delete this item?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この項目を削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除此项目？"
           }
         }
       }
@@ -4624,6 +4688,22 @@
         }
       }
     },
+    "End the terminal session before changing or deleting its working folder." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業フォルダの変更または削除前に端末セッションを終了してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先结束终端会话，再更换工作目录或删除仓库。"
+          }
+        }
+      }
+    },
     "End This Update" : {
       "localizations" : {
         "en" : {
@@ -4664,38 +4744,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束本轮更新？"
-          }
-        }
-      }
-    },
-    "End the terminal session before changing or deleting its working folder." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作業フォルダの変更または削除前に端末セッションを終了してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先结束终端会话，再更换工作目录或删除仓库。"
-          }
-        }
-      }
-    },
-    "Enter URL manually" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "URLを手動入力"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手动输入 URL"
           }
         }
       }
@@ -4886,22 +4934,6 @@
         }
       }
     },
-    "Enter a valid HTTPS GitLab address." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効なHTTPSのGitLabアドレスを入力してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入有效的 HTTPS GitLab 地址。"
-          }
-        }
-      }
-    },
     "Enter a valid branch name." : {
       "localizations" : {
         "ja" : {
@@ -4914,6 +4946,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的分支名称。"
+          }
+        }
+      }
+    },
+    "Enter a valid HTTPS GitLab address." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効なHTTPSのGitLabアドレスを入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的 HTTPS GitLab 地址。"
           }
         }
       }
@@ -4936,6 +4984,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入不超过 40 位的十六进制 OID 前缀。"
+          }
+        }
+      }
+    },
+    "Enter URL manually" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URLを手動入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动输入 URL"
           }
         }
       }
@@ -5132,6 +5196,22 @@
         }
       }
     },
+    "File Operation Failed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル操作に失敗しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件操作失败"
+          }
+        }
+      }
+    },
     "Files" : {
       "localizations" : {
         "ja" : {
@@ -5196,6 +5276,50 @@
         }
       }
     },
+    "Font" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字体"
+          }
+        }
+      }
+    },
+    "Font Size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font Size"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントサイズ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字体大小"
+          }
+        }
+      }
+    },
     "Full Patch" : {
       "localizations" : {
         "ja" : {
@@ -5244,18 +5368,18 @@
         }
       }
     },
-    "GPLv3. Git operations use libgit2 (GPL-2.0 with Linking Exception)." : {
+    "Git data for this repository stays in RepoShell." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GPLv3。Git操作にはlibgit2（GPL-2.0、リンク例外付き）を使用しています。"
+            "value" : "このリポジトリの Git データは RepoShell に保存されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GPLv3。Git 操作使用 libgit2（GPL-2.0，带链接例外）。"
+            "value" : "此仓库的 Git 数据保存在 RepoShell 中。"
           }
         }
       }
@@ -5292,18 +5416,19 @@
         }
       }
     },
-    "Git data for this repository stays in RepoShell." : {
+    "git status" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このリポジトリの Git データは RepoShell に保存されます。"
+            "value" : "git status"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此仓库的 Git 数据保存在 RepoShell 中。"
+            "value" : "git status"
           }
         }
       }
@@ -5438,6 +5563,22 @@
         }
       }
     },
+    "GPLv3. Git operations use libgit2 (GPL-2.0 with Linking Exception)." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPLv3。Git操作にはlibgit2（GPL-2.0、リンク例外付き）を使用しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPLv3。Git 操作使用 libgit2（GPL-2.0，带链接例外）。"
+          }
+        }
+      }
+    },
     "HEAD" : {
       "localizations" : {
         "en" : {
@@ -5472,54 +5613,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HEAD 将指向“%@”,不属于任何分支。要保留新的修改,请在此创建分支。"
-          }
-        }
-      }
-    },
-    "HTML is shown as source text and is not loaded as a page." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTMLはソースとして表示し、ページとしては読み込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTML 以源码显示，不会按网页加载。"
-          }
-        }
-      }
-    },
-    "HTML source is larger than the %@ text preview limit and is not loaded as a page." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTMLソースが%@のテキストプレビュー上限を超えているため、ページとしては読み込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTML 源码超过 %@ 的文本预览上限，不会按网页加载。"
-          }
-        }
-      }
-    },
-    "HTTP sends tokens in clear text. Use it only on a trusted network." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTPではトークンが平文で送信されます。信頼できるネットワークでのみ使用してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTP 会明文传输令牌，只应在可信网络中使用。"
           }
         }
       }
@@ -5623,6 +5716,54 @@
         }
       }
     },
+    "HTML is shown as source text and is not loaded as a page." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTMLはソースとして表示し、ページとしては読み込みません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 以源码显示，不会按网页加载。"
+          }
+        }
+      }
+    },
+    "HTML source is larger than the %@ text preview limit and is not loaded as a page." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTMLソースが%@のテキストプレビュー上限を超えているため、ページとしては読み込みません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 源码超过 %@ 的文本预览上限，不会按网页加载。"
+          }
+        }
+      }
+    },
+    "HTTP sends tokens in clear text. Use it only on a trusted network." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTPではトークンが平文で送信されます。信頼できるネットワークでのみ使用してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP 会明文传输令牌，只应在可信网络中使用。"
+          }
+        }
+      }
+    },
     "Image preview" : {
       "localizations" : {
         "ja" : {
@@ -5655,34 +5796,18 @@
         }
       }
     },
-    "Import SSH Key" : {
+    "Import an existing private key. Generated keys and key export are not available yet." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SSHキーを読み込む"
+            "value" : "既存の秘密鍵を読み込みます。キー生成とエクスポートはまだ未対応です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入 SSH 密钥"
-          }
-        }
-      }
-    },
-    "Import Source" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インポート元"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入来源"
+            "value" : "导入已有私钥。目前还不支持生成密钥和导出密钥。"
           }
         }
       }
@@ -5703,22 +5828,6 @@
         }
       }
     },
-    "Import an existing private key. Generated keys and key export are not available yet." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "既存の秘密鍵を読み込みます。キー生成とエクスポートはまだ未対応です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入已有私钥。目前还不支持生成密钥和导出密钥。"
-          }
-        }
-      }
-    },
     "Import edited file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5732,6 +5841,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导入编辑结果"
+          }
+        }
+      }
+    },
+    "Import Source" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インポート元"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入来源"
+          }
+        }
+      }
+    },
+    "Import SSH Key" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSHキーを読み込む"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 SSH 密钥"
           }
         }
       }
@@ -5796,6 +5937,44 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包含未跟踪文件"
+          }
+        }
+      }
+    },
+    "Increase Font Size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase Font Size"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントサイズを大きくする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增大字体大小"
+          }
+        }
+      }
+    },
+    "Index" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インデックス"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂存区"
           }
         }
       }
@@ -5882,6 +6061,28 @@
         }
       }
     },
+    "Initialize saves local configuration without downloading. Update checks out the commits recorded in the parent index, not the latest remote branches." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Initialize saves local configuration without downloading. Update checks out the commits recorded in the parent index, not the latest remote branches."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初期化はローカル設定の保存のみで、ダウンロードしません。更新は親のインデックスに記録されたコミットをチェックアウトし、リモートブランチの最新版には追従しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初始化只保存本地配置，不下载内容。更新会检出父仓库索引记录的提交，不追踪远端分支最新提交。"
+          }
+        }
+      }
+    },
     "Initialize Submodules" : {
       "localizations" : {
         "en" : {
@@ -5922,28 +6123,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "初始化子模块？"
-          }
-        }
-      }
-    },
-    "Initialize saves local configuration without downloading. Update checks out the commits recorded in the parent index, not the latest remote branches." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Initialize saves local configuration without downloading. Update checks out the commits recorded in the parent index, not the latest remote branches."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "初期化はローカル設定の保存のみで、ダウンロードしません。更新は親のインデックスに記録されたコミットをチェックアウトし、リモートブランチの最新版には追従しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "初始化只保存本地配置，不下载内容。更新会检出父仓库索引记录的提交，不追踪远端分支最新提交。"
           }
         }
       }
@@ -6304,22 +6483,6 @@
         }
       }
     },
-    "Local Name" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ローカル名"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本地名称"
-          }
-        }
-      }
-    },
     "Local branch" : {
       "localizations" : {
         "en" : {
@@ -6343,6 +6506,7 @@
       }
     },
     "Local branches" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -6380,6 +6544,22 @@
         }
       }
     },
+    "Local Name" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ローカル名"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地名称"
+          }
+        }
+      }
+    },
     "Long edge limited to %lld pixels." : {
       "localizations" : {
         "ja" : {
@@ -6413,6 +6593,7 @@
       }
     },
     "Markdown" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -6631,6 +6812,22 @@
         }
       }
     },
+    "Move Here" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここに移動"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动到此处"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "ja" : {
@@ -6717,22 +6914,6 @@
         }
       }
     },
-    "New Local Repository" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ローカルリポジトリを新規作成"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本地初始化"
-          }
-        }
-      }
-    },
     "New commits here do not belong to a branch. Create a branch to keep your work." : {
       "localizations" : {
         "en" : {
@@ -6755,6 +6936,22 @@
         }
       }
     },
+    "New Local Repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ローカルリポジトリを新規作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地初始化"
+          }
+        }
+      }
+    },
     "Next Page" : {
       "localizations" : {
         "en" : {
@@ -6773,22 +6970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一页"
-          }
-        }
-      }
-    },
-    "No SSH keys yet. Import a private key to clone over SSH." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSHキーがありません。秘密鍵を読み込むとSSHでクローンできます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有 SSH 密钥。导入私钥后即可通过 SSH 克隆。"
           }
         }
       }
@@ -6923,6 +7104,38 @@
         }
       }
     },
+    "No file in this version" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンにはファイルがありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本没有该文件"
+          }
+        }
+      }
+    },
+    "No image preview available" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像をプレビューできません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法预览图片"
+          }
+        }
+      }
+    },
     "No matching commits" : {
       "localizations" : {
         "en" : {
@@ -7034,6 +7247,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有仓库"
+          }
+        }
+      }
+    },
+    "No SSH keys yet. Import a private key to clone over SSH." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSHキーがありません。秘密鍵を読み込むとSSHでクローンできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有 SSH 密钥。导入私钥后即可通过 SSH 克隆。"
           }
         }
       }
@@ -7153,50 +7382,6 @@
         }
       }
     },
-    "Not UTF-8" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not UTF-8"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-8 以外"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "非 UTF-8"
-          }
-        }
-      }
-    },
-    "Not UTF-8 text" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not UTF-8 text"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-8 テキストではありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "非 UTF-8 文本"
-          }
-        }
-      }
-    },
     "Not a Git repository" : {
       "localizations" : {
         "ja" : {
@@ -7209,6 +7394,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不是 Git 仓库"
+          }
+        }
+      }
+    },
+    "not applicable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not applicable"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象外"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不适用"
           }
         }
       }
@@ -7274,6 +7481,50 @@
         }
       }
     },
+    "Not UTF-8" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not UTF-8"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8 以外"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非 UTF-8"
+          }
+        }
+      }
+    },
+    "Not UTF-8 text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not UTF-8 text"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8 テキストではありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非 UTF-8 文本"
+          }
+        }
+      }
+    },
     "Nothing to blame in this file." : {
       "localizations" : {
         "en" : {
@@ -7312,40 +7563,18 @@
         }
       }
     },
-    "OID prefix" : {
+    "nothing to commit, working tree clean" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OID prefix"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OID の接頭辞"
+            "value" : "コミットするものがありません。作業ツリーはクリーンです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OID 前缀"
-          }
-        }
-      }
-    },
-    "OK" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "好"
+            "value" : "没有可提交的内容，工作区是干净的"
           }
         }
       }
@@ -7373,6 +7602,7 @@
       }
     },
     "Off" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7427,7 +7657,46 @@
         }
       }
     },
+    "OID prefix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OID prefix"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OID の接頭辞"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OID 前缀"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
+    },
     "On" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7481,22 +7750,6 @@
         }
       }
     },
-    "Only HTTP, HTTPS, and SSH repositories are supported." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTP、HTTPS、SSHのリポジトリのみ対応しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只支持 HTTP、HTTPS 和 SSH 仓库。"
-          }
-        }
-      }
-    },
     "Only branches merged into the current branch can be deleted." : {
       "localizations" : {
         "ja" : {
@@ -7509,6 +7762,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只能删除已合入当前分支的分支。"
+          }
+        }
+      }
+    },
+    "Only HTTP, HTTPS, and SSH repositories are supported." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP、HTTPS、SSHのリポジトリのみ対応しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只支持 HTTP、HTTPS 和 SSH 仓库。"
           }
         }
       }
@@ -7683,38 +7952,6 @@
         }
       }
     },
-    "Open GitLab Token Settings" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitLabトークン設定を開く"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 GitLab 令牌设置"
-          }
-        }
-      }
-    },
-    "Open Verification Page" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確認ページを開く"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开验证页面"
-          }
-        }
-      }
-    },
     "Open edit copy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7732,6 +7969,22 @@
         }
       }
     },
+    "Open GitLab Token Settings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLabトークン設定を開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 GitLab 令牌设置"
+          }
+        }
+      }
+    },
     "Open the file from the Files tab instead." : {
       "localizations" : {
         "ja" : {
@@ -7744,6 +7997,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请改为从“文件”标签打开该文件。"
+          }
+        }
+      }
+    },
+    "Open Verification Page" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开验证页面"
           }
         }
       }
@@ -7799,22 +8068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前一方"
-          }
-        }
-      }
-    },
-    "PDF preview" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDFプレビュー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF 预览"
           }
         }
       }
@@ -7883,22 +8136,6 @@
         }
       }
     },
-    "Password or Token" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "パスワードまたはトークン"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "口令或令牌"
-          }
-        }
-      }
-    },
     "Password or none" : {
       "localizations" : {
         "ja" : {
@@ -7911,6 +8148,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密码或不用密钥"
+          }
+        }
+      }
+    },
+    "Password or Token" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードまたはトークン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "口令或令牌"
           }
         }
       }
@@ -7937,6 +8190,22 @@
         }
       }
     },
+    "Paste" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペースト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴"
+          }
+        }
+      }
+    },
     "Patch truncated at the patch budget. Addition and deletion counts are partial." : {
       "localizations" : {
         "en" : {
@@ -7959,6 +8228,22 @@
         }
       }
     },
+    "PDF preview" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFプレビュー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 预览"
+          }
+        }
+      }
+    },
     "Personal Access Token" : {
       "localizations" : {
         "ja" : {
@@ -7971,6 +8256,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "个人访问令牌"
+          }
+        }
+      }
+    },
+    "Photo Library" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォトライブラリ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片图库"
           }
         }
       }
@@ -8008,22 +8309,6 @@
         }
       }
     },
-    "Preparing Git…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git を準備しています…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在准备 Git…"
-          }
-        }
-      }
-    },
     "Preparing comparison…" : {
       "localizations" : {
         "en" : {
@@ -8042,6 +8327,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在准备比较…"
+          }
+        }
+      }
+    },
+    "Preparing File…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを準備中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备文件…"
+          }
+        }
+      }
+    },
+    "Preparing Git…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git を準備しています…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备 Git…"
           }
         }
       }
@@ -8135,6 +8452,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按下播放后才开始。不会自动播放。"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビュー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
           }
         }
       }
@@ -8590,22 +8929,6 @@
         }
       }
     },
-    "Remote URL" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リモートURL"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "远程地址"
-          }
-        }
-      }
-    },
     "Remote account" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8646,6 +8969,7 @@
       }
     },
     "Remote branches" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -8690,6 +9014,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程名称"
+          }
+        }
+      }
+    },
+    "Remote URL" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートURL"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程地址"
           }
         }
       }
@@ -8771,6 +9111,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先清除冲突标记，再确认解决。"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名"
           }
         }
       }
@@ -9298,28 +9654,6 @@
         }
       }
     },
-    "Resume Submodule Update" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume Submodule Update"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サブモジュール更新を再開"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复子模块更新"
-          }
-        }
-      }
-    },
     "Resume or end the pending submodule update first." : {
       "localizations" : {
         "en" : {
@@ -9338,6 +9672,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先重试或结束未完成的子模块更新。"
+          }
+        }
+      }
+    },
+    "Resume Submodule Update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Submodule Update"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュール更新を再開"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复子模块更新"
           }
         }
       }
@@ -9381,86 +9737,6 @@
         }
       }
     },
-    "SSH" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH"
-          }
-        }
-      }
-    },
-    "SSH Key" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSHキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH 密钥"
-          }
-        }
-      }
-    },
-    "SSH Keys" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSHキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH 密钥"
-          }
-        }
-      }
-    },
-    "SVG is shown as source text and is not rendered." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SVGはソースとして表示し、画像としては描画しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SVG 以源码显示，不会按图像渲染。"
-          }
-        }
-      }
-    },
-    "SVG source is larger than the %@ text preview limit and is not rendered." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SVGソースが%@のテキストプレビュー上限を超えているため、画像としては描画しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SVG 源码超过 %@ 的文本预览上限，不会按图像渲染。"
-          }
-        }
-      }
-    },
     "Save Stash" : {
       "localizations" : {
         "ja" : {
@@ -9473,22 +9749,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存 Stash"
-          }
-        }
-      }
-    },
-    "Saved Stashes" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存済みスタッシュ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的 Stash"
           }
         }
       }
@@ -9509,46 +9769,18 @@
         }
       }
     },
-    "Search Files" : {
+    "Saved Stashes" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search Files"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルを検索"
+            "value" : "保存済みスタッシュ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索文件"
-          }
-        }
-      }
-    },
-    "Search History" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search History"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴を検索"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索提交历史"
+            "value" : "已保存的 Stash"
           }
         }
       }
@@ -9593,6 +9825,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检索字段"
+          }
+        }
+      }
+    },
+    "Search Files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Files"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを検索"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索文件"
+          }
+        }
+      }
+    },
+    "Search History" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search History"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を検索"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索提交历史"
           }
         }
       }
@@ -9724,6 +10000,7 @@
       }
     },
     "Section" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -9771,22 +10048,6 @@
         }
       }
     },
-    "Selected Repository" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択中のリポジトリ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已选仓库"
-          }
-        }
-      }
-    },
     "Selected folder" : {
       "localizations" : {
         "ja" : {
@@ -9815,6 +10076,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手动选择"
+          }
+        }
+      }
+    },
+    "Selected Repository" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中のリポジトリ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选仓库"
           }
         }
       }
@@ -9905,7 +10182,24 @@
         }
       }
     },
+    "Share File" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを共有"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享文件"
+          }
+        }
+      }
+    },
     "Share Text" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -9985,6 +10279,22 @@
         }
       }
     },
+    "Show in Files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「ファイル」に表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在文件中显示"
+          }
+        }
+      }
+    },
     "Show Keyboard" : {
       "localizations" : {
         "ja" : {
@@ -10033,22 +10343,6 @@
         }
       }
     },
-    "Show in Files" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ファイル」に表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在文件中显示"
-          }
-        }
-      }
-    },
     "Showing the first frame of this animated image." : {
       "localizations" : {
         "ja" : {
@@ -10078,6 +10372,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出登录"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大小"
           }
         }
       }
@@ -10132,6 +10448,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复来源：索引（已暂存版本）"
+          }
+        }
+      }
+    },
+    "SSH" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH"
+          }
+        }
+      }
+    },
+    "SSH Key" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSHキー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥"
+          }
+        }
+      }
+    },
+    "SSH Keys" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSHキー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密钥"
           }
         }
       }
@@ -10201,6 +10565,22 @@
         }
       }
     },
+    "Staged and unstaged" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージ済みと未ステージ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂存且工作区又有改动"
+          }
+        }
+      }
+    },
     "Staged Changes" : {
       "localizations" : {
         "ja" : {
@@ -10217,18 +10597,18 @@
         }
       }
     },
-    "Staged and unstaged" : {
+    "Start a new branch at “%@” and switch to it." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ステージ済みと未ステージ"
+            "value" : "「%@」から新しいブランチを作成して切り替えます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已暂存且工作区又有改动"
+            "value" : "在“%@”处新建分支并切换过去。"
           }
         }
       }
@@ -10246,22 +10626,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动终端"
-          }
-        }
-      }
-    },
-    "Start a new branch at “%@” and switch to it." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」から新しいブランチを作成して切り替えます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“%@”处新建分支并切换过去。"
           }
         }
       }
@@ -10430,6 +10794,28 @@
         }
       }
     },
+    "Submodule gitlink" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submodule gitlink"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブモジュールの gitlink"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子模块 gitlink"
+          }
+        }
+      }
+    },
     "Submodule Status" : {
       "localizations" : {
         "en" : {
@@ -10474,28 +10860,6 @@
         }
       }
     },
-    "Submodule gitlink" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submodule gitlink"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サブモジュールの gitlink"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "子模块 gitlink"
-          }
-        }
-      }
-    },
     "Submodules" : {
       "localizations" : {
         "en" : {
@@ -10536,6 +10900,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不会自动更新子模块。创建分支前，新提交不属于任何分支。"
+          }
+        }
+      }
+    },
+    "SVG is shown as source text and is not rendered." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVGはソースとして表示し、画像としては描画しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVG 以源码显示，不会按图像渲染。"
+          }
+        }
+      }
+    },
+    "SVG source is larger than the %@ text preview limit and is not rendered." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVGソースが%@のテキストプレビュー上限を超えているため、画像としては描画しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVG 源码超过 %@ 的文本预览上限，不会按图像渲染。"
           }
         }
       }
@@ -10596,6 +10992,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同步"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "System Mono" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Mono"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム等幅"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统等宽"
           }
         }
       }
@@ -10662,6 +11102,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标签"
+          }
+        }
+      }
+    },
+    "Take Photo or Video" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真またはビデオを撮影"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拍照或录像"
           }
         }
       }
@@ -10770,22 +11226,6 @@
         }
       }
     },
-    "Terminal Text Size" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端末の文字サイズ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端字号"
-          }
-        }
-      }
-    },
     "Terminal reset is ready. Close RepoShell and reopen it to use the clean offline environment." : {
       "localizations" : {
         "ja" : {
@@ -10798,6 +11238,45 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新终端环境已准备好。请关闭并重新打开 RepoShell，使用干净的离线环境。"
+          }
+        }
+      }
+    },
+    "Terminal Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナル設定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端设置"
+          }
+        }
+      }
+    },
+    "Terminal Text Size" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端末の文字サイズ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字号"
           }
         }
       }
@@ -10836,28 +11315,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文本预览停在 %@。这个文件是 %@。"
-          }
-        }
-      }
-    },
-    "That OID prefix matches more than one object. Enter more characters." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That OID prefix matches more than one object. Enter more characters."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "その OID の接頭辞に複数のオブジェクトが一致します。文字を追加してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 OID 前缀匹配多个对象，请输入更多字符。"
           }
         }
       }
@@ -10982,6 +11439,28 @@
         }
       }
     },
+    "That OID prefix matches more than one object. Enter more characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That OID prefix matches more than one object. Enter more characters."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その OID の接頭辞に複数のオブジェクトが一致します。文字を追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该 OID 前缀匹配多个对象，请输入更多字符。"
+          }
+        }
+      }
+    },
     "That reference does not point to a commit." : {
       "localizations" : {
         "en" : {
@@ -11016,38 +11495,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 Stash 已不存在。"
-          }
-        }
-      }
-    },
-    "The Files location could not be added: %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ファイル」の場所を追加できませんでした: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法添加「文件」位置：%@"
-          }
-        }
-      }
-    },
-    "The Git LFS server returned an error." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git LFSサーバーがエラーを返しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git LFS 服务器返回错误。"
           }
         }
       }
@@ -11242,6 +11689,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件、索引或工作目录已变化。请重新查看更改后再试。"
+          }
+        }
+      }
+    },
+    "The Files location could not be added: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「ファイル」の場所を追加できませんでした: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加「文件」位置：%@"
+          }
+        }
+      }
+    },
+    "The Git LFS server returned an error." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFSサーバーがエラーを返しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git LFS 服务器返回错误。"
           }
         }
       }
@@ -11678,104 +12157,24 @@
         }
       }
     },
-    "This GitHub account has no repositories." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このGitHubアカウントにはリポジトリがありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个 GitHub 账号下没有仓库。"
-          }
-        }
-      }
-    },
-    "This GitLab account has no repositories." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このGitLabアカウントにはリポジトリがありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个 GitLab 账号下没有仓库。"
-          }
-        }
-      }
-    },
-    "This PDF could not be read." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このPDFを読み取れません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取这份 PDF。"
-          }
-        }
-      }
-    },
-    "This PDF is damaged and could not be opened." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このPDFは破損しているため開けません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这份 PDF 已损坏，无法打开。"
-          }
-        }
-      }
-    },
-    "This PDF is encrypted and was not unlocked." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このPDFは暗号化されており、ロックは解除していません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这份 PDF 已加密，没有解锁。"
-          }
-        }
-      }
-    },
-    "This ZIP uses an unsupported layout or exceeds the directory metadata budget. No files were extracted." : {
+    "Theme" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This ZIP uses an unsupported layout or exceeds the directory metadata budget. No files were extracted."
+            "value" : "Theme"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このZIPの構造は未対応か、ディレクトリ情報が上限を超えています。ファイルは展開していません。"
+            "value" : "テーマ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 ZIP 的结构不受支持，或目录元数据超过预算。没有解压任何文件。"
+            "value" : "主题"
           }
         }
       }
@@ -11797,6 +12196,7 @@
       }
     },
     "This branch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -12153,6 +12553,38 @@
         }
       }
     },
+    "This GitHub account has no repositories." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このGitHubアカウントにはリポジトリがありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 GitHub 账号下没有仓库。"
+          }
+        }
+      }
+    },
+    "This GitLab account has no repositories." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このGitLabアカウントにはリポジトリがありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 GitLab 账号下没有仓库。"
+          }
+        }
+      }
+    },
     "This image is %lld by %lld pixels, above the decode budget, so it was not expanded." : {
       "localizations" : {
         "ja" : {
@@ -12295,6 +12727,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个路径是目录。"
+          }
+        }
+      }
+    },
+    "This PDF could not be read." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このPDFを読み取れません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这份 PDF。"
+          }
+        }
+      }
+    },
+    "This PDF is damaged and could not be opened." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このPDFは破損しているため開けません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份 PDF 已损坏，无法打开。"
+          }
+        }
+      }
+    },
+    "This PDF is encrypted and was not unlocked." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このPDFは暗号化されており、ロックは解除していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份 PDF 已加密，没有解锁。"
           }
         }
       }
@@ -12550,6 +13030,28 @@
         }
       }
     },
+    "This ZIP uses an unsupported layout or exceeds the directory metadata budget. No files were extracted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ZIP uses an unsupported layout or exceeds the directory metadata budget. No files were extracted."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このZIPの構造は未対応か、ディレクトリ情報が上限を超えています。ファイルは展開していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 ZIP 的结构不受支持，或目录元数据超过预算。没有解压任何文件。"
+          }
+        }
+      }
+    },
     "Too large" : {
       "localizations" : {
         "en" : {
@@ -12654,86 +13156,6 @@
         }
       }
     },
-    "UTF-16 BE" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-16 BE"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-16 BE"
-          }
-        }
-      }
-    },
-    "UTF-16 LE" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-16 LE"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-16 LE"
-          }
-        }
-      }
-    },
-    "UTF-32 BE" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-32 BE"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-32 BE"
-          }
-        }
-      }
-    },
-    "UTF-32 LE" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-32 LE"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-32 LE"
-          }
-        }
-      }
-    },
-    "UTF-8" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-8"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UTF-8"
-          }
-        }
-      }
-    },
     "Unchanged" : {
       "localizations" : {
         "en" : {
@@ -12778,22 +13200,6 @@
         }
       }
     },
-    "Unknown Git error" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不明なGitエラー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未知的 Git 错误"
-          }
-        }
-      }
-    },
     "Unknown command. Try help." : {
       "localizations" : {
         "ja" : {
@@ -12806,6 +13212,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知命令。可以输入 help。"
+          }
+        }
+      }
+    },
+    "Unknown Git error" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不明なGitエラー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知的 Git 错误"
           }
         }
       }
@@ -13168,6 +13590,86 @@
         }
       }
     },
+    "UTF-8" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8"
+          }
+        }
+      }
+    },
+    "UTF-16 BE" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-16 BE"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-16 BE"
+          }
+        }
+      }
+    },
+    "UTF-16 LE" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-16 LE"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-16 LE"
+          }
+        }
+      }
+    },
+    "UTF-32 BE" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-32 BE"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-32 BE"
+          }
+        }
+      }
+    },
+    "UTF-32 LE" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-32 LE"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-32 LE"
+          }
+        }
+      }
+    },
     "Version" : {
       "localizations" : {
         "en" : {
@@ -13190,22 +13692,6 @@
         }
       }
     },
-    "View Full Patch" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完全なパッチを表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看完整补丁"
-          }
-        }
-      }
-    },
     "View commit" : {
       "localizations" : {
         "en" : {
@@ -13224,6 +13710,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看提交"
+          }
+        }
+      }
+    },
+    "View Full Patch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全なパッチを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看完整补丁"
           }
         }
       }
@@ -13267,22 +13769,6 @@
         }
       }
     },
-    "Working Folder" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作業フォルダ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "工作区文件夹"
-          }
-        }
-      }
-    },
     "Working file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13300,6 +13786,22 @@
         }
       }
     },
+    "Working Folder" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業フォルダ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作区文件夹"
+          }
+        }
+      }
+    },
     "Working folder is %@." : {
       "localizations" : {
         "ja" : {
@@ -13312,6 +13814,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作区位于 %@。"
+          }
+        }
+      }
+    },
+    "Working Tree" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業ツリー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作区"
           }
         }
       }
@@ -13344,6 +13862,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在处理…"
+          }
+        }
+      }
+    },
+    "Your branch is %@ ahead and %@ behind." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブランチは %@ コミット先行し、%@ コミット遅れています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前分支领先 %@ 个提交，落后 %@ 个提交。"
           }
         }
       }
@@ -13381,22 +13915,6 @@
         }
       }
     },
-    "Your branch is %@ ahead and %@ behind." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブランチは %@ コミット先行し、%@ コミット遅れています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前分支领先 %@ 个提交，落后 %@ 个提交。"
-          }
-        }
-      }
-    },
     "ZIP directory only. No files are extracted or opened." : {
       "localizations" : {
         "en" : {
@@ -13415,281 +13933,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅查看 ZIP 目录，不会解压或打开条目。"
-          }
-        }
-      }
-    },
-    "git status" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "git status"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "git status"
-          }
-        }
-      }
-    },
-    "not applicable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not applicable"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "対象外"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不适用"
-          }
-        }
-      }
-    },
-    "Decrease Font Size" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decrease Font Size"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォントサイズを小さくする"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "减小字体大小"
-          }
-        }
-      }
-    },
-    "Font" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Font"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォント"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字体"
-          }
-        }
-      }
-    },
-    "Font Size" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Font Size"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォントサイズ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字体大小"
-          }
-        }
-      }
-    },
-    "Increase Font Size" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Increase Font Size"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォントサイズを大きくする"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增大字体大小"
-          }
-        }
-      }
-    },
-    "Preview" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preview"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プレビュー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预览"
-          }
-        }
-      }
-    },
-    "Size" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Size"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイズ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大小"
-          }
-        }
-      }
-    },
-    "System" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟随系统"
-          }
-        }
-      }
-    },
-    "System Mono" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System Mono"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム等幅"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统等宽"
-          }
-        }
-      }
-    },
-    "Terminal Settings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminal Settings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ターミナル設定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端设置"
-          }
-        }
-      }
-    },
-    "Theme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Theme"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テーマ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主题"
-          }
-        }
-      }
-    },
-    "nothing to commit, working tree clean" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コミットするものがありません。作業ツリーはクリーンです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有可提交的内容，工作区是干净的"
           }
         }
       }
