@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-zh-light.png">
-    <img src="assets/banner-zh.png" alt="RepoShell —— 把原生 Git 与离线 Linux 终端装进 iPhone 和 iPad" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-zh-light.png?v=ios17">
+    <img src="assets/banner-zh.png?v=ios17" alt="RepoShell —— 把原生 Git 与离线 Linux 终端装进 iPhone 和 iPad" width="100%">
   </picture>
 </p>
 
 <p align="center">
   <img alt="版本 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
   <img alt="许可证 GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
-  <img alt="平台 iOS 18 或更高" src="https://img.shields.io/badge/platform-iOS%2018%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
+  <img alt="平台 iOS 17 或更高" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 或 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
 </p>
 
@@ -32,7 +32,7 @@
 <p align="center">
   <strong>源码构建</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#安装方式">三步开始 →</a>
   <br>
-  <small>iOS 17 构建仍在验证中。如果 iOS 17 模拟器拒绝注册文件提供程序，请打开“文件”→“我的 iPhone”→ RepoShell → repositories。</small>
+  <small>如果 iOS 17 模拟器拒绝注册文件提供程序，请打开“文件”→“我的 iPhone”→ RepoShell → repositories。</small>
 </p>
 
 ## 界面
@@ -59,7 +59,7 @@
 | --- | --- |
 | <img src="docs/images/readme/duo-repo.png" width="380" alt="iPhone Duo 上的 RepoShell 主屏，仓库列表显示分支、同步状态和搜索框"> | <img src="docs/images/readme/duo-markdown.png" width="380" alt="iPhone Duo 上的 RepoShell Markdown 路线指南预览，包含表格、任务列表和文件操作"> |
 
-截图来自运行中的应用和本地示例仓库，采集于 iPhone 16 Pro（iOS 27.2）、iPhone Duo（iOS 27.1）和 iPad Pro 13 英寸 M4（iPadOS 18.0）模拟器。界面支持英文与简体中文。
+截图来自运行中的应用和本地示例仓库，采集于 iPhone 16 Pro（iOS 27.2）、iPhone Duo（iOS 27.1）和 iPad Pro 13 英寸 M4（iPadOS 18.0）模拟器。界面支持英文与简体中文。应用支持 iOS 与 iPadOS 17.0 及以上。
 
 ## 功能
 
@@ -82,7 +82,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| **平台** | iPhone 与 iPad · iOS / iPadOS 18.0 及以上 |
+| **平台** | iPhone 与 iPad · iOS / iPadOS 17.0 及以上 |
 | **技术栈** | SwiftUI、libgit2 1.8.7、libssh2 1.11.1、OpenSSL 3.5.9 |
 | **终端** | 基于 iSH 的 Linux 运行时，含 Git、Vim 和 nano；工作区挂载在 `/shared` |
 | **语言** | 应用界面：英文与简体中文；README：英文、简体中文、日文 |

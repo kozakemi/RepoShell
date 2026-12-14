@@ -30,7 +30,7 @@ jobs:
     outputs:
       build: ${{ steps.scope.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 2
       - id: scope
@@ -55,7 +55,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/ios
       - name: Build IPA and check deployment targets
         run: |
@@ -67,7 +67,7 @@ jobs:
             python3 -m unittest discover -s Prototypes/Ish -p "test_$test.py"
           done
           sh scripts/test-host-policies.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: RepoShell-untested-ipa
           path: build/RepoShell.ipa
@@ -85,7 +85,7 @@ jobs:
       matrix:
         suite: ${{ fromJSON(inputs.mode == 'ios17' && '["all"]' || '["unit","ui-files","ui-workflows"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/ios
       - name: Prepare iOS 17 on the temporary runner
         if: inputs.mode == 'ios17'
@@ -111,8 +111,12 @@ jobs:
           for result in build/TestDerivedData-*/Logs/Test/*.xcresult; do
             [[ -d "$result" ]] || continue
             found=true
-            xcrun xcresulttool get test-results summary --path "$result" |
-              jq -er 'select(.totalTestCount > 0) | "Passed \(.passedTests), failed \(.failedTests), skipped \(.skippedTests)"' >> "$GITHUB_STEP_SUMMARY"
+            summary="$RUNNER_TEMP/test-summary.json"
+            xcrun xcresulttool get test-results summary --path "$result" > "$summary"
+            jq -er 'select(.totalTestCount > 0) | "Passed \(.passedTests), failed \(.failedTests), skipped \(.skippedTests)"' "$summary" >> "$GITHUB_STEP_SUMMARY"
+            # Make failing test names visible without exposing fixture data or UI dumps.
+            jq -r '[.testFailures[]? | .testIdentifierString // .testName] | unique[] |
+              gsub("[^A-Za-z0-9_./()]"; "_") | "::error title=XCTest failure::\(.)"' "$summary"
           done
           [[ "$found" == true ]]
       - name: Collect test diagnostics
@@ -138,7 +142,7 @@ jobs:
 
       - name: Upload test diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: RepoShell-diagnostics-${{ matrix.suite }}
           path: |
@@ -165,11 +169,11 @@ jobs:
           if [[ "$BUILD" == false ]]; then exit 0; fi
           [[ "$BUILD" == true && "$ARCHIVE" == success ]] || exit 1
           [[ "$MODE" == build-only || "$TESTS" == success ]] || exit 1
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: needs.tests.result == 'success'
         with:
           name: RepoShell-untested-ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: needs.tests.result == 'success'
         with:
           name: RepoShell-unsigned-ipa

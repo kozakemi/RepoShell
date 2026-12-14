@@ -47,7 +47,7 @@ sh scripts/test-host-policies.sh
 python3 scripts/check-localizations.py
 ```
 
-The full suite needs Xcode 26 or 27 with an iOS 18+ simulator installed, plus
+The full suite needs Xcode 26 or 27 with an iOS 17+ simulator installed, plus
 SwiftPM access to the package cache. CI runs the same commands on macOS; see
 [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml).
 

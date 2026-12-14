@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
-    <img src="assets/banner.png" alt="RepoShell — native Git and a persistent offline Linux shell for iPhone and iPad" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png?v=ios17">
+    <img src="assets/banner.png?v=ios17" alt="RepoShell — native Git and a persistent offline Linux shell for iPhone and iPad" width="100%">
   </picture>
 </p>
 
 <p align="center">
   <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
   <img alt="License GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
-  <img alt="Platform iOS 18 or later" src="https://img.shields.io/badge/platform-iOS%2018%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
+  <img alt="Platform iOS 17 or later" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 or 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
 </p>
 
@@ -32,7 +32,7 @@
 <p align="center">
   <strong>Source build</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#install-options">Install in three steps →</a>
   <br>
-  <small>iOS 17 builds are experimental. If the iOS 17 simulator denies File Provider registration, open Files → On My iPhone → RepoShell → repositories.</small>
+  <small>If an iOS 17 simulator denies File Provider registration, open Files → On My iPhone → RepoShell → repositories.</small>
 </p>
 
 ## Gallery
@@ -59,7 +59,7 @@
 | --- | --- |
 | <img src="docs/images/readme/duo-repo.png" width="380" alt="RepoShell home screen on iPhone Duo listing repositories with branch, sync state and search"> | <img src="docs/images/readme/duo-markdown.png" width="380" alt="Rendered Markdown route guide in RepoShell on iPhone Duo with a table, task list and file actions"> |
 
-Captured from the running app and a local sample repository on iPhone 16 Pro (iOS 27.2), iPhone Duo (iOS 27.1) and iPad Pro 13-inch M4 (iPadOS 18.0) simulators. The interface is localized in English and Simplified Chinese.
+Captured from the running app and a local sample repository on iPhone 16 Pro (iOS 27.2), iPhone Duo (iOS 27.1) and iPad Pro 13-inch M4 (iPadOS 18.0) simulators. The interface is localized in English and Simplified Chinese. The app supports iOS and iPadOS 17.0 or later.
 
 ## Features
 
@@ -82,7 +82,7 @@ Captured from the running app and a local sample repository on iPhone 16 Pro (iO
 
 | Spec | Detail |
 | --- | --- |
-| **Platform** | iPhone and iPad · iOS / iPadOS 18.0 or later |
+| **Platform** | iPhone and iPad · iOS / iPadOS 17.0 or later |
 | **Built with** | SwiftUI, libgit2 1.8.7, libssh2 1.11.1, OpenSSL 3.5.9 |
 | **Shell** | iSH-based Linux runtime with Git, Vim and nano; worktree mounted at `/shared` |
 | **Languages** | App UI: English and Simplified Chinese. README: English, Chinese and Japanese |

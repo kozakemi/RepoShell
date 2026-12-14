@@ -38,7 +38,7 @@
     </g>
     <g transform="translate(540 314)">
       <rect width="210" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.72" stroke="#C9C0B2"/>
-      <text x="105" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#274B4F">iOS 18+</text>
+      <text x="105" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#274B4F">iOS 17+</text>
     </g>
     <g transform="translate(774 314)">
       <rect width="210" height="44" rx="22" fill="#FFFFFF" fill-opacity="0.72" stroke="#C9C0B2"/>

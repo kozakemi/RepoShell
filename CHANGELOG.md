@@ -24,6 +24,8 @@ All notable changes to RepoShell are recorded here. The format follows
   banners; each README now uses the banner for its own language.
 - The showcase now switches between English, Simplified Chinese and Japanese,
   and its light theme uses a cool blue-grey surface instead of warm paper.
+- Minimum deployment target is now iOS / iPadOS 17.0; the iOS 17 build is no
+  longer described as experimental in the README or showcase.
 
 ### Added
 

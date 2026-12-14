@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-ja-light.png">
-    <img src="assets/banner-ja.png" alt="RepoShell — iPhone と iPad のためのネイティブ Git と常駐オフライン Linux シェル" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-ja-light.png?v=ios17">
+    <img src="assets/banner-ja.png?v=ios17" alt="RepoShell — iPhone と iPad のためのネイティブ Git と常駐オフライン Linux シェル" width="100%">
   </picture>
 </p>
 
 <p align="center">
   <img alt="バージョン 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
   <img alt="ライセンス GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
-  <img alt="対応プラットフォーム iOS 18 以降" src="https://img.shields.io/badge/platform-iOS%2018%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
+  <img alt="対応プラットフォーム iOS 17 以降" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 / 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
 </p>
 
@@ -32,7 +32,7 @@
 <p align="center">
   <strong>ソースからビルド</strong> · iOS 17+ · Xcode 26 / 27 · <a href="#インストール">3 ステップで開始 →</a>
   <br>
-  <small>iOS 17 向けビルドは検証中です。iOS 17 シミュレータで File Provider の登録が拒否された場合は、「ファイル」→「この iPhone 内」→ RepoShell → repositories を開いてください。</small>
+  <small>iOS 17 シミュレータで File Provider の登録が拒否された場合は、「ファイル」→「この iPhone 内」→ RepoShell → repositories を開いてください。</small>
 </p>
 
 ## ギャラリー
@@ -59,7 +59,7 @@
 | --- | --- |
 | <img src="docs/images/readme/duo-repo.png" width="380" alt="iPhone Duo の RepoShell ホーム画面。ブランチ、同期状態、検索欄を含むリポジトリ一覧"> | <img src="docs/images/readme/duo-markdown.png" width="380" alt="iPhone Duo の RepoShell で Markdown のルートガイドをプレビュー。表、タスクリスト、ファイル操作を表示"> |
 
-実行中のアプリとローカルのサンプルリポジトリから取得した画面です。iPhone 16 Pro（iOS 27.2）、iPhone Duo（iOS 27.1）、iPad Pro 13 インチ M4（iPadOS 18.0）のシミュレータで撮影しました。アプリ本体の UI は英語と簡体字中国語に対応しています。
+実行中のアプリとローカルのサンプルリポジトリから取得した画面です。iPhone 16 Pro（iOS 27.2）、iPhone Duo（iOS 27.1）、iPad Pro 13 インチ M4（iPadOS 18.0）のシミュレータで撮影しました。アプリ本体の UI は英語と簡体字中国語に対応しています。アプリは iOS / iPadOS 17.0 以降に対応しています。
 
 ## 機能
 
@@ -82,7 +82,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| **プラットフォーム** | iPhone と iPad · iOS / iPadOS 18.0 以降 |
+| **プラットフォーム** | iPhone と iPad · iOS / iPadOS 17.0 以降 |
 | **構成** | SwiftUI、libgit2 1.8.7、libssh2 1.11.1、OpenSSL 3.5.9 |
 | **シェル** | iSH ベースの Linux ランタイム。Git・Vim・nano を含み、ワークツリーは `/shared` にマウント |
 | **言語** | アプリ UI は英語と簡体字中国語。README は英語・簡体字中国語・日本語 |

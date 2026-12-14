@@ -91,9 +91,13 @@ final class SpacingPageQATests: XCTestCase {
         app.launchArguments = ["--gesture-qa", "--file-operations-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         func row(_ name: String) -> XCUIElement { app.staticTexts[name].firstMatch }
+        func ready(_ element: XCUIElement) -> XCUIElement {
+            let visible = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 15), .completed, app.debugDescription)
+            return element
+        }
         func menu(_ name: String, action: String) {
-            XCTAssertTrue(row(name).waitForExistence(timeout: 15), app.debugDescription)
-            row(name).press(forDuration: 1.1)
+            ready(row(name)).press(forDuration: 1.1)
             XCTAssertTrue(app.buttons[action].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
             if name == "gesture.md" && action == "Copy" { capture("File actions", app) }
             app.buttons[action].firstMatch.tap()
@@ -114,19 +118,26 @@ final class SpacingPageQATests: XCTestCase {
             field.tap()
             let value = field.value as? String ?? ""
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count) + newName)
-            app.buttons["Rename"].firstMatch.tap()
+            let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", newName), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 10), .completed, app.debugDescription)
+            ready(app.navigationBars["Rename"].buttons["Rename"]).tap()
             XCTAssertTrue(row(newName).waitForExistence(timeout: 10), app.debugDescription)
         }
         func remove(_ name: String) {
             menu(name, action: "Delete")
-            let confirm = app.buttons["Delete"].firstMatch
-            XCTAssertTrue(confirm.waitForExistence(timeout: 5), app.debugDescription)
-            confirm.tap()
-            XCTAssertFalse(row(name).waitForExistence(timeout: 4), app.debugDescription)
+            // The context menu and confirmation sheet both contain a Delete button.
+            // XCTest reports the dialog as Other on iOS 17 and Sheet on iOS 26.
+            let sheet = app.descendants(matching: .any).matching(identifier: "Delete this item?")
+                .containing(.button, identifier: "Delete").firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(sheet.staticTexts[name].waitForExistence(timeout: 5), app.debugDescription)
+            ready(sheet.buttons["Delete"]).tap()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(row(name).waitForNonExistence(timeout: 10), app.debugDescription)
         }
         XCTAssertTrue(row("gesture.md").waitForExistence(timeout: 20), app.debugDescription)
         menu("gesture.md", action: "Copy")
-        row("Destination").tap()
+        ready(row("Destination")).tap()
         paste("Paste")
         XCTAssertTrue(row("gesture.md").waitForExistence(timeout: 10), app.debugDescription)
         rename("gesture.md", to: "renamed.md")
@@ -136,10 +147,10 @@ final class SpacingPageQATests: XCTestCase {
         XCTAssertTrue(row("renamed.md").waitForExistence(timeout: 10), app.debugDescription)
         remove("renamed.md")
         menu("Folder", action: "Copy")
-        row("Destination").tap()
+        ready(row("Destination")).tap()
         paste("Paste")
         XCTAssertTrue(row("Folder").waitForExistence(timeout: 10), app.debugDescription)
-        row("Folder").tap()
+        ready(row("Folder")).tap()
         XCTAssertTrue(row("inside.txt").waitForExistence(timeout: 10), app.debugDescription)
         back()
         rename("Folder", to: "Renamed Folder")

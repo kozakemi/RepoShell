@@ -29,7 +29,7 @@
   <text x="90" y="414" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="25" letter-spacing="-0.2" fill="#9FC9CB">Native Git and a persistent Linux shell for iPhone and iPad.</text>
   <g transform="translate(88 500)">
     <rect width="210" height="46" rx="23" fill="#0E3338" stroke="#2A656B"/>
-    <text x="105" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#D7E8E8">iOS 18+</text>
+    <text x="105" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#D7E8E8">iOS 17+</text>
   </g>
   <g transform="translate(318 500)">
     <rect width="210" height="46" rx="23" fill="#0E3338" stroke="#2A656B"/>
