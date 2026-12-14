@@ -129,6 +129,15 @@ import RepoShellIsh
         guard phase == .running, let id = job?.token else { return }
         TerminalRuntime.input.async { _ = gp_ish_interrupt(id) }
     }
+    func clearScreen() {
+        if phase == .running {
+            send([0x0C][...])
+        }
+    }
+    func pasteFromClipboard() {
+        guard phase == .running, let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        send(Array(text.utf8)[...])
+    }
     func send(_ data: ArraySlice<UInt8>) {
         guard phase == .running, visible, foreground, let id = job?.token else { return }
         let bytes = Array(data)
@@ -169,7 +178,10 @@ struct RepositoryTerminalView: View {
     @AppStorage(TerminalFontFamily.storageKey) private var storedFontFamily = TerminalFontFamily.system.rawValue
     @AppStorage(TerminalTheme.storageKey) private var storedThemeID = TerminalTheme.system.id
     @State private var showTerminalSettings = false
+    @State private var endedBannerDismissed = false
+    @State private var browser: InAppBrowserDestination?
     @AppStorage(TerminalEnvironmentStore.pendingKey) private var resetPending = false
+    @Environment(\.colorScheme) private var colorScheme
     private var fontSize: CGFloat { CGFloat(TerminalFont.clamped(storedFontSize)) }
     private var fontFamily: TerminalFontFamily { TerminalFontFamily.resolved(id: storedFontFamily) }
     private var theme: TerminalTheme { TerminalTheme.resolved(id: storedThemeID) }
@@ -189,17 +201,34 @@ struct RepositoryTerminalView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityIdentifier("terminal.preparing")
+            } else if model.requiresRestart && model.error == nil {
+                Text("Close and reopen RepoShell to restart the terminal.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("terminal.restartRequired")
             }
             if let error = model.error {
                 Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            TerminalSurface(model: model, fontSize: fontSize, fontFamily: fontFamily, theme: theme)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(alignment: .bottom) { endedBanner }
+            TerminalSurface(
+                model: model,
+                fontSize: fontSize,
+                fontFamily: fontFamily,
+                theme: theme,
+                onOpenLink: { url in
+                    browser = InAppBrowserDestination(url: url)
+                }
+            )
+            .padding(6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(theme.resolvedBackground(for: colorScheme)))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(alignment: .bottom) { endedBanner }
         }
         .padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
+        .onChange(of: model.exited) { _, exited in
+            if !exited { endedBannerDismissed = false }
+        }
         .onDisappear {
             DispatchQueue.main.async { [weak model] in _ = model?.surface?.resignFirstResponder() }
         }
@@ -210,11 +239,14 @@ struct RepositoryTerminalView: View {
                 themeID: $storedThemeID
             )
         }
+        .sheet(item: $browser) { destination in
+            InAppBrowser(url: destination.url) { browser = nil }.ignoresSafeArea()
+        }
     }
 
     @ViewBuilder
     private var endedBanner: some View {
-        if model.exited && model.phase == .stopped {
+        if model.exited && model.phase == .stopped && !endedBannerDismissed {
             HStack(spacing: 12) {
                 Label {
                     Text("Session ended").accessibilityIdentifier("terminal.ended")
@@ -227,6 +259,16 @@ struct RepositoryTerminalView: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("terminal.restart")
                 }
+                Button {
+                    endedBannerDismissed = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("terminal.ended.dismiss")
+                .accessibilityLabel(Text("Dismiss"))
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -245,6 +287,41 @@ struct RepositoryTerminalView: View {
                     .accessibilityIdentifier("terminal.branch")
             }
             Spacer(minLength: 8)
+            if model.phase == .running {
+                Button {
+                    model.interrupt()
+                } label: {
+                    Image(systemName: "stop.circle")
+                }
+                .accessibilityIdentifier("terminal.interrupt")
+                .accessibilityLabel(Text("Interrupt"))
+            }
+            Menu {
+                Button {
+                    model.pasteFromClipboard()
+                } label: {
+                    Label("Paste", systemImage: "doc.on.clipboard")
+                }
+                .disabled(model.phase != .running)
+                Button {
+                    model.clearScreen()
+                } label: {
+                    Label("Clear", systemImage: "eraser")
+                }
+                .disabled(model.phase != .running)
+                if model.exited && model.phase == .stopped && canRestart {
+                    Divider()
+                    Button {
+                        model.start(repo: repo)
+                    } label: {
+                        Label("Restart", systemImage: "arrow.clockwise")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityIdentifier("terminal.more")
+            .accessibilityLabel(Text("Terminal Actions"))
             // The keyboard covers the tab bar while the terminal has focus, and the keyboard's own
             // toggle only switches layouts, so this is the way back to the tabs. With the keyboard
             // away it brings it back, rather than sitting there doing nothing.
@@ -281,6 +358,36 @@ final class PagedTerminalView: TerminalView {
     var requestedFontSize: CGFloat = CGFloat(TerminalFont.fallback)
     var requestedFontFamily: TerminalFontFamily = .system
     private var appliedFontFamily: TerminalFontFamily = .system
+    private var pinchBaseFontSize: CGFloat?
+    private lazy var pinchGesture: UIPinchGestureRecognizer = {
+        UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+    }()
+
+    func installPinchGestureIfNeeded() {
+        if pinchGesture.view !== self {
+            addGestureRecognizer(pinchGesture)
+        }
+    }
+
+    @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+        switch recognizer.state {
+        case .began:
+            pinchBaseFontSize = requestedFontSize
+        case .changed, .ended:
+            let base = pinchBaseFontSize ?? requestedFontSize
+            let scaled = TerminalFont.clamped(Double((base * recognizer.scale).rounded()))
+            if abs(Double(requestedFontSize) - scaled) >= 0.5 {
+                requestedFontSize = CGFloat(scaled)
+                applyRequestedFontIfNeeded()
+                UserDefaults.standard.set(scaled, forKey: TerminalFont.storageKey)
+            }
+            if recognizer.state == .ended { pinchBaseFontSize = nil }
+        case .cancelled, .failed:
+            pinchBaseFontSize = nil
+        default:
+            break
+        }
+    }
 
     func applyRequestedFontIfNeeded() {
         let clampedSize = max(requestedFontSize, CGFloat(TerminalFont.minimum))
@@ -312,11 +419,13 @@ struct TerminalSurface: UIViewRepresentable {
     var fontSize: CGFloat
     var fontFamily: TerminalFontFamily = .system
     var theme: TerminalTheme = .system
+    var onOpenLink: ((URL) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
 
     func makeUIView(context: Context) -> TerminalView {
         let view = model.terminalSurface()
         view.terminalDelegate = context.coordinator
+        context.coordinator.onOpenLink = onOpenLink
         view.isDirectionalLockEnabled = true
         view.alwaysBounceVertical = true
         view.showsVerticalScrollIndicator = true
@@ -330,6 +439,7 @@ struct TerminalSurface: UIViewRepresentable {
         if let paged = view as? PagedTerminalView {
             paged.requestedFontSize = fontSize
             paged.requestedFontFamily = fontFamily
+            paged.installPinchGestureIfNeeded()
             paged.applyRequestedFontIfNeeded()
         }
         applyTheme(to: view)
@@ -339,6 +449,7 @@ struct TerminalSurface: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: TerminalView, context: Context) {
+        context.coordinator.onOpenLink = onOpenLink
         if let paged = view as? PagedTerminalView {
             paged.requestedFontSize = fontSize
             paged.requestedFontFamily = fontFamily
@@ -355,18 +466,25 @@ struct TerminalSurface: UIViewRepresentable {
         view.setNeedsLayout()
     }
     private func applyTheme(to view: TerminalView) {
-        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
-        let bg = theme.isSystem ? theme.background.resolvedColor(with: traits) : theme.background
-        let fg = theme.isSystem ? theme.foreground.resolvedColor(with: traits) : theme.foreground
-        let cursor = theme.isSystem ? theme.cursor.resolvedColor(with: traits) : theme.cursor
+        let bg = theme.resolvedBackground(for: colorScheme)
+        let fg = theme.resolvedForeground(for: colorScheme)
+        let cursor = theme.resolvedCursor(for: colorScheme)
         view.nativeBackgroundColor = bg
         view.nativeForegroundColor = fg
         view.backgroundColor = bg
         view.layer.backgroundColor = bg.cgColor
         view.caretColor = cursor
-        view.installColors(theme.ansiColors)
+        view.installColors(theme.resolvedAnsiColors(for: colorScheme))
+        let appearance = theme.resolvedKeyboardAppearance(for: colorScheme)
+        if view.keyboardAppearance != appearance {
+            view.keyboardAppearance = appearance
+            if view.isFirstResponder {
+                view.reloadInputViews()
+            }
+        }
     }
     static func dismantleUIView(_ view: TerminalView, coordinator: Coordinator) {
+        coordinator.onOpenLink = nil
         if view.terminalDelegate === coordinator { view.terminalDelegate = nil }
     }
     func makeCoordinator() -> Coordinator { Coordinator(model) }
@@ -374,13 +492,19 @@ struct TerminalSurface: UIViewRepresentable {
         weak var model: RepositoryTerminalModel?
         var appliedThemeID: String?
         var appliedColorScheme: ColorScheme?
+        var onOpenLink: ((URL) -> Void)?
         init(_ model: RepositoryTerminalModel) { self.model = model }
         func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) { model?.resize(rows: newRows, cols: newCols) }
         func send(source: TerminalView, data: ArraySlice<UInt8>) { model?.send(data) }
         func setTerminalTitle(source: TerminalView, title: String) { /* untrusted title is not used as UI or a path */ }
         func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
         func scrolled(source: TerminalView, position: Double) {}
-        func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {}
+        func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+            guard let url = URL(string: link),
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else { return }
+            onOpenLink?(url)
+        }
         func clipboardCopy(source: TerminalView, content: Data) { /* OSC 52 cannot change the host clipboard */ }
         func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
     }

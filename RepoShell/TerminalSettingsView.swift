@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftTerm
 import UIKit
 
 /// iSH-style Terminal Settings sheet for configuring font family, font size, and color theme.
@@ -46,11 +47,7 @@ struct TerminalSettingsSheet: View {
     }
 
     private var previewRowBackground: some View {
-        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
-        let bg = selectedTheme.isSystem
-            ? selectedTheme.background.resolvedColor(with: traits)
-            : selectedTheme.background
-        return Color(bg)
+        SwiftUI.Color(selectedTheme.resolvedBackground(for: colorScheme))
     }
 
     private var fontSection: some View {
@@ -130,12 +127,12 @@ struct TerminalSettingsSheet: View {
         }
     }
 
-    private func themeSwatches(_ palette: [Color]) -> some View {
+    private func themeSwatches(_ palette: [SwiftUI.Color]) -> some View {
         HStack(spacing: 3) {
             ForEach(Array(palette.prefix(5).enumerated()), id: \.offset) { _, color in
                 Circle()
                     .fill(color)
-                    .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+                    .overlay(Circle().stroke(SwiftUI.Color.primary.opacity(0.15), lineWidth: 0.5))
                     .frame(width: 12, height: 12)
             }
         }
@@ -153,7 +150,6 @@ struct TerminalFontPreview: UIViewRepresentable {
     func makeUIView(context: Context) -> UILabel {
         let label = UILabel()
         label.accessibilityIdentifier = "terminal.font.preview"
-        label.text = "\u{e725} main  /shared $ git status"
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = false
         label.textAlignment = .left
@@ -166,11 +162,40 @@ struct TerminalFontPreview: UIViewRepresentable {
     }
 
     private func apply(to label: UILabel) {
-        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
-        let bg = theme.isSystem ? theme.background.resolvedColor(with: traits) : theme.background
-        let fg = theme.isSystem ? theme.foreground.resolvedColor(with: traits) : theme.foreground
-        label.font = family.font(size: size)
+        let bg = theme.resolvedBackground(for: colorScheme)
+        let fg = theme.resolvedForeground(for: colorScheme)
+        let ansi = theme.resolvedAnsiColors(for: colorScheme)
+        let uiFont = family.font(size: size)
+
+        let cyan = uiColor(ansi[6])
+        let green = uiColor(ansi[2])
+        let yellow = uiColor(ansi[3])
+
+        let text = NSMutableAttributedString()
+        func append(_ string: String, color: UIColor) {
+            text.append(NSAttributedString(string: string, attributes: [
+                .font: uiFont,
+                .foregroundColor: color,
+            ]))
+        }
+
+        append("\u{e725} main", color: cyan)
+        append("  /shared", color: yellow)
+        append(" $", color: green)
+        append(" git status", color: fg)
+
+        label.font = uiFont
         label.textColor = fg
         label.backgroundColor = bg
+        label.attributedText = text
+    }
+
+    private func uiColor(_ color: SwiftTerm.Color) -> UIColor {
+        UIColor(
+            red: CGFloat(color.red) / 65535.0,
+            green: CGFloat(color.green) / 65535.0,
+            blue: CGFloat(color.blue) / 65535.0,
+            alpha: 1.0
+        )
     }
 }

@@ -6,7 +6,7 @@ enum TerminalFont {
     static let storageKey = "terminal.fontSize"
     static let minimum = 1.0
     static let maximum = 24.0
-    static let fallback = 10.0
+    static let fallback = 8.0
 
     static func clamped(_ value: Double) -> Double {
         min(max(value, minimum), maximum)
@@ -203,6 +203,44 @@ struct TerminalTheme: Identifiable, Equatable {
         0x2E3436, 0xCC0000, 0x4E9A06, 0xC4A000, 0x3465A4, 0x75507B, 0x06989A, 0xD3D7CF,
         0x555753, 0xEF2929, 0x8AE234, 0xFCE94F, 0x729FCF, 0xAD7FA8, 0x34E2E2, 0xEEEEEC,
     ].map(swiftTermColor(hex:))
+
+    /// High-contrast ANSI palette for light-mode System theme so bright yellow/green/cyan remain legible.
+    private static let lightSystemAnsiPalette: [SwiftTerm.Color] = [
+        0x1F2328, 0xCF222E, 0x1A7F37, 0x9A6700, 0x0969DA, 0x8250DF, 0x1B7C83, 0x6E7781,
+        0x57606A, 0xA40E26, 0x116329, 0x7D4E00, 0x0550AE, 0x6639BA, 0x136067, 0x24292F,
+    ].map(swiftTermColor(hex:))
+
+    func resolvedBackground(for colorScheme: ColorScheme) -> UIColor {
+        guard isSystem else { return background }
+        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        return background.resolvedColor(with: traits)
+    }
+
+    func resolvedForeground(for colorScheme: ColorScheme) -> UIColor {
+        guard isSystem else { return foreground }
+        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        return foreground.resolvedColor(with: traits)
+    }
+
+    func resolvedCursor(for colorScheme: ColorScheme) -> UIColor {
+        guard isSystem else { return cursor }
+        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        return cursor.resolvedColor(with: traits)
+    }
+
+    func resolvedAnsiColors(for colorScheme: ColorScheme) -> [SwiftTerm.Color] {
+        if isSystem && colorScheme == .light {
+            return Self.lightSystemAnsiPalette
+        }
+        return ansiColors
+    }
+
+    func resolvedKeyboardAppearance(for colorScheme: ColorScheme) -> UIKeyboardAppearance {
+        if isSystem {
+            return colorScheme == .dark ? .dark : .light
+        }
+        return isDark ? .dark : .light
+    }
 
     private static func makeTheme(
         id: String,
