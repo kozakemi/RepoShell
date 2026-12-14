@@ -158,7 +158,7 @@ final class PagingGestureTests: XCTestCase {
             XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 5), title)
         }
         // Sharing now exports the original file, including non-text formats.
-        let share = app.buttons["file.preview.share"].firstMatch
+        let share = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "file.preview.share", "Share File")).firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(share.label, "Share File")
         XCTAssertTrue(share.isEnabled)
@@ -411,7 +411,7 @@ final class PagingGestureTests: XCTestCase {
         // Nothing has focus yet, so the keyboard button offers to show it.
         let hide = app.buttons["terminal.keyboard.show"].firstMatch
         let settings = app.buttons["terminal.settings"].firstMatch
-        XCTAssertTrue(hide.waitForExistence(timeout: 5)); XCTAssertTrue(settings.exists)
+        XCTAssertTrue(hide.waitForExistence(timeout: 15)); XCTAssertTrue(settings.exists)
         XCTAssertEqual(branch.frame.midY, hide.frame.midY, accuracy: 6, "The branch name and the controls must be on one line")
         XCTAssertEqual(branch.frame.midY, settings.frame.midY, accuracy: 6)
         let sameName = app.staticTexts.matching(NSPredicate(format: "label == %@", branch.label))

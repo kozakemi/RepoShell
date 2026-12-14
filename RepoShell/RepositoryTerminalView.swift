@@ -328,7 +328,7 @@ struct RepositoryTerminalView: View {
             Button {
                 model.toggleKeyboard()
             } label: {
-                Image(systemName: model.keyboardFocused ? "keyboard.chevron.compact.down" : "keyboard")
+                Image(systemName: model.keyboardFocused ? "chevron.down.circle" : "keyboard")
             }
             .disabled(!model.keyboardFocused && model.phase != .running)
             .accessibilityIdentifier(model.keyboardFocused ? "terminal.keyboard.hide" : "terminal.keyboard.show")
