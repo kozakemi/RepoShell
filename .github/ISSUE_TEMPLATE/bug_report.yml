@@ -7,8 +7,7 @@ body:
     attributes:
       value: |
         Thanks for the report. Please do not include credentials, private
-        repository contents or personal data. Security issues go through
-        [SECURITY.md](../../SECURITY.md), not this form.
+        repository contents or personal data.
   - type: input
     id: version
     attributes:

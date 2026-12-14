@@ -165,7 +165,6 @@ python3 scripts/check-localizations.py
 ## コミュニティ
 
 - **不具合・要望：** リポジトリの GitHub Issues に、バージョン、端末、再現手順、機密情報を除いたサンプルリポジトリを添えて投稿してください。
-- **セキュリティ：** 公開 Issue は作らず、[SECURITY.md](SECURITY.md) に従ってリポジトリホストの非公開アドバイザリを使ってください。
 - **コントリビュート：** ビルド・テスト・PR のルールは [CONTRIBUTING.md](CONTRIBUTING.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) にあります。
 - **プロジェクトサイト** · [RepoShell GitHub Pages](https://kozakemi.github.io/RepoShell/)
 

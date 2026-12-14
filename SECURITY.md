@@ -13,19 +13,13 @@ reports about credential handling and the file provider.
 
 ## Reporting a vulnerability
 
-Do **not** open a public issue, discussion or pull request for a vulnerability.
+Open an issue on the repository's GitHub Issues tab (or use GitHub's
+**Security → Report a vulnerability** flow if you prefer private reporting):
 
-1. Use the repository host's private security advisory flow (on GitHub:
-   **Security → Report a vulnerability**).
-2. If private reporting is not enabled on the host, contact the maintainer
-   privately using the address in the latest commit and include `RepoShell
-   security` in the subject.
-3. Include the app version and commit, iOS/iPadOS version, device or simulator,
+1. Include the app version and commit, iOS/iPadOS version, device or simulator,
    reproduction steps, and the impact you believe is possible. A proof of
    concept or a failing test is helpful.
-4. Give us a reasonable window to investigate before public disclosure; we aim
-   to acknowledge a report within seven days and to agree on a disclosure date
-   with you.
+2. We aim to acknowledge reports within seven days.
 
 Please do not include live credentials, private repositories or personal data in
 a report. Use disposable fixtures.

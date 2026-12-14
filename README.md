@@ -165,7 +165,6 @@ The suite grew after that recorded run; run `./scripts/test.sh` before quoting a
 ## Community
 
 - **Bugs and feature requests:** open an issue on the repository's GitHub Issues tab and attach the version, device, steps and a redacted sample repository.
-- **Security:** do not open a public issue. Follow [SECURITY.md](SECURITY.md) and use the repository host's private advisory flow.
 - **Contributing:** build, test and pull-request rules are in [CONTRIBUTING.md](CONTRIBUTING.md); changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 - **Project website** · [RepoShell on GitHub Pages](https://kozakemi.github.io/RepoShell/)
 

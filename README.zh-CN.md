@@ -165,7 +165,6 @@ python3 scripts/check-localizations.py
 ## 社区
 
 - **问题与需求：** 在仓库的 GitHub Issues 提交，附上版本、设备、复现步骤和脱敏后的示例仓库。
-- **安全：** 不要开公开 issue，请按 [SECURITY.md](SECURITY.md) 使用仓库托管的私密安全报告流程。
 - **贡献：** 构建、测试和 PR 规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 - **项目网站** · [RepoShell GitHub Pages](https://kozakemi.github.io/RepoShell/)
 

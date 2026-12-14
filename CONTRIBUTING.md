@@ -69,10 +69,6 @@ current test inventory and the last recorded run.
 4. Link the issue the PR closes, if one exists.
 5. Make sure CI passes; the unsigned IPA job runs the same checks.
 
-## Security
-
-Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
-
 ## License
 
 Contributions are accepted under the [GNU General Public License v3.0](LICENSE).
