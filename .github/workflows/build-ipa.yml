@@ -80,12 +80,14 @@ jobs:
   tests:
     needs: checks
     if: needs.checks.outputs.build == 'true' && inputs.mode != 'build-only'
-    runs-on: macos-15
+    # Keep the legacy runtime on macOS 15. Queue the two longer UI jobs first.
+    runs-on: ${{ inputs.mode == 'ios17' && 'macos-15' || 'macos-26' }}
     timeout-minutes: ${{ inputs.mode == 'ios17' && 75 || 45 }}
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.mode == 'ios17' && '["all"]' || '["unit","ui-files","ui-workflows"]') }}
+        suite: ${{ fromJSON(inputs.mode == 'ios17' && '["all"]' || '["ui-workflows","ui-files","unit"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/ios
