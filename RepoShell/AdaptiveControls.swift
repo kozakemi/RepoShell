@@ -36,6 +36,34 @@ extension EnvironmentValues {
     }
 }
 
+/// Rebuilds the repository navigation stack so it ends at the given relative folder path
+/// (`""` returns to the root folder). Nil outside a repository stack, where breadcrumbs stay static.
+struct NavigateToFolder {
+    let action: (String) -> Void
+    func callAsFunction(_ directory: String) { action(directory) }
+
+    /// Converts a slash-separated relative path (e.g. `"a/b/c"`) into cumulative `FileRoute.folder` entries.
+    static func folderRoutes(for directory: String) -> [FileRoute] {
+        let parts = directory.split(separator: "/").map(String.init)
+        var current = ""
+        return parts.map { part in
+            current = current.isEmpty ? part : current + "/" + part
+            return .folder(path: current, name: part)
+        }
+    }
+}
+
+private struct NavigateToFolderKey: EnvironmentKey {
+    static let defaultValue: NavigateToFolder? = nil
+}
+
+extension EnvironmentValues {
+    var navigateToFolder: NavigateToFolder? {
+        get { self[NavigateToFolderKey.self] }
+        set { self[NavigateToFolderKey.self] = newValue }
+    }
+}
+
 struct RepositoryDetailNavigation<Content: View>: View {
     let selection: String?
     @ViewBuilder var content: () -> Content
@@ -56,12 +84,21 @@ private struct RepositoryNavigationHost<Content: View>: View {
         let pathBinding = $path
         // Navigation callbacks need only the path, so they do not keep the repository view alive.
         let openFileRoute = OpenFileRoute { pathBinding.wrappedValue.append($0) }
+        let navigateToFolder = NavigateToFolder { directory in
+            var next = NavigationPath()
+            for route in NavigateToFolder.folderRoutes(for: directory) {
+                next.append(route)
+            }
+            pathBinding.wrappedValue = next
+        }
         NavigationStack(path: pathBinding) {
             content()
                 .environment(\.openFileRoute, openFileRoute)
+                .environment(\.navigateToFolder, navigateToFolder)
         }
         .environment(\.popToTopLevel, PopToTopLevel { pathBinding.wrappedValue = NavigationPath() })
         .environment(\.openFileRoute, openFileRoute)
+        .environment(\.navigateToFolder, navigateToFolder)
     }
 }
 

@@ -30,6 +30,7 @@ struct RepoDetailView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.openFileRoute) private var openFileRoute
+    @Environment(\.navigateToFolder) private var navigateToFolder
     let name: String
 
     @State private var restorePlan: FileRestorePlan?
@@ -330,6 +331,7 @@ struct RepoDetailView: View {
             }
             // A split view can present these destinations outside the stack's environment.
             .environment(\.openFileRoute, openFileRoute)
+            .environment(\.navigateToFolder, navigateToFolder)
         }
     }
 
@@ -1204,6 +1206,7 @@ private struct FileBrowser: View {
     @State private var renameText = ""
     @State private var deleteEntry: WorkEntry?
     @Environment(\.popToTopLevel) private var popToTopLevel
+    @Environment(\.navigateToFolder) private var navigateToFolder
 
     var body: some View {
         Group {
@@ -1358,16 +1361,32 @@ private struct FileBrowser: View {
         let parts = directory.split(separator: "/").map(String.init)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
-                Image(systemName: "folder")
-                    .font(.caption2)
-                Text(repo.lastPathComponent)
+                breadcrumbRootButton
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     Image(systemName: "chevron.right")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
-                    Text(part)
-                        .fontWeight(index == parts.count - 1 ? .semibold : .regular)
-                        .foregroundStyle(index == parts.count - 1 ? .primary : .secondary)
+                    if index == parts.count - 1 {
+                        Text(part)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    } else if let navigateToFolder {
+                        let targetPath = parts.prefix(index + 1).joined(separator: "/")
+                        Button {
+                            navigateToFolder(targetPath)
+                        } label: {
+                            Text(part)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Text(part)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
             .font(.caption)
@@ -1375,8 +1394,30 @@ private struct FileBrowser: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }
+        .defaultScrollAnchor(.trailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bar)
+    }
+
+    @ViewBuilder
+    private var breadcrumbRootButton: some View {
+        let label = HStack(spacing: 4) {
+            Image(systemName: "folder")
+                .font(.caption2)
+            Text(repo.lastPathComponent)
+                .lineLimit(1)
+        }
+        .contentShape(Rectangle())
+
+        if let popToTopLevel {
+            Button { popToTopLevel() } label: { label }
+                .buttonStyle(.plain)
+        } else if let navigateToFolder {
+            Button { navigateToFolder("") } label: { label }
+                .buttonStyle(.plain)
+        } else {
+            label
+        }
     }
 
     private func clipboardBar(_ clipboard: RepoStore.FileClipboard) -> some View {

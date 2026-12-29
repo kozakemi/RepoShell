@@ -188,4 +188,17 @@ final class AdaptiveLayoutTests: XCTestCase {
         }
         XCTAssertNotEqual(try XCTUnwrap(selection.identities["first"]), first)
     }
+
+    func testNavigateToFolderBuildsCumulativeFolderRoutes() {
+        XCTAssertEqual(NavigateToFolder.folderRoutes(for: ""), [])
+        XCTAssertEqual(NavigateToFolder.folderRoutes(for: "/"), [])
+        XCTAssertEqual(
+            NavigateToFolder.folderRoutes(for: "Sources/UI/Components"),
+            [
+                .folder(path: "Sources", name: "Sources"),
+                .folder(path: "Sources/UI", name: "UI"),
+                .folder(path: "Sources/UI/Components", name: "Components"),
+            ]
+        )
+    }
 }
