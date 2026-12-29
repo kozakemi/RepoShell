@@ -59,6 +59,7 @@ struct RepoDetailView: View {
     @State private var secret = ""
     @State private var savedAccount: String?
     @State private var message = ""
+    @State private var pendingCommitMessage: String?
     @State private var loadError: String?
     @State private var linkedFolder: WorktreeLink.Location?
     @State private var pickFolder = false
@@ -120,6 +121,15 @@ struct RepoDetailView: View {
                 Task { await store.refreshAfterTerminal(repository: repositoryName) }
             }
             terminal.ensureStarted(repo: repoURL, visible: section == 3)
+        }
+        .onChange(of: store.isBusy) { _, busy in
+            if !busy, let pending = pendingCommitMessage {
+                pendingCommitMessage = nil
+                if store.alert == nil {
+                    store.commit(name: name, message: pending)
+                    message = ""
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             terminal.setForeground(phase == .active)
@@ -799,10 +809,8 @@ struct RepoDetailView: View {
                     Spacer()
                     if !trimmedEmpty {
                         Button("Stage All & Commit") {
-                            let commitMessage = message
+                            pendingCommitMessage = message
                             store.stageAll(name: name)
-                            store.commit(name: name, message: commitMessage)
-                            message = ""
                             composerFocused = false
                         }
                         .font(.caption.weight(.medium))
@@ -1368,12 +1376,12 @@ private struct FileBrowser: View {
         HStack(spacing: 10) {
             Image(systemName: clipboard.move ? "scissors" : "doc.on.doc")
                 .foregroundStyle(.secondary)
-            Text((clipboard.path as NSString).lastPathComponent)
+            Text(String(format: String(localized: "Clipboard: %@"), (clipboard.path as NSString).lastPathComponent))
                 .font(.subheadline)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 4)
-            Button(clipboard.move ? "Move Here" : "Paste") {
+            Button(clipboard.move ? String(localized: "Move Item") : String(localized: "Paste Here")) {
                 pasteClipboard(clipboard)
             }
             .buttonStyle(.borderedProminent)
@@ -1386,7 +1394,7 @@ private struct FileBrowser: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Cancel")
+            .accessibilityLabel(Text("Cancel"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -1427,7 +1435,7 @@ private struct FileBrowser: View {
             }.value
             guard !Task.isCancelled else { return }
             entries = loadedEntries
-            statusByPath = Dictionary(uniqueKeysWithValues: loadedStatuses.map { ($0.path, $0) })
+            statusByPath = Dictionary(loadedStatuses.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
             loaded = true
             error = nil
             if directory.isEmpty {
@@ -1511,8 +1519,8 @@ private struct AddFilesMenu: View {
         .alert("File Operation Failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }
-        .alert(createKind == .folder ? "New Folder" : "New File", isPresented: Binding(get: { createKind != nil }, set: { if !$0 { createKind = nil } })) {
-            TextField(createKind == .folder ? "Folder name" : "File name", text: $newItemName)
+        .alert(createKind == .folder ? String(localized: "New Folder") : String(localized: "New File"), isPresented: Binding(get: { createKind != nil }, set: { if !$0 { createKind = nil } })) {
+            TextField(createKind == .folder ? String(localized: "Folder name") : String(localized: "File name"), text: $newItemName)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Create") {
@@ -1782,14 +1790,20 @@ struct DiffTextView: UIViewRepresentable {
     }
 
     private func applyWrap(to view: UITextView) {
+        let wrapChanged = view.textContainer.widthTracksTextView != wrapLines
         view.textContainer.widthTracksTextView = wrapLines
         if wrapLines {
-            let targetWidth = max(view.bounds.width, 1)
+            let inset = view.textContainerInset.left + view.textContainerInset.right
+            let targetWidth = max(view.bounds.width - inset, 1)
             view.textContainer.size = CGSize(width: targetWidth, height: CGFloat.greatestFiniteMagnitude)
             view.alwaysBounceHorizontal = false
         } else {
             view.textContainer.size = CGSize(width: 100_000, height: CGFloat.greatestFiniteMagnitude)
             view.alwaysBounceHorizontal = true
+        }
+        if wrapChanged {
+            view.layoutManager.ensureLayout(for: view.textContainer)
+            view.setNeedsLayout()
         }
     }
 
@@ -2210,7 +2224,7 @@ private struct DiffPage: View {
         .toolbar {
             if let path {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(scope == .worktree ? "Stage" : "Unstage") {
+                    Button(scope == .worktree ? String(localized: "Stage") : String(localized: "Unstage")) {
                         let entry = StatusEntry(
                             path: path,
                             staged: scope == .staged,
@@ -2226,7 +2240,7 @@ private struct DiffPage: View {
                             scope = .worktree
                         }
                     }
-                    .disabled(store.isBusy)
+                    .disabled(store.isBusy || isLoading || (processed.text.isEmpty && images == nil))
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
