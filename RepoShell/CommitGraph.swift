@@ -70,6 +70,11 @@ enum CommitGraph {
 }
 
 struct CommitGraphMark: View {
+    struct Metrics: Equatable {
+        let dotRadius: CGFloat
+        let lineWidth: CGFloat
+    }
+
     var row: CommitGraph.Row
 
     static func drawingWidth(columnCount: Int) -> CGFloat {
@@ -78,10 +83,19 @@ struct CommitGraphMark: View {
         min(CGFloat(max(columnCount, 1)) * 14, 84)
     }
 
+    static func metrics(slotWidth: CGFloat) -> Metrics {
+        let clampedSlot = max(slotWidth, 1)
+        let scale = min(1, clampedSlot / 14)
+        let dotRadius = max(1.5, min(4 * scale, clampedSlot * 0.38))
+        let lineWidth = max(1.0, min(2 * scale, dotRadius * 0.6))
+        return Metrics(dotRadius: dotRadius, lineWidth: lineWidth)
+    }
+
     var body: some View {
         Canvas { context, size in
             let columns = CGFloat(max(row.columnCount, 1))
             let slot = size.width / columns
+            let metrics = Self.metrics(slotWidth: slot)
             let midY = size.height / 2
             func center(_ lane: Int) -> CGFloat { slot * (CGFloat(lane) + 0.5) }
 
@@ -93,7 +107,7 @@ struct CommitGraphMark: View {
                     var path = Path()
                     path.move(to: CGPoint(x: center(lane), y: 0))
                     path.addLine(to: CGPoint(x: center(lane), y: leaves ? size.height : midY))
-                    context.stroke(path, with: .color(color(lane)), lineWidth: 2)
+                    context.stroke(path, with: .color(color(lane)), lineWidth: metrics.lineWidth)
                 } else if leaves && lane == row.lane {
                     // A lane that is born at this commit (for example the second parent
                     // of a merge) is connected by the merge curve. Drawing a second
@@ -101,7 +115,7 @@ struct CommitGraphMark: View {
                     var path = Path()
                     path.move(to: CGPoint(x: center(lane), y: midY))
                     path.addLine(to: CGPoint(x: center(lane), y: size.height))
-                    context.stroke(path, with: .color(color(lane)), lineWidth: 2)
+                    context.stroke(path, with: .color(color(lane)), lineWidth: metrics.lineWidth)
                 }
             }
             for (from, to) in row.merges {
@@ -111,9 +125,14 @@ struct CommitGraphMark: View {
                     to: CGPoint(x: center(to), y: size.height),
                     control: CGPoint(x: center(to), y: midY)
                 )
-                context.stroke(path, with: .color(color(to)), lineWidth: 2)
+                context.stroke(path, with: .color(color(to)), lineWidth: metrics.lineWidth)
             }
-            let dot = CGRect(x: center(row.lane) - 4, y: midY - 4, width: 8, height: 8)
+            let dot = CGRect(
+                x: center(row.lane) - metrics.dotRadius,
+                y: midY - metrics.dotRadius,
+                width: metrics.dotRadius * 2,
+                height: metrics.dotRadius * 2
+            )
             context.fill(Path(ellipseIn: dot), with: .color(color(row.lane)))
         }
         .frame(width: Self.drawingWidth(columnCount: row.columnCount))

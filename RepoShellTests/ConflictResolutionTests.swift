@@ -418,4 +418,51 @@ final class ConflictResolutionTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: repo.appendingPathComponent("saved-content.txt"), encoding: .utf8), "new untracked content\n")
     }
 
+    func testConflictBlobDataReadsLosslessBytesBeyondPreviewLimits() throws {
+        let repo = try repository()
+        let largeTheirs = String(repeating: "theirs-line-", count: 9_000) // > 80_000 chars
+        let binaryTheirs = Data([0x00, 0x01, 0xFF, 0xFE, 0x42, 0x00, 0x7A])
+        let binaryOurs = Data([0x10, 0x20, 0x00, 0x30])
+
+        try GitClient.createBranch(at: repo, name: "feature", checkout: true)
+        try write(largeTheirs, repo, path: "large.txt")
+        try binaryTheirs.write(to: repo.appendingPathComponent("bin.dat"), options: .atomic)
+        try commit(repo, "feature")
+
+        try GitClient.checkout(at: repo, branch: "master")
+        try write("ours-short\n", repo, path: "large.txt")
+        try binaryOurs.write(to: repo.appendingPathComponent("bin.dat"), options: .atomic)
+        try commit(repo, "master")
+
+        try GitClient.mergeBranch(at: repo, branch: "feature", name: author, email: email)
+        let conflicts = try GitClient.operation(at: repo).conflicts
+        let largeConflict = try XCTUnwrap(conflicts.first { $0.path == "large.txt" })
+        let binConflict = try XCTUnwrap(conflicts.first { $0.path == "bin.dat" })
+
+        // conflictPreview truncates at 80_000 chars and returns nil text for binary, whereas conflictBlobData is lossless.
+        let previewLarge = try GitClient.conflictPreview(at: repo, version: largeConflict.theirs)
+        XCTAssertEqual(previewLarge.text?.count, 80_000)
+        let rawLarge = try GitClient.conflictBlobData(at: repo, version: XCTUnwrap(largeConflict.theirs))
+        XCTAssertEqual(rawLarge, Data(largeTheirs.utf8))
+
+        let previewBin = try GitClient.conflictPreview(at: repo, version: binConflict.ours)
+        XCTAssertNil(previewBin.text)
+        let rawBin = try GitClient.conflictBlobData(at: repo, version: XCTUnwrap(binConflict.ours))
+        XCTAssertEqual(rawBin, binaryOurs)
+
+        // Apply Theirs losslessly on large.txt and Ours losslessly on bin.dat, then resolve both.
+        let largeEdit = try GitClient.conflictEdit(at: repo, conflict: largeConflict)
+        try GitClient.importConflictEdit(at: repo, edit: largeEdit, contents: rawLarge)
+        try GitClient.resolveConflict(at: repo, conflict: largeConflict)
+
+        let binEdit = try GitClient.conflictEdit(at: repo, conflict: binConflict)
+        try GitClient.importConflictEdit(at: repo, edit: binEdit, contents: rawBin)
+        try GitClient.resolveConflict(at: repo, conflict: binConflict)
+
+        try GitClient.continueOperation(at: repo, name: author, email: email)
+        XCTAssertEqual(try Data(contentsOf: repo.appendingPathComponent("large.txt")), Data(largeTheirs.utf8))
+        XCTAssertEqual(try Data(contentsOf: repo.appendingPathComponent("bin.dat")), binaryOurs)
+        XCTAssertTrue(try GitClient.status(at: repo).isEmpty)
+    }
+
 }

@@ -96,6 +96,8 @@ struct ConflictOperationActions: View {
     }
 }
 
+private enum QuickConflictSide { case ours, theirs }
+
 private struct ConflictFilePage: View {
     @EnvironmentObject private var store: RepoStore
     @Environment(\.dismiss) private var dismiss
@@ -109,12 +111,15 @@ private struct ConflictFilePage: View {
     @State private var importFile = false
     @State private var confirming = false
     @State private var deleting = false
+    @State private var pendingSide: QuickConflictSide?
     @State private var busy = false
     @State private var previewRevision = 0
     @State private var imported = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var version: ConflictVersion? { side == 0 ? conflict.ancestor : side == 1 ? conflict.ours : conflict.theirs }
+    private var hasOurs: Bool { conflict.ours.map { !$0.oid.isEmpty } ?? false }
+    private var hasTheirs: Bool { conflict.theirs.map { !$0.oid.isEmpty } ?? false }
     var body: some View {
         List {
             Section {
@@ -138,6 +143,15 @@ private struct ConflictFilePage: View {
                         }
                     }
                 } else { ProgressView() }
+            }
+            Section("Quick resolution") {
+                AdaptiveActionGroup {
+                    Button("Use Ours") { pendingSide = .ours }
+                        .disabled(busy || store.isBusy || !hasOurs)
+                    Button("Use Theirs") { pendingSide = .theirs }
+                        .disabled(busy || store.isBusy || !hasTheirs)
+                }
+                .buttonStyle(.bordered)
             }
             Section("External editing") {
                 Text("Export a copy to your editor, save the edited file, then import it here. Exporting alone does not update the repository. You can also edit the working file directly in Files.")
@@ -181,7 +195,40 @@ private struct ConflictFilePage: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { Text(deleting ? String(localized: "The working file will be deleted and its deletion staged.") : String(localized: "The current working file will be staged as the resolution.")) }
+        .confirmationDialog(
+            pendingSide == .ours ? String(localized: "Use Ours?") : String(localized: "Use Theirs?"),
+            isPresented: Binding(get: { pendingSide != nil }, set: { if !$0 { pendingSide = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let side = pendingSide, let version = side == .ours ? conflict.ours : conflict.theirs {
+                Button(side == .ours ? String(localized: "Use Ours") : String(localized: "Use Theirs")) {
+                    pendingSide = nil
+                    Task { await applySide(version) }
+                }
+            }
+            Button("Cancel", role: .cancel) { pendingSide = nil }
+        } message: {
+            Text(pendingSide == .ours
+                 ? String(localized: "This will overwrite the working file with the Ours version and stage the resolution.")
+                 : String(localized: "This will overwrite the working file with the Theirs version and stage the resolution."))
+        }
         .onDisappear { removeExport() }
+    }
+    private func applySide(_ version: ConflictVersion) async {
+        busy = true
+        defer { busy = false }
+        let repo = store.repoURL(name), conflict = conflict
+        do {
+            try await Task.detached {
+                let data = try GitClient.conflictBlobData(at: repo, version: version)
+                let edit = try GitClient.conflictEdit(at: repo, conflict: conflict)
+                try GitClient.importConflictEdit(at: repo, edit: edit, contents: data)
+            }.value
+            error = nil
+            store.resolveConflict(name: name, conflict: conflict, delete: false)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
     private func loadPreview() async {
         let repo = store.repoURL(name), version = version, conflict = conflict, working = side == 3

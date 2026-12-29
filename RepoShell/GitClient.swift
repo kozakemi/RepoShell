@@ -2784,6 +2784,23 @@ extension GitClient {
             return .init(text: text.map { String($0.prefix(80_000)) }, byteCount: size, oid: version.oid)
         }
     }
+    static func conflictBlobData(at repoURL: URL, version: ConflictVersion) throws -> Data {
+        try locked {
+            let opened = try open(repoURL)
+            defer { withExtendedLifetime(opened) {} }
+            var oid = git_oid()
+            try check(git_oid_fromstr(&oid, version.oid), operationError)
+            var blob: OpaquePointer?
+            try check(git_blob_lookup(&blob, opened.repo, &oid), operationError)
+            defer { git_blob_free(blob) }
+            guard let blob else { throw GitFailure.message(operationError) }
+            let size = Int(git_blob_rawsize(blob))
+            guard size >= 0 else { throw GitFailure.message(operationError) }
+            if size == 0 { return Data() }
+            guard let pointer = git_blob_rawcontent(blob) else { throw GitFailure.message(operationError) }
+            return Data(bytes: pointer, count: size)
+        }
+    }
     private static func conflictURL(_ repo: OpaquePointer, path: String, deleting: Bool = false) throws -> URL {
         try requireFilePath(path)
         let root = try workDirectory(repo).resolvingSymlinksInPath().standardizedFileURL

@@ -99,4 +99,17 @@ final class BlameLayoutTests: XCTestCase {
         view.configureLineNumbers(false, pointSize: 13, firstLine: 118, widest: 120)
         XCTAssertEqual(view.textContainerInset.left, 16, "No gutter when numbers are off")
     }
+
+    func testBlameAgeHeatmapIntensityNormalizesDateRangeAndHandlesUncommitted() throws {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let mid = base.addingTimeInterval(500)
+        let newest = base.addingTimeInterval(1000)
+        let dates = [base, mid, newest]
+
+        XCTAssertNil(BlameAgeHeatmap.intensity(for: nil, in: dates))
+        XCTAssertEqual(try XCTUnwrap(BlameAgeHeatmap.intensity(for: base, in: dates)), 0.0, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(BlameAgeHeatmap.intensity(for: mid, in: dates)), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(BlameAgeHeatmap.intensity(for: newest, in: dates)), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(BlameAgeHeatmap.intensity(for: base, in: [base, base])), 1.0, accuracy: 0.0001)
+    }
 }
