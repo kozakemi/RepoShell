@@ -127,7 +127,7 @@ private struct BranchSettingsPage: View {
             }
             if branch.target != nil {
                 Section("Upstream") {
-                    Picker("Upstream", selection: $upstream) {
+                    Picker("Remote Branch", selection: $upstream) {
                         Text("None").tag("")
                         if !upstream.isEmpty && !remoteBranches.contains(where: { $0.name == upstream }) {
                             Text(upstream).tag(upstream)

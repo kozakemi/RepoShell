@@ -40,15 +40,49 @@ struct PreviewTextActionsKey: PreferenceKey {
     }
 }
 
+enum PreviewTextZoom {
+    static let storageKey = "file.preview.fontScale"
+    static let minimum = 0.6
+    static let maximum = 2.5
+    static let defaultScale = 1.0
+    static let step = 0.1
+
+    static func clamped(_ value: Double) -> Double {
+        let bounded = min(max(value, minimum), maximum)
+        return (bounded * 20).rounded() / 20.0
+    }
+
+    static func increased(from value: Double) -> Double {
+        clamped(clamped(value) + step)
+    }
+
+    static func decreased(from value: Double) -> Double {
+        clamped(clamped(value) - step)
+    }
+
+    static func scaledPointSize(base: CGFloat, scale: Double, min minPt: CGFloat = 10, max maxPt: CGFloat = 64) -> CGFloat {
+        min(maxPt, max(minPt, (base * CGFloat(clamped(scale))).rounded()))
+    }
+
+    static func percentageLabel(for scale: Double) -> String {
+        "\(Int((clamped(scale) * 100).rounded()))%"
+    }
+}
+
 struct PreviewTextPage: View {
     @AppStorage("file.preview.lineNumbers") private var lineNumbers = true
+    @AppStorage(PreviewTextZoom.storageKey) private var fontScale = PreviewTextZoom.defaultScale
     let state: WorkspacePreviewModel.TextState
     @Binding var markdownMode: PreviewMarkdownMode
     var localContext: MarkdownImageContext? = nil
     var choose: (PreviewTextEncoding) -> Void
     @EnvironmentObject private var find: PreviewFindCoordinator
+    @State private var livePinchScale: Double?
+    @State private var hudScale: Double?
+    @State private var hudHideTask: Task<Void, Never>?
 
     private var showsRendered: Bool { state.kind == .markdown && markdownMode == .rendered }
+    private var hasDisplayableText: Bool { state.failure == nil && state.encoding != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -73,25 +107,88 @@ struct PreviewTextPage: View {
                 ContentUnavailableView("Files", systemImage: "textformat", description: Text(state.prompt ?? ""))
                     .accessibilityIdentifier("file.preview.encoding.prompt")
             } else if showsRendered {
-                PreviewMarkdownView(markdown: state.text, localContext: localContext)
-                    .ignoresSafeArea(.container, edges: .bottom)
+                PreviewMarkdownView(markdown: state.text, localContext: localContext) { live in
+                    livePinchScale = live
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
             } else {
                 SourceTextView(text: state.text, spans: state.spans, lineNumbers: lineNumbers)
                     .ignoresSafeArea(.container, edges: .bottom)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let shownScale = livePinchScale ?? hudScale {
+                let canReset = livePinchScale == nil && abs(PreviewTextZoom.clamped(shownScale) - PreviewTextZoom.defaultScale) >= 0.001
+                Group {
+                    if canReset {
+                        Button {
+                            fontScale = PreviewTextZoom.defaultScale
+                        } label: {
+                            zoomHUDLabel(scale: shownScale)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Reset Text Size"))
+                    } else {
+                        zoomHUDLabel(scale: shownScale)
+                    }
+                }
+                .padding(.bottom, 20)
+                .transition(.opacity)
+            }
+        }
+        .background {
+            if hasDisplayableText {
+                zoomShortcuts
+            }
+        }
+        .onChange(of: fontScale) { _, newValue in
+            hudScale = newValue
+            hudHideTask?.cancel()
+            hudHideTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1200))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.2)) { hudScale = nil }
+            }
+        }
         // An undecodable file still needs its encoding menu, so publish even when there is no text.
         .preference(key: PreviewTextActionsKey.self, value: PreviewTextActions(
-            text: state.failure == nil && state.encoding != nil ? state.text : "",
+            text: hasDisplayableText ? state.text : "",
             encoding: state.encoding, confidence: state.confidence,
             isMarkdown: state.kind == .markdown, rendered: showsRendered))
-        .onDisappear { find.clear() }
+        .onDisappear {
+            hudHideTask?.cancel()
+            find.clear()
+        }
+    }
+
+    private func zoomHUDLabel(scale: Double) -> some View {
+        Text(verbatim: PreviewTextZoom.percentageLabel(for: scale))
+            .font(.caption.monospacedDigit().weight(.semibold))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.regularMaterial, in: Capsule())
+    }
+
+    private var zoomShortcuts: some View {
+        Group {
+            Button("Larger Text") { fontScale = PreviewTextZoom.increased(from: fontScale) }
+                .keyboardShortcut("=", modifiers: .command)
+            Button("Smaller Text") { fontScale = PreviewTextZoom.decreased(from: fontScale) }
+                .keyboardShortcut("-", modifiers: .command)
+            Button("Reset Text Size") { fontScale = PreviewTextZoom.defaultScale }
+                .keyboardShortcut("0", modifiers: .command)
+        }
+        .hidden()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 /// Keeps file actions in the navigation toolbar, at the bottom of the system’s vertical bar on Duo.
 struct PreviewContentsToolbar: ViewModifier {
     @AppStorage("file.preview.lineNumbers") private var lineNumbers = true
+    @AppStorage(PreviewTextZoom.storageKey) private var fontScale = PreviewTextZoom.defaultScale
     let actions: PreviewTextActions?
     @Binding var markdownMode: PreviewMarkdownMode
     let path: String
@@ -164,6 +261,35 @@ struct PreviewContentsToolbar: ViewModifier {
                     .accessibilityIdentifier("file.preview.share")
             }
             if let actions {
+                if !text.isEmpty {
+                    Section {
+                        ControlGroup {
+                            Button {
+                                fontScale = PreviewTextZoom.decreased(from: fontScale)
+                            } label: {
+                                Label("Smaller Text", systemImage: "textformat.size.smaller")
+                            }
+                            .disabled(PreviewTextZoom.clamped(fontScale) <= PreviewTextZoom.minimum)
+
+                            Button {
+                                fontScale = PreviewTextZoom.defaultScale
+                            } label: {
+                                Text(verbatim: PreviewTextZoom.percentageLabel(for: fontScale))
+                            }
+                            .disabled(abs(PreviewTextZoom.clamped(fontScale) - PreviewTextZoom.defaultScale) < 0.001)
+                            .accessibilityLabel(Text("Reset Text Size"))
+
+                            Button {
+                                fontScale = PreviewTextZoom.increased(from: fontScale)
+                            } label: {
+                                Label("Larger Text", systemImage: "textformat.size.larger")
+                            }
+                            .disabled(PreviewTextZoom.clamped(fontScale) >= PreviewTextZoom.maximum)
+                        } label: {
+                            Label("Text Size", systemImage: "textformat.size")
+                        }
+                    }
+                }
                 if !text.isEmpty, !(actions.isMarkdown && actions.rendered) {
                     Toggle(isOn: $lineNumbers) { Label("Line numbers", systemImage: "list.number") }
                 }

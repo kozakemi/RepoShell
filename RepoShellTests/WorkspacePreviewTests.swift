@@ -1351,4 +1351,22 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
         }
         return nil
     }
+
+    @MainActor
+    func testPreviewTextZoomClampingSteppingAndPinchGestureInstallation() {
+        XCTAssertEqual(PreviewTextZoom.clamped(0.1), PreviewTextZoom.minimum)
+        XCTAssertEqual(PreviewTextZoom.clamped(9.9), PreviewTextZoom.maximum)
+        XCTAssertEqual(PreviewTextZoom.clamped(1.03), 1.05, accuracy: 0.001)
+        XCTAssertEqual(PreviewTextZoom.increased(from: 1.0), 1.1, accuracy: 0.001)
+        XCTAssertEqual(PreviewTextZoom.decreased(from: 1.0), 0.9, accuracy: 0.001)
+        XCTAssertEqual(PreviewTextZoom.scaledPointSize(base: 17, scale: 1.0), 17)
+        XCTAssertEqual(PreviewTextZoom.scaledPointSize(base: 17, scale: 2.0), 34)
+        XCTAssertEqual(PreviewTextZoom.percentageLabel(for: 1.25), "125%")
+
+        let textView = NumberedSourceTextView(usingTextLayoutManager: false)
+        textView.installPinchGestureIfNeeded()
+        textView.installPinchGestureIfNeeded()
+        let pinchCount = (textView.gestureRecognizers ?? []).filter { $0 is UIPinchGestureRecognizer }.count
+        XCTAssertEqual(pinchCount, 1)
+    }
 }

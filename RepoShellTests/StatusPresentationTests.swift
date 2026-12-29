@@ -71,4 +71,16 @@ final class StatusPresentationTests: XCTestCase {
         XCTAssertEqual(FileTypeIcon.symbol(for: "song.m4a", isDirectory: false), "waveform")
         XCTAssertEqual(FileTypeIcon.symbol(for: "Package.json", isDirectory: false), "curlybraces")
     }
+
+    func testUncheckedOutRemoteBranchesFiltersHeadAndLocalMatches() {
+        let branches = [
+            BranchInfo(name: "main", isCurrent: true, isRemote: false, target: "111"),
+            BranchInfo(name: "origin/HEAD", isCurrent: false, isRemote: true, target: "111"),
+            BranchInfo(name: "origin/main", isCurrent: false, isRemote: true, target: "111"),
+            BranchInfo(name: "origin/feature/login", isCurrent: false, isRemote: true, target: "222"),
+            BranchInfo(name: "upstream/release", isCurrent: false, isRemote: true, target: "333"),
+        ]
+        let result = BranchSwitcherPresentation.uncheckedOutRemoteBranches(from: branches)
+        XCTAssertEqual(result.map(\.name), ["origin/feature/login", "upstream/release"])
+    }
 }

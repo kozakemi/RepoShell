@@ -505,6 +505,7 @@ struct RepoDetailView: View {
 
     private var branchSwitcherPill: some View {
         let localBranches = branches.filter { !$0.isRemote }
+        let remoteBranches = BranchSwitcherPresentation.uncheckedOutRemoteBranches(from: branches)
         return Menu {
             if !localBranches.isEmpty {
                 Section("Branches") {
@@ -518,6 +519,15 @@ struct RepoDetailView: View {
                             } else {
                                 Text(item.name)
                             }
+                        }
+                    }
+                }
+            }
+            if !remoteBranches.isEmpty {
+                Menu("Checkout Remote Branch", systemImage: "arrow.down.to.line") {
+                    ForEach(remoteBranches) { item in
+                        Button(item.name) {
+                            store.checkoutRemote(name: name, branch: item.name)
                         }
                     }
                 }
@@ -1267,28 +1277,25 @@ private struct FileBrowser: View {
                 }
             }
         }
-        .sheet(item: $renameEntry) { entry in
-            NavigationStack {
-                Form {
-                    TextField("File name", text: $renameText)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-                .navigationTitle("Rename")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { renameEntry = nil }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Rename") {
-                            performFileOperation(.rename(entry.path, renameText))
-                            renameEntry = nil
-                        }
-                    }
-                }
+        .alert(
+            "Rename",
+            isPresented: Binding(
+                get: { renameEntry != nil },
+                set: { if !$0 { renameEntry = nil } }
+            ),
+            presenting: renameEntry
+        ) { entry in
+            TextField("File name", text: $renameText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Rename") {
+                let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return }
+                performFileOperation(.rename(entry.path, trimmed))
+                renameEntry = nil
             }
-            .presentationDetents([.medium])
+            .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel", role: .cancel) { renameEntry = nil }
         }
         .confirmationDialog("Delete this item?", isPresented: Binding(get: { deleteEntry != nil }, set: { if !$0 { deleteEntry = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) {

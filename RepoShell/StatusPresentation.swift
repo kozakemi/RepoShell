@@ -113,3 +113,15 @@ enum FileTypeIcon {
         return "doc.text"
     }
 }
+
+enum BranchSwitcherPresentation {
+    /// Remote branches that do not yet have a matching local branch (excluding symbolic `*/HEAD` refs).
+    static func uncheckedOutRemoteBranches(from branches: [BranchInfo]) -> [BranchInfo] {
+        let localNames = Set(branches.filter { !$0.isRemote }.map(\.name))
+        return branches.filter { item in
+            guard item.isRemote, !item.name.hasSuffix("/HEAD") else { return false }
+            let shortName = item.name.split(separator: "/", maxSplits: 1).dropFirst().first.map(String.init) ?? item.name
+            return !localNames.contains(shortName)
+        }
+    }
+}

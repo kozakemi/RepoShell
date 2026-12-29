@@ -120,7 +120,7 @@ final class SpacingPageQATests: XCTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count) + newName)
             let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", newName), object: field)
             XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 10), .completed, app.debugDescription)
-            ready(app.navigationBars["Rename"].buttons["Rename"]).tap()
+            ready(app.alerts["Rename"].buttons["Rename"]).tap()
             XCTAssertTrue(row(newName).waitForExistence(timeout: 10), app.debugDescription)
         }
         func remove(_ name: String) {

@@ -163,14 +163,20 @@ actor MarkdownRenderer {
 struct PreviewMarkdownView: View {
     let markdown: String
     var localContext: MarkdownImageContext? = nil
+    var onLiveZoomPreview: ((Double?) -> Void)? = nil
     @EnvironmentObject private var find: PreviewFindCoordinator
     @Environment(\.openFileRoute) private var openFileRoute
     @State private var browser: InAppBrowserDestination?
     @State private var cannotOpenHere = false
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var pointSize = 17.0
+    @AppStorage(PreviewTextZoom.storageKey) private var fontScale = PreviewTextZoom.defaultScale
     @State private var remoteImages = 0
     @State private var approvedSource: String?
+
+    private var effectivePointSize: Double {
+        Double(PreviewTextZoom.scaledPointSize(base: pointSize, scale: fontScale, min: 12, max: 96))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -186,7 +192,18 @@ struct PreviewMarkdownView: View {
                 .padding(.horizontal).padding(.vertical, 8)
                 .accessibilityIdentifier("file.preview.markdown.remote-images")
             }
-            MarkdownWebPreview(markdown: markdown, pointSize: pointSize, dark: colorScheme == .dark, imagesAllowed: approvedSource == markdown, localContext: localContext, register: { find.register(webView: $0) }, onLink: open) {
+            MarkdownWebPreview(
+                markdown: markdown,
+                pointSize: effectivePointSize,
+                dark: colorScheme == .dark,
+                imagesAllowed: approvedSource == markdown,
+                localContext: localContext,
+                fontScale: fontScale,
+                onLiveScalePreview: onLiveZoomPreview,
+                onScaleChanged: { fontScale = $0 },
+                register: { find.register(webView: $0) },
+                onLink: open
+            ) {
                 remoteImages = $0
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -228,6 +245,9 @@ struct MarkdownWebPreview: UIViewRepresentable {
     let dark: Bool
     let imagesAllowed: Bool
     var localContext: MarkdownImageContext? = nil
+    var fontScale: Double = PreviewTextZoom.defaultScale
+    var onLiveScalePreview: ((Double?) -> Void)? = nil
+    var onScaleChanged: ((Double) -> Void)? = nil
     var register: (WKWebView) -> Void = { _ in }
     var onLink: (MarkdownLinkTarget) -> Void = { _ in }
     var discoveredImages: (Int) -> Void
@@ -246,6 +266,8 @@ struct MarkdownWebPreview: UIViewRepresentable {
         // Let the native page show through, including overscroll and the blank
         // document used while changing sources. Avoid a second theme palette.
         view.scrollView.backgroundColor = .clear
+        view.scrollView.minimumZoomScale = 1
+        view.scrollView.maximumZoomScale = 1
 #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             view.scrollView.bottomEdgeEffect.isHidden = true
@@ -255,6 +277,11 @@ struct MarkdownWebPreview: UIViewRepresentable {
         view.accessibilityIdentifier = "file.preview.markdown"
         view.allowsLinkPreview = false
         view.isFindInteractionEnabled = true
+        context.coordinator.currentScale = fontScale
+        context.coordinator.onLiveScalePreview = onLiveScalePreview
+        context.coordinator.onScaleChanged = onScaleChanged
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
+        view.addGestureRecognizer(pinch)
         register(view)
         return view
     }
@@ -268,6 +295,9 @@ struct MarkdownWebPreview: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {
         context.coordinator.onLink = onLink
+        context.coordinator.currentScale = fontScale
+        context.coordinator.onLiveScalePreview = onLiveScalePreview
+        context.coordinator.onScaleChanged = onScaleChanged
         let key = Key(source: markdown, size: pointSize, dark: dark, images: imagesAllowed, context: localContext)
         guard context.coordinator.key != key else { return }
         let coordinator = context.coordinator
@@ -306,6 +336,35 @@ struct MarkdownWebPreview: UIViewRepresentable {
         var task: Task<Void, Never>?
         var links: [String: MarkdownLinkTarget] = [:]
         var onLink: (MarkdownLinkTarget) -> Void = { _ in }
+        var currentScale: Double = PreviewTextZoom.defaultScale
+        var pinchBaseScale: Double?
+        var onLiveScalePreview: ((Double?) -> Void)?
+        var onScaleChanged: ((Double) -> Void)?
+
+        @objc func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+            switch recognizer.state {
+            case .began:
+                pinchBaseScale = currentScale
+            case .changed:
+                let base = pinchBaseScale ?? currentScale
+                let pending = PreviewTextZoom.clamped(base * Double(recognizer.scale))
+                onLiveScalePreview?(pending)
+            case .ended:
+                let base = pinchBaseScale ?? currentScale
+                let finalScale = PreviewTextZoom.clamped(base * Double(recognizer.scale))
+                pinchBaseScale = nil
+                onLiveScalePreview?(nil)
+                if abs(finalScale - currentScale) >= 0.049 {
+                    currentScale = finalScale
+                    onScaleChanged?(finalScale)
+                }
+            case .cancelled, .failed:
+                pinchBaseScale = nil
+                onLiveScalePreview?(nil)
+            default:
+                break
+            }
+        }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             let url = action.request.url
             // A tap on one of this document's placeholder addresses is handled natively and never loads.

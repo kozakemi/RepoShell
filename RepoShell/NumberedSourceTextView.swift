@@ -10,6 +10,38 @@ final class NumberedSourceTextView: UITextView {
     private var numberFont = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
     private var gutter: CGFloat = 0
 
+    var currentZoomScale: Double = 1.0
+    var onPinchScaleChanged: ((Double) -> Void)?
+    private var pinchBaseScale: Double?
+    private lazy var pinchGesture: UIPinchGestureRecognizer = {
+        UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+    }()
+
+    func installPinchGestureIfNeeded() {
+        if pinchGesture.view !== self {
+            addGestureRecognizer(pinchGesture)
+        }
+    }
+
+    @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+        switch recognizer.state {
+        case .began:
+            pinchBaseScale = currentZoomScale
+        case .changed, .ended:
+            let base = pinchBaseScale ?? currentZoomScale
+            let next = PreviewTextZoom.clamped(base * Double(recognizer.scale))
+            if abs(next - currentZoomScale) >= 0.049 {
+                currentZoomScale = next
+                onPinchScaleChanged?(next)
+            }
+            if recognizer.state == .ended { pinchBaseScale = nil }
+        case .cancelled, .failed:
+            pinchBaseScale = nil
+        default:
+            break
+        }
+    }
+
     static func starts(in text: String) -> [Int] {
         let units = Array(text.utf16)
         var result = [0], index = 0

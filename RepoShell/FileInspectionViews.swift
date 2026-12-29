@@ -575,6 +575,7 @@ struct SourceTextView: UIViewRepresentable {
     let text: String
     let spans: [SyntaxSpan]
     var lineNumbers = false
+    @AppStorage(PreviewTextZoom.storageKey) private var fontScale = PreviewTextZoom.defaultScale
     @EnvironmentObject private var find: PreviewFindCoordinator
 
     func makeUIView(context: Context) -> NumberedSourceTextView {
@@ -592,6 +593,11 @@ struct SourceTextView: UIViewRepresentable {
             view.bottomEdgeEffect.isHidden = true
         }
 #endif
+        view.currentZoomScale = fontScale
+        view.onPinchScaleChanged = { next in
+            UserDefaults.standard.set(next, forKey: PreviewTextZoom.storageKey)
+        }
+        view.installPinchGestureIfNeeded()
         view.attributedText = attributed(font: font)
         view.configureLineNumbers(lineNumbers, pointSize: font.pointSize)
         // The system find bar, the same one Notes and Safari use.
@@ -601,13 +607,16 @@ struct SourceTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: NumberedSourceTextView, context: Context) {
+        view.currentZoomScale = fontScale
         let next = attributed(font: font)
         if view.attributedText != next { view.attributedText = next }
         view.configureLineNumbers(lineNumbers, pointSize: font.pointSize)
     }
 
     private var font: UIFont {
-        UIFont.monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
+        let base = UIFont.preferredFont(forTextStyle: .body).pointSize
+        let size = PreviewTextZoom.scaledPointSize(base: base, scale: fontScale)
+        return UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
     }
 
     private func attributed(font: UIFont) -> NSAttributedString {
