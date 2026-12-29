@@ -291,7 +291,8 @@ struct RepositoryTerminalView: View {
                 Button {
                     model.interrupt()
                 } label: {
-                    Image(systemName: "stop.circle")
+                    Text(verbatim: "^C")
+                        .font(.subheadline.monospaced().weight(.semibold))
                 }
                 .accessibilityIdentifier("terminal.interrupt")
                 .accessibilityLabel(Text("Interrupt"))
@@ -328,7 +329,7 @@ struct RepositoryTerminalView: View {
             Button {
                 model.toggleKeyboard()
             } label: {
-                Image(systemName: model.keyboardFocused ? "chevron.down.circle" : "keyboard")
+                Image(systemName: model.keyboardFocused ? "keyboard.chevron.compact.down" : "keyboard")
             }
             .disabled(!model.keyboardFocused && model.phase != .running)
             .accessibilityIdentifier(model.keyboardFocused ? "terminal.keyboard.hide" : "terminal.keyboard.show")
@@ -340,11 +341,503 @@ struct RepositoryTerminalView: View {
     }
 }
 
+/// Keys displayed in the mobile terminal extra-keys accessory bar.
+enum TerminalExtraKey: String, CaseIterable, Identifiable {
+    case escape
+    case tab
+    case control
+    case up
+    case down
+    case left
+    case right
+    case pipe
+    case slash
+    case tilde
+    case minus
+    case colon
+
+    var id: String { rawValue }
+
+    var title: String? {
+        switch self {
+        case .escape: return "ESC"
+        case .tab: return "TAB"
+        case .control: return "CTRL"
+        case .up, .down, .left, .right: return nil
+        case .pipe: return "|"
+        case .slash: return "/"
+        case .tilde: return "~"
+        case .minus: return "-"
+        case .colon: return ":"
+        }
+    }
+
+    var systemImageName: String? {
+        switch self {
+        case .up: return "arrow.up"
+        case .down: return "arrow.down"
+        case .left: return "arrow.left"
+        case .right: return "arrow.right"
+        default: return nil
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .escape: return "Escape"
+        case .tab: return "Tab"
+        case .control: return "Control"
+        case .up: return "Up Arrow"
+        case .down: return "Down Arrow"
+        case .left: return "Left Arrow"
+        case .right: return "Right Arrow"
+        case .pipe: return "Pipe"
+        case .slash: return "Slash"
+        case .tilde: return "Tilde"
+        case .minus: return "Minus"
+        case .colon: return "Colon"
+        }
+    }
+
+    var accessibilityIdentifier: String {
+        "terminal.key.\(rawValue)"
+    }
+
+    var repeatsOnHold: Bool {
+        switch self {
+        case .up, .down, .left, .right: return true
+        default: return false
+        }
+    }
+}
+
+/// Pure-Swift encoder for terminal extra-key byte sequences and one-shot `CTRL` latch state.
+struct TerminalKeyEncoder: Equatable {
+    private(set) var isControlLatched = false
+
+    mutating func toggleControl() {
+        isControlLatched.toggle()
+    }
+
+    mutating func setControlLatched(_ latched: Bool) {
+        isControlLatched = latched
+    }
+
+    mutating func resetControl() {
+        isControlLatched = false
+    }
+
+    /// Returns the ANSI / ASCII byte sequence for an extra key.
+    static func bytes(for key: TerminalExtraKey, applicationCursor: Bool = false) -> [UInt8] {
+        switch key {
+        case .escape:
+            return [0x1B]
+        case .tab:
+            return [0x09]
+        case .control:
+            return []
+        case .up:
+            return applicationCursor ? [0x1B, 0x4F, 0x41] : [0x1B, 0x5B, 0x41]
+        case .down:
+            return applicationCursor ? [0x1B, 0x4F, 0x42] : [0x1B, 0x5B, 0x42]
+        case .right:
+            return applicationCursor ? [0x1B, 0x4F, 0x43] : [0x1B, 0x5B, 0x43]
+        case .left:
+            return applicationCursor ? [0x1B, 0x4F, 0x44] : [0x1B, 0x5B, 0x44]
+        case .pipe:
+            return Array("|".utf8)
+        case .slash:
+            return Array("/".utf8)
+        case .tilde:
+            return Array("~".utf8)
+        case .minus:
+            return Array("-".utf8)
+        case .colon:
+            return Array(":".utf8)
+        }
+    }
+
+    /// Converts a single ASCII character into its corresponding control byte (`0x00`...`0x1F`).
+    static func controlByte(for character: Character) -> UInt8? {
+        guard let ascii = character.asciiValue else { return nil }
+        switch character {
+        case "A"..."Z":
+            return ascii - 0x40
+        case "a"..."z":
+            return ascii - 0x60
+        case "[", "{":
+            return 0x1B
+        case "\\", "|":
+            return 0x1C
+        case "]", "}":
+            return 0x1D
+        case "^", "6", "~":
+            return 0x1E
+        case "_", "-":
+            return 0x1F
+        case " ", "@", "2":
+            return 0x00
+        case "?":
+            return 0x7F
+        default:
+            return nil
+        }
+    }
+
+    /// Encodes incoming text, applying and resetting the one-shot `CTRL` latch if active.
+    mutating func encodeInput(_ text: String) -> [UInt8] {
+        guard isControlLatched else {
+            return Array(text.utf8)
+        }
+        defer { isControlLatched = false }
+        if text.count == 1, let ch = text.first, let ctrl = Self.controlByte(for: ch) {
+            return [ctrl]
+        }
+        return Array(text.utf8)
+    }
+}
+
+/// Single-row horizontally scrollable `inputAccessoryView` for mobile terminal extra keys.
+final class TerminalExtraKeysBar: UIInputView, UIInputViewAudioFeedback {
+    var onKeyTap: ((TerminalExtraKey) -> Void)?
+
+    private let scrollView = UIScrollView()
+    private let stackView = UIStackView()
+    private var buttonsByKey: [TerminalExtraKey: UIButton] = [:]
+    private var repeatDelayTimer: Timer?
+    private var repeatIntervalTimer: Timer?
+    private var repeatingKey: TerminalExtraKey?
+    private let feedbackGenerator = UIImpactFeedbackGenerator(style: .light)
+    private var keyboardAppearanceStyle: UIKeyboardAppearance = .default
+
+    var enableInputClicksWhenVisible: Bool { true }
+
+    override init(frame: CGRect, inputViewStyle: UIInputView.Style) {
+        super.init(frame: frame, inputViewStyle: inputViewStyle)
+        allowsSelfSizing = true
+        setupView()
+        registerTraitObservers()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        allowsSelfSizing = true
+        setupView()
+        registerTraitObservers()
+    }
+
+    deinit {
+        cancelRepeat()
+    }
+
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil {
+            cancelRepeat()
+        }
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: preferredBarHeight())
+    }
+
+    func setControlActive(_ active: Bool) {
+        guard let button = buttonsByKey[.control] else { return }
+        button.isSelected = active
+        if active {
+            button.accessibilityTraits.insert(.selected)
+        } else {
+            button.accessibilityTraits.remove(.selected)
+        }
+        button.setNeedsUpdateConfiguration()
+    }
+
+    func applyKeyboardAppearance(_ appearance: UIKeyboardAppearance) {
+        keyboardAppearanceStyle = appearance
+        switch appearance {
+        case .dark:
+            overrideUserInterfaceStyle = .dark
+        case .light:
+            overrideUserInterfaceStyle = .light
+        default:
+            overrideUserInterfaceStyle = .unspecified
+        }
+        for button in buttonsByKey.values {
+            button.setNeedsUpdateConfiguration()
+        }
+    }
+
+    func button(for key: TerminalExtraKey) -> UIButton? {
+        buttonsByKey[key]
+    }
+
+    private func preferredBarHeight() -> CGFloat {
+        let font = keyFont()
+        return min(56, max(44, ceil(font.lineHeight + 22)))
+    }
+
+    private func keyFont() -> UIFont {
+        let base = UIFont.monospacedSystemFont(ofSize: 13, weight: .medium)
+        return UIFontMetrics(forTextStyle: .footnote).scaledFont(for: base, maximumPointSize: 20)
+    }
+
+    private func setupView() {
+        autoresizingMask = [.flexibleWidth]
+        accessibilityIdentifier = "terminal.extraKeysBar"
+
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.alwaysBounceHorizontal = true
+        scrollView.delaysContentTouches = false
+        scrollView.canCancelContentTouches = true
+        scrollView.contentInset = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
+
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        stackView.axis = .horizontal
+        stackView.alignment = .center
+        stackView.distribution = .fill
+        stackView.spacing = 6
+
+        addSubview(scrollView)
+        scrollView.addSubview(stackView)
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
+
+            stackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
+            stackView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
+            stackView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+            stackView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+            stackView.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor)
+        ])
+
+        for key in TerminalExtraKey.allCases {
+            let button = makeButton(for: key)
+            buttonsByKey[key] = button
+            stackView.addArrangedSubview(button)
+        }
+    }
+
+    private func registerTraitObservers() {
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self]) { (self: TerminalExtraKeysBar, _) in
+            self.updateFontsAndSizing()
+        }
+    }
+
+    private func updateFontsAndSizing() {
+        for button in buttonsByKey.values {
+            button.setNeedsUpdateConfiguration()
+        }
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    private func makeButton(for key: TerminalExtraKey) -> UIButton {
+        let button = UIButton(type: .system)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.accessibilityIdentifier = key.accessibilityIdentifier
+        button.accessibilityLabel = key.accessibilityLabel
+
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .medium
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        if let title = key.title {
+            config.title = title
+        } else if let symbolName = key.systemImageName {
+            config.image = UIImage(systemName: symbolName)
+            config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        }
+        button.configuration = config
+
+        button.configurationUpdateHandler = { [weak self] btn in
+            guard let self else { return }
+            var updated = btn.configuration ?? UIButton.Configuration.filled()
+            let isDark = self.isDarkAppearance()
+            let isSelected = btn.isSelected
+            let isHighlighted = btn.isHighlighted
+
+            if isSelected {
+                updated.baseBackgroundColor = self.tintColor ?? .systemTeal
+                updated.baseForegroundColor = .white
+            } else {
+                let normalBg = isDark
+                    ? UIColor(white: 0.25, alpha: 0.95)
+                    : UIColor.systemBackground.withAlphaComponent(0.95)
+                updated.baseBackgroundColor = isHighlighted ? normalBg.withAlphaComponent(0.65) : normalBg
+                updated.baseForegroundColor = isDark ? .white : .label
+            }
+            updated.background.strokeColor = isDark
+                ? UIColor.white.withAlphaComponent(0.14)
+                : UIColor.black.withAlphaComponent(0.12)
+            updated.background.strokeWidth = 0.5
+            updated.background.cornerRadius = 7
+
+            if let title = key.title {
+                var attributed = AttributedString(title)
+                attributed.font = self.keyFont()
+                updated.attributedTitle = attributed
+            } else {
+                let symbolPointSize = min(18, max(13, self.keyFont().pointSize))
+                updated.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: symbolPointSize, weight: .semibold)
+            }
+            btn.configuration = updated
+        }
+
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 36),
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 34)
+        ])
+
+        if key.repeatsOnHold {
+            button.addAction(UIAction { [weak self] _ in
+                self?.beginRepeat(for: key)
+            }, for: .touchDown)
+            for cancelEvent: UIControl.Event in [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit] {
+                button.addAction(UIAction { [weak self] _ in
+                    self?.cancelRepeat()
+                }, for: cancelEvent)
+            }
+        } else {
+            button.addAction(UIAction { [weak self] _ in
+                self?.emitTap(for: key, haptic: true)
+            }, for: .touchUpInside)
+        }
+
+        return button
+    }
+
+    private func isDarkAppearance() -> Bool {
+        switch keyboardAppearanceStyle {
+        case .dark:
+            return true
+        case .light:
+            return false
+        default:
+            return traitCollection.userInterfaceStyle == .dark
+        }
+    }
+
+    private func emitTap(for key: TerminalExtraKey, haptic: Bool) {
+        UIDevice.current.playInputClick()
+        if haptic {
+            feedbackGenerator.impactOccurred()
+        }
+        onKeyTap?(key)
+    }
+
+    private func beginRepeat(for key: TerminalExtraKey) {
+        cancelRepeat()
+        repeatingKey = key
+        emitTap(for: key, haptic: true)
+        repeatDelayTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            guard let self, self.repeatingKey == key else { return }
+            self.repeatIntervalTimer = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in
+                guard let self, self.repeatingKey == key else { return }
+                self.emitTap(for: key, haptic: false)
+            }
+        }
+    }
+
+    private func cancelRepeat() {
+        repeatingKey = nil
+        repeatDelayTimer?.invalidate()
+        repeatDelayTimer = nil
+        repeatIntervalTimer?.invalidate()
+        repeatIntervalTimer = nil
+    }
+}
+
 /// Vertical pans scroll the terminal. Horizontal pans are left to the system, so
 /// edge swipes still pop the navigation stack.
 final class PagedTerminalView: TerminalView {
     /// Called when the terminal gains or loses keyboard focus.
     var focusChanged: ((Bool) -> Void)?
+    private(set) var keyEncoder = TerminalKeyEncoder()
+    private(set) lazy var extraKeysBar: TerminalExtraKeysBar = {
+        let bar = TerminalExtraKeysBar(frame: CGRect(x: 0, y: 0, width: bounds.width, height: 44), inputViewStyle: .keyboard)
+        bar.onKeyTap = { [weak self] key in
+            self?.handleExtraKeyTap(key)
+        }
+        return bar
+    }()
+    private var controlResetObserver: NSObjectProtocol?
+
+    override init(frame: CGRect, font: UIFont?) {
+        super.init(frame: frame, font: font)
+        commonInit()
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        commonInit()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        commonInit()
+    }
+
+    deinit {
+        if let controlResetObserver {
+            NotificationCenter.default.removeObserver(controlResetObserver)
+        }
+    }
+
+    private func commonInit() {
+        inputAssistantItem.leadingBarButtonGroups = []
+        inputAssistantItem.trailingBarButtonGroups = []
+        inputAccessoryView = extraKeysBar
+        controlResetObserver = NotificationCenter.default.addObserver(
+            forName: .terminalViewControlModifierReset,
+            object: self,
+            queue: .main
+        ) { [weak self] _ in
+            self?.keyEncoder.resetControl()
+            self?.extraKeysBar.setControlActive(false)
+        }
+    }
+
+    func applyExtraKeysAppearance(_ appearance: UIKeyboardAppearance) {
+        extraKeysBar.applyKeyboardAppearance(appearance)
+    }
+
+    func handleExtraKeyTap(_ key: TerminalExtraKey) {
+        switch key {
+        case .control:
+            keyEncoder.toggleControl()
+            let active = keyEncoder.isControlLatched
+            controlModifier = active
+            extraKeysBar.setControlActive(active)
+        default:
+            if keyEncoder.isControlLatched {
+                keyEncoder.resetControl()
+                controlModifier = false
+                extraKeysBar.setControlActive(false)
+            }
+            let bytes = TerminalKeyEncoder.bytes(for: key, applicationCursor: getTerminal().applicationCursor)
+            if !bytes.isEmpty {
+                send(bytes)
+            }
+        }
+    }
+
+    override func insertText(_ text: String) {
+        if keyEncoder.isControlLatched {
+            let encoded = keyEncoder.encodeInput(text)
+            controlModifier = false
+            extraKeysBar.setControlActive(false)
+            if !encoded.isEmpty {
+                send(encoded)
+            }
+            return
+        }
+        super.insertText(text)
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         if accepted { focusChanged?(true) }
@@ -476,6 +969,7 @@ struct TerminalSurface: UIViewRepresentable {
         view.caretColor = cursor
         view.installColors(theme.resolvedAnsiColors(for: colorScheme))
         let appearance = theme.resolvedKeyboardAppearance(for: colorScheme)
+        (view as? PagedTerminalView)?.applyExtraKeysAppearance(appearance)
         if view.keyboardAppearance != appearance {
             view.keyboardAppearance = appearance
             if view.isFirstResponder {

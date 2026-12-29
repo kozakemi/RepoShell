@@ -48,6 +48,21 @@ private struct RepositoryTerminalTestHost: View {
     }
 }
 
+private final class RecordingTerminalDelegate: NSObject, @preconcurrency TerminalViewDelegate {
+    var sentPayloads: [[UInt8]] = []
+
+    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {}
+    func send(source: TerminalView, data: ArraySlice<UInt8>) {
+        sentPayloads.append(Array(data))
+    }
+    func setTerminalTitle(source: TerminalView, title: String) {}
+    func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
+    func scrolled(source: TerminalView, position: Double) {}
+    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {}
+    func clipboardCopy(source: TerminalView, content: Data) {}
+    func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+}
+
 @MainActor final class RepositoryTerminalLayoutTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -463,6 +478,120 @@ private struct RepositoryTerminalTestHost: View {
         XCTAssertTrue(text.contains("ready"), text)
         XCTAssertFalse(text.contains("[31m"))
         XCTAssertTrue(terminal.canBecomeFirstResponder)
+    }
+
+    func testTerminalKeyEncoderExtraKeyByteSequences() {
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .escape), [0x1B])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .tab), [0x09])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .control), [])
+
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .up, applicationCursor: false), [0x1B, 0x5B, 0x41])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .down, applicationCursor: false), [0x1B, 0x5B, 0x42])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .right, applicationCursor: false), [0x1B, 0x5B, 0x43])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .left, applicationCursor: false), [0x1B, 0x5B, 0x44])
+
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .up, applicationCursor: true), [0x1B, 0x4F, 0x41])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .down, applicationCursor: true), [0x1B, 0x4F, 0x42])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .right, applicationCursor: true), [0x1B, 0x4F, 0x43])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .left, applicationCursor: true), [0x1B, 0x4F, 0x44])
+
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .pipe), [0x7C])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .slash), [0x2F])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .tilde), [0x7E])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .minus), [0x2D])
+        XCTAssertEqual(TerminalKeyEncoder.bytes(for: .colon), [0x3A])
+    }
+
+    func testTerminalKeyEncoderControlLatchAndAutoReset() {
+        var encoder = TerminalKeyEncoder()
+        XCTAssertFalse(encoder.isControlLatched)
+        XCTAssertEqual(encoder.encodeInput("c"), [0x63])
+
+        let expectedPairs: [(String, UInt8)] = [
+            ("a", 0x01), ("A", 0x01),
+            ("c", 0x03), ("C", 0x03),
+            ("d", 0x04), ("D", 0x04),
+            ("l", 0x0C), ("L", 0x0C),
+            ("z", 0x1A), ("Z", 0x1A),
+            ("[", 0x1B),
+            ("\\", 0x1C),
+            ("]", 0x1D),
+            ("^", 0x1E), ("6", 0x1E),
+            ("_", 0x1F),
+            (" ", 0x00), ("@", 0x00),
+            ("?", 0x7F),
+        ]
+
+        for (input, expectedByte) in expectedPairs {
+            encoder.toggleControl()
+            XCTAssertTrue(encoder.isControlLatched, "CTRL should latch for \(input)")
+            XCTAssertEqual(encoder.encodeInput(input), [expectedByte], "CTRL+\(input) mismatch")
+            XCTAssertFalse(encoder.isControlLatched, "CTRL must auto-reset after \(input)")
+        }
+
+        // Subsequent unlatched key passes through normally.
+        XCTAssertEqual(encoder.encodeInput("c"), [0x63])
+
+        // Non-control characters still clear the one-shot latch and emit UTF-8.
+        encoder.toggleControl()
+        XCTAssertTrue(encoder.isControlLatched)
+        XCTAssertEqual(encoder.encodeInput("1"), Array("1".utf8))
+        XCTAssertFalse(encoder.isControlLatched)
+
+        // Toggling twice disarms CTRL without sending anything.
+        encoder.toggleControl()
+        XCTAssertTrue(encoder.isControlLatched)
+        encoder.toggleControl()
+        XCTAssertFalse(encoder.isControlLatched)
+    }
+
+    func testPagedTerminalViewAttachesExtraKeysBarAndHandlesControlLatch() throws {
+        let paged = PagedTerminalView(frame: CGRect(x: 0, y: 0, width: 390, height: 400))
+        let delegate = RecordingTerminalDelegate()
+        paged.terminalDelegate = delegate
+
+        let accessory = try XCTUnwrap(paged.inputAccessoryView as? TerminalExtraKeysBar)
+        XCTAssertTrue(accessory === paged.extraKeysBar)
+        XCTAssertGreaterThanOrEqual(accessory.intrinsicContentSize.height, 44)
+
+        for key in TerminalExtraKey.allCases {
+            let button = try XCTUnwrap(accessory.button(for: key), "Missing extra key button for \(key.rawValue)")
+            XCTAssertEqual(button.accessibilityIdentifier, key.accessibilityIdentifier)
+        }
+
+        // Latch CTRL, verify visual state, then send 'c' -> 0x03 and verify reset.
+        paged.handleExtraKeyTap(.control)
+        XCTAssertTrue(paged.keyEncoder.isControlLatched)
+        XCTAssertTrue(paged.controlModifier)
+        XCTAssertTrue(accessory.button(for: .control)?.isSelected == true)
+
+        paged.insertText("c")
+        XCTAssertFalse(paged.keyEncoder.isControlLatched)
+        XCTAssertFalse(paged.controlModifier)
+        XCTAssertFalse(accessory.button(for: .control)?.isSelected == true)
+        XCTAssertEqual(delegate.sentPayloads.last, [0x03])
+
+        // Extra key taps send expected bytes and reset any latched CTRL.
+        paged.handleExtraKeyTap(.control)
+        XCTAssertTrue(paged.keyEncoder.isControlLatched)
+        paged.handleExtraKeyTap(.escape)
+        XCTAssertFalse(paged.keyEncoder.isControlLatched)
+        XCTAssertEqual(delegate.sentPayloads.last, [0x1B])
+
+        paged.handleExtraKeyTap(.tab)
+        XCTAssertEqual(delegate.sentPayloads.last, [0x09])
+
+        paged.handleExtraKeyTap(.up)
+        XCTAssertEqual(delegate.sentPayloads.last, [0x1B, 0x5B, 0x41])
+
+        paged.handleExtraKeyTap(.colon)
+        XCTAssertEqual(delegate.sentPayloads.last, [0x3A])
+
+        // Keyboard appearance propagates to the accessory bar.
+        paged.applyExtraKeysAppearance(.dark)
+        XCTAssertEqual(accessory.overrideUserInterfaceStyle, .dark)
+        paged.applyExtraKeysAppearance(.light)
+        XCTAssertEqual(accessory.overrideUserInterfaceStyle, .light)
     }
 
     private static func labels(in view: UIView) -> [String] {
