@@ -44,3 +44,63 @@ struct DiffScopePicker: View {
         }
     }
 }
+
+enum DiffFormatting {
+    struct Result: Equatable {
+        let text: String
+        let truncated: Bool
+        let hasCollapsibleHeader: Bool
+    }
+
+    private static let headerPrefixes = [
+        "diff --git ",
+        "diff --cc ",
+        "diff --combined ",
+        "index ",
+        "old mode ",
+        "new mode ",
+        "new file mode ",
+        "deleted file mode ",
+        "similarity index ",
+        "rename from ",
+        "rename to ",
+        "--- ",
+        "+++ "
+    ]
+
+    static func process(_ diff: String, hideHeader: Bool, maxLength: Int = 80_000) -> Result {
+        let truncated = diff.count > maxLength
+        let bounded = truncated ? String(diff.prefix(maxLength)) : diff
+
+        var hasHeader = false
+        var stripped = bounded
+        if let firstHunkRange = firstHunkStart(in: bounded) {
+            let prefix = bounded[..<firstHunkRange]
+            let prefixLines = prefix.split(separator: "\n", omittingEmptySubsequences: false)
+            let isOnlyHeader = !prefix.isEmpty && prefixLines.allSatisfy { line in
+                line.isEmpty || headerPrefixes.contains(where: { line.hasPrefix($0) })
+            }
+            if isOnlyHeader {
+                hasHeader = true
+                if hideHeader {
+                    stripped = String(bounded[firstHunkRange...])
+                }
+            }
+        }
+
+        return Result(text: stripped, truncated: truncated, hasCollapsibleHeader: hasHeader)
+    }
+
+    private static func firstHunkStart(in text: String) -> String.Index? {
+        var index = text.startIndex
+        while index < text.endIndex {
+            let lineEnd = text[index...].firstIndex(of: "\n") ?? text.endIndex
+            if text[index..<lineEnd].hasPrefix("@@") {
+                return index
+            }
+            if lineEnd == text.endIndex { break }
+            index = text.index(after: lineEnd)
+        }
+        return nil
+    }
+}
