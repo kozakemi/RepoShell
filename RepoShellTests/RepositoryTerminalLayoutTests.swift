@@ -288,7 +288,7 @@ private struct RepositoryTerminalTestHost: View {
             XCTAssertTrue(safe, "Native access must be restored after the guest exits")
             finished.fulfill()
         }
-        weak var released = model
+        weak let released = model
         model?.start(repo: root.appendingPathComponent(name))
         for _ in 0..<3000 { if model?.phase == .running { break }; try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertEqual(model?.phase, .running)
@@ -311,7 +311,7 @@ private struct RepositoryTerminalTestHost: View {
         try GitClient.initialize(name: name, root: root)
         let store = RepoStore(root: root, reloadOnStart: false)
         let scope = RepositoryTerminalTestScope(terminal: RepositoryTerminalModel())
-        weak var released = scope.terminal
+        weak let released = scope.terminal
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let host = UIHostingController(rootView: RepositoryTerminalTestHost(name: name, scope: scope)

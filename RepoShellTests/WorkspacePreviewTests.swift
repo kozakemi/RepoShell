@@ -24,6 +24,7 @@ final class WorkspacePreviewTests: XCTestCase {
         PreviewCache(root: try temporaryDirectory(), byteBudget: budget)
     }
 
+    @discardableResult
     private func place(_ data: Data, at path: String, in root: URL) throws -> URL {
         let url = root.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -259,7 +260,7 @@ final class WorkspacePreviewTests: XCTestCase {
         let original = try Data(contentsOf: file).count
         let result = try load(root, "photo.png", budget: budget(), cache: store, whileReading: {
             let handle = try? FileHandle(forWritingTo: file)
-            try? handle?.seekToEnd()
+            _ = try? handle?.seekToEnd()
             try? handle?.write(contentsOf: Data([7]))
             try? handle?.close()
         })
@@ -803,8 +804,8 @@ final class WorkspacePreviewTests: XCTestCase {
         XCTAssertEqual(coordinator.currentActive, 1)
         XCTAssertEqual(coordinator.peak, 1)
         release.signal()
-        let firstValue = try await first.value
-        let secondValue = try await second.value
+        let firstValue = await first.value
+        let secondValue = await second.value
         XCTAssertEqual(firstValue, 1)
         XCTAssertEqual(secondValue, 2)
         XCTAssertEqual(coordinator.peak, 1)
@@ -1214,7 +1215,7 @@ final class WorkspacePreviewInterfaceTests: XCTestCase {
         put(UInt32(16)); put(UInt16(1)); put(UInt16(1)); put(UInt32(8_000)); put(UInt32(8_000)); put(UInt16(1)); put(UInt16(8))
         data.append(Data("data".utf8)); put(UInt32(1)); data.append(0x80)
         let size = UInt32(data.count - 8)
-        data.replaceSubrange(4..<8, with: Data(bytes: [UInt8(size & 0xFF), UInt8((size >> 8) & 0xFF), UInt8((size >> 16) & 0xFF), UInt8((size >> 24) & 0xFF)]))
+        data.replaceSubrange(4..<8, with: Data([UInt8(size & 0xFF), UInt8((size >> 8) & 0xFF), UInt8((size >> 16) & 0xFF), UInt8((size >> 24) & 0xFF)]))
         try data.write(to: url)
         let host = UIHostingController(rootView: WorkspacePlayerPreview(url: url))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))

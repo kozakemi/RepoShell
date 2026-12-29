@@ -4,6 +4,7 @@ import Foundation
 final class RepoStore: ObservableObject {
     let root: URL
     @Published var repos: [RepoSummary] = []
+    @Published private(set) var hasLoadedInitialRepos = false
     @Published var isBusy = false
     @Published var statusLine = ""
     @Published private(set) var operationProgress: OperationProgressState?
@@ -54,7 +55,10 @@ final class RepoStore: ObservableObject {
         userEmail = UserDefaults.standard.string(forKey: Keys.email) ?? ""
         loadAccounts()
         loadSSHKeys()
-        loadCachedRepos()
+        let loadedCache = loadCachedRepos()
+        if loadedCache || !reloadOnStart {
+            hasLoadedInitialRepos = true
+        }
         if reloadOnStart {
             Task {
                 if root == nil {
@@ -86,6 +90,7 @@ final class RepoStore: ObservableObject {
             }.value
             guard generation == reloadGeneration else { return }
             replaceSummary(metadata.map(mergingBusySummary), named: name)
+            hasLoadedInitialRepos = true
             let summary = metadata == nil ? nil : await Task.detached { reader(url) }.value
             guard generation == reloadGeneration else { return }
             if let summary { replaceSummary(summary, named: name) }
@@ -158,6 +163,7 @@ final class RepoStore: ObservableObject {
 
     private func publishMetadata(_ summaries: [RepoSummary], generation: Int) {
         guard generation == reloadGeneration else { return }
+        hasLoadedInitialRepos = true
         let merged = summaries.map(mergingBusySummary)
         if repos != merged { repos = merged }
     }
@@ -441,15 +447,16 @@ final class RepoStore: ObservableObject {
         var repos: [RepoSummary]
     }
 
-    private func loadCachedRepos() {
+    private func loadCachedRepos() -> Bool {
         guard let data = UserDefaults.standard.data(forKey: Keys.repoCache),
               let cached = try? JSONDecoder().decode(CachedRepos.self, from: data),
-              cached.root == root.path else { return }
+              cached.root == root.path else { return false }
         repos = cached.repos.map { value in
             var value = value
             if !value.unavailable { value.statusState = .checking }
             return value
         }
+        return true
     }
 
     private func saveCachedRepos() {

@@ -1,14 +1,108 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
+
+enum RepositorySortOrder: String, CaseIterable, Identifiable {
+    case name
+    case dirtyFirst
+    var id: String { rawValue }
+}
+
+enum RepositoryListPresentation {
+    static func filteredAndSorted(
+        _ repos: [RepoSummary],
+        query: String,
+        dirtyOnly: Bool,
+        sortOrder: RepositorySortOrder
+    ) -> [RepoSummary] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matching = repos.filter { repo in
+            if dirtyOnly && (repo.unavailable || !repo.isDirty) {
+                return false
+            }
+            guard !trimmed.isEmpty else { return true }
+            return [repo.name, repo.branch ?? "", repo.origin ?? ""].contains {
+                $0.localizedStandardContains(trimmed)
+            }
+        }
+        return matching.sorted { lhs, rhs in
+            if sortOrder == .dirtyFirst {
+                let lhsDirty = !lhs.unavailable && lhs.isDirty
+                let rhsDirty = !rhs.unavailable && rhs.isDirty
+                if lhsDirty != rhsDirty { return lhsDirty }
+            }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    static func dirtyCount(in repos: [RepoSummary]) -> Int {
+        repos.count { !$0.unavailable && $0.isDirty }
+    }
+
+    static func remoteHost(for repo: RepoSummary) -> String? {
+        repo.origin.flatMap { GitClient.host(of: $0) }
+    }
+
+    static func initialSelection(stored: String, repos: [RepoSummary], isRegularWidth: Bool) -> String? {
+        guard isRegularWidth, !repos.isEmpty else { return nil }
+        if !stored.isEmpty, repos.contains(where: { $0.name == stored }) {
+            return stored
+        }
+        return repos.first?.name
+    }
+
+    static func filesLocationText(usesProviderLocation: Bool, isPad: Bool, locale: Locale = .current) -> String {
+        if usesProviderLocation {
+            return String(localized: "Choose a folder in the Files app when cloning, or turn on the RepoShell location.", locale: locale)
+        }
+        if isPad {
+            return String(localized: "Repositories are available in the Files app under On My iPad → RepoShell.", locale: locale)
+        }
+        return String(localized: "Repositories are available in the Files app under On My iPhone → RepoShell.", locale: locale)
+    }
+}
 
 struct RepoListView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+#if compiler(>=6.4.1)
+    @Environment(\.self) private var environment
+#endif
     @EnvironmentObject private var store: RepoStore
     @State private var selection: String?
+    @SceneStorage("reposhell.selectedRepository") private var storedSelection = ""
+    @AppStorage("reposhell.repoSortOrder") private var sortOrderRaw = RepositorySortOrder.name.rawValue
+    @AppStorage("reposhell.repoDirtyOnly") private var showDirtyOnly = false
+    @State private var didRestoreInitialSelection = false
     @State private var showAdd = false
     @State private var showSettings = false
     @State private var pendingDelete: String?
     @State private var searchQuery = ""
+
+    private var sortOrder: RepositorySortOrder {
+        RepositorySortOrder(rawValue: sortOrderRaw) ?? .name
+    }
+
+    private var sortOrderBinding: Binding<RepositorySortOrder> {
+        Binding(
+            get: { sortOrder },
+            set: { sortOrderRaw = $0.rawValue }
+        )
+    }
+
+    private var usesVerticalEdgeToolbar: Bool {
+#if compiler(>=6.4.1)
+        if #available(iOS 27.1, *), environment.toolbarVerticalEdge != nil { return true }
+#endif
+        return false
+    }
+
+    private var usesNativeBottomToolbarAdd: Bool {
+#if compiler(>=6.2)
+        if #available(iOS 26.0, *) { return true }
+#endif
+        return usesVerticalEdgeToolbar
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -16,13 +110,7 @@ struct RepoListView: View {
                 Section {
                     ForEach(filteredRepos) { repo in
                         NavigationLink(value: repo.name) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(repo.name)
-                                    .font(.headline)
-                                Text(subtitle(repo))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
+                            RepoListRow(repo: repo)
                         }
                         .swipeActions {
                             Button("Delete") {
@@ -31,17 +119,68 @@ struct RepoListView: View {
                             .tint(.red)
                             .disabled(store.isBusy)
                         }
+                        .contextMenu {
+                            if !repo.unavailable, let origin = repo.origin, !origin.isEmpty {
+                                Button("Fetch", systemImage: "arrow.triangle.2.circlepath") {
+                                    store.fetch(name: repo.name, username: "", secret: "")
+                                }
+                                .disabled(store.isBusy)
+                                Button("Copy Remote URL", systemImage: "link") {
+                                    UIPasteboard.general.string = origin
+                                }
+                            }
+                            Button("Refresh Status", systemImage: "arrow.clockwise") {
+                                Task { await store.reload(repository: repo.name, waitForStatus: false) }
+                            }
+                            .disabled(store.isBusy)
+                            Divider()
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                pendingDelete = repo.name
+                            }
+                            .disabled(store.isBusy)
+                        }
                     }
                 } header: {
                     // Sits between the large title and the first row, so it is seen without scrolling.
-                    if !store.repos.isEmpty { Text(repoCountText) }
+                    if !store.repos.isEmpty {
+                        let dirtyCount = RepositoryListPresentation.dirtyCount(in: store.repos)
+                        HStack {
+                            Text(repoCountText)
+                            Spacer(minLength: 8)
+                            if dirtyCount > 0 || showDirtyOnly {
+                                Button {
+                                    showDirtyOnly.toggle()
+                                } label: {
+                                    Text(String(format: String(localized: "%d changed"), dirtyCount))
+                                        .font(.caption.weight(.medium))
+                                        .textCase(nil)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .foregroundStyle(showDirtyOnly ? Color("AccentForeground") : Color("AccentText"))
+                                        .background(
+                                            showDirtyOnly ? Color("AccentColor") : Color("AccentColor").opacity(0.14),
+                                            in: Capsule()
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
             .contentMargins(.top, 4, for: .scrollContent)
-            .contentMargins(.bottom, 88, for: .scrollContent)
+            .contentMargins(.bottom, (!usesNativeBottomToolbarAdd && !store.repos.isEmpty) ? 88 : 0, for: .scrollContent)
+            .modifier(HomeScrollEdgeModifier())
             .overlay {
-                if store.repos.isEmpty {
+                if store.repos.isEmpty && !store.hasLoadedInitialRepos {
+                    VStack(spacing: 10) {
+                        ProgressView()
+                        Text("Loading repositories…")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if store.repos.isEmpty {
                     ContentUnavailableView {
                         Label("No repositories yet", systemImage: "folder")
                     } description: {
@@ -56,6 +195,17 @@ struct RepoListView: View {
                         .tint(Color("AccentColor"))
                         .disabled(store.isBusy)
                     }
+                } else if filteredRepos.isEmpty && showDirtyOnly && searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    ContentUnavailableView {
+                        Label("No repositories with pending changes", systemImage: "checkmark.circle")
+                    } description: {
+                        Text("Show all repositories to see clean ones as well.")
+                    } actions: {
+                        Button("Show All Repositories") {
+                            showDirtyOnly = false
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 } else if filteredRepos.isEmpty {
                     ContentUnavailableView(
                         "No repositories found",
@@ -65,11 +215,12 @@ struct RepoListView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                addButton
-                    .disabled(store.isBusy)
-                    .accessibilityLabel(Text("Add repository"))
-                    .padding(.trailing, 20)
-                    .padding(.bottom, 20)
+                FloatingAddRepositoryButton(
+                    visible: !usesNativeBottomToolbarAdd && !store.repos.isEmpty,
+                    disabled: store.isBusy
+                ) {
+                    showAdd = true
+                }
             }
             .refreshable { await store.reload(waitForStatus: false) }
             .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 340)
@@ -77,6 +228,7 @@ struct RepoListView: View {
             .navigationTitle("RepoShell")
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchQuery, prompt: Text("Search repositories"))
+            .modifier(HomeSearchBehaviorModifier())
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .toolbar {
@@ -84,8 +236,55 @@ struct RepoListView: View {
                     if store.isBusy {
                         ProgressView()
                     }
+                    if !store.repos.isEmpty {
+                        Menu {
+                            Picker("Sort", selection: sortOrderBinding) {
+                                Text("Name").tag(RepositorySortOrder.name)
+                                Text("Changes First").tag(RepositorySortOrder.dirtyFirst)
+                            }
+                            Toggle("Changes Only", isOn: $showDirtyOnly)
+                            if showDirtyOnly || sortOrder != .name {
+                                Divider()
+                                Button("Clear Filter") {
+                                    showDirtyOnly = false
+                                    sortOrderRaw = RepositorySortOrder.name.rawValue
+                                }
+                            }
+                        } label: {
+                            Label(
+                                "Sort & Filter",
+                                systemImage: showDirtyOnly || sortOrder != .name
+                                    ? "line.3.horizontal.decrease.circle.fill"
+                                    : "line.3.horizontal.decrease.circle"
+                            )
+                        }
+                    }
                     Button("Settings", systemImage: "gearshape") { showSettings = true }
                 }
+#if compiler(>=6.2)
+                if #available(iOS 26.0, *) {
+                    if !usesVerticalEdgeToolbar && horizontalSizeClass == .compact {
+                        DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    }
+                    if !usesVerticalEdgeToolbar {
+                        ToolbarSpacer(.flexible, placement: .bottomBar)
+                    }
+                    if !store.repos.isEmpty {
+                        ToolbarItem(placement: .bottomBar) {
+                            Button {
+                                showAdd = true
+                            } label: {
+                                Image(systemName: "plus")
+                                    .foregroundStyle(Color("AccentForeground"))
+                            }
+                            .buttonStyle(.glassProminent)
+                            .tint(Color("AccentColor"))
+                            .disabled(store.isBusy)
+                            .accessibilityLabel(Text("Add repository"))
+                        }
+                    }
+                }
+#endif
             }
         } detail: {
             let visibleSelection = selection.flatMap { name in
@@ -95,19 +294,44 @@ struct RepoListView: View {
                 if let visibleSelection {
                     RepoDetailView(name: visibleSelection)
                 } else {
-                    ContentUnavailableView(
-                        "Select a repository",
-                        systemImage: "folder",
-                        description: detailDescription
-                    )
+                    ContentUnavailableView {
+                        Label("Select a repository", systemImage: "folder")
+                    } description: {
+                        Text(detailDescription)
+                    } actions: {
+                        Button {
+                            showAdd = true
+                        } label: {
+                            Text("Add repository").foregroundStyle(Color("AccentForeground"))
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color("AccentColor"))
+                        .disabled(store.isBusy)
+                        Button("Settings") {
+                            showSettings = true
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
             }
         }
+        .onAppear { restoreInitialSelectionIfNeeded() }
+        .onChange(of: store.hasLoadedInitialRepos) { _, _ in
+            restoreInitialSelectionIfNeeded()
+        }
+        .onChange(of: selection) { _, newValue in
+            if let newValue { storedSelection = newValue }
+        }
         .onChange(of: store.focusName) { _, name in
-            if let name { selection = name }
+            if let name {
+                selection = name
+                storedSelection = name
+            }
         }
         .onChange(of: store.repos.map(\.name)) { _, names in
             if let selection, !names.contains(selection) { self.selection = nil }
+            if !storedSelection.isEmpty && !names.contains(storedSelection) { storedSelection = "" }
+            restoreInitialSelectionIfNeeded()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -153,63 +377,31 @@ struct RepoListView: View {
         }
     }
 
-    @ViewBuilder
-    private var addButton: some View {
-#if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            Button {
-                showAdd = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color("AccentForeground"))
-                    .frame(width: 56, height: 56)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(
-                .regular
-                    .tint(Color("AccentColor"))
-                    .interactive(),
-                in: Circle()
-            )
-        } else {
-            legacyAddButton
-        }
-#else
-        legacyAddButton
-#endif
+    private func restoreInitialSelectionIfNeeded() {
+        guard !didRestoreInitialSelection, store.hasLoadedInitialRepos else { return }
+        didRestoreInitialSelection = true
+        guard selection == nil else { return }
+        selection = RepositoryListPresentation.initialSelection(
+            stored: storedSelection,
+            repos: store.repos,
+            isRegularWidth: horizontalSizeClass == .regular
+        )
     }
 
-    private var legacyAddButton: some View {
-        Button {
-            showAdd = true
-        } label: {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Color("AccentForeground"))
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(Color("AccentColor")))
-                .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var detailDescription: Text {
-        if !FileProviderRegistration.usesProviderLocation {
-            return Text("Repositories are available in the Files app under On My iPhone → RepoShell.")
-        }
-        return Text("Choose a folder in the Files app when cloning, or turn on the RepoShell location.")
+    private var detailDescription: String {
+        RepositoryListPresentation.filesLocationText(
+            usesProviderLocation: FileProviderRegistration.usesProviderLocation,
+            isPad: UIDevice.current.userInterfaceIdiom == .pad
+        )
     }
 
     private var filteredRepos: [RepoSummary] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return store.repos }
-        return store.repos.filter { repo in
-            [repo.name, repo.branch ?? "", repo.origin ?? ""].contains {
-                $0.localizedStandardContains(query)
-            }
-        }
+        RepositoryListPresentation.filteredAndSorted(
+            store.repos,
+            query: searchQuery,
+            dirtyOnly: showDirtyOnly,
+            sortOrder: sortOrder
+        )
     }
 
     private var repoCountText: String {
@@ -221,6 +413,110 @@ struct RepoListView: View {
     }
 
     private func subtitle(_ repo: RepoSummary) -> String { RepositoryListLabels.subtitle(repo) }
+}
+
+private struct RepoListRow: View {
+    let repo: RepoSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(repo.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                statusIndicator
+            }
+            HStack(spacing: 4) {
+                Image(systemName: repo.unavailable ? "exclamationmark.triangle" : "arrow.triangle.branch")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(RepositoryListLabels.subtitle(repo))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if let host = RepositoryListPresentation.remoteHost(for: repo) {
+                Text(host)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var statusIndicator: some View {
+        if repo.unavailable {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+        } else if repo.statusState == .checking {
+            ProgressView()
+                .controlSize(.mini)
+        } else if repo.statusState == .unavailable {
+            Image(systemName: "questionmark.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if repo.isDirty {
+            Circle()
+                .fill(Color.orange)
+                .frame(width: 8, height: 8)
+        }
+    }
+}
+
+private struct FloatingAddRepositoryButton: View {
+    @Environment(\.isSearching) private var isSearching
+    let visible: Bool
+    let disabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        if visible && !isSearching {
+            Button(action: action) {
+                Image(systemName: "plus")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Color("AccentForeground"))
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(Color("AccentColor")))
+                    .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityLabel(Text("Add repository"))
+            .padding(.trailing, 20)
+            .padding(.bottom, 20)
+            .ignoresSafeArea(.keyboard)
+        }
+    }
+}
+
+private struct HomeSearchBehaviorModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.1, *) {
+            content.searchPresentationToolbarBehavior(.avoidHidingContent)
+        } else {
+            content
+        }
+    }
+}
+
+private struct HomeScrollEdgeModifier: ViewModifier {
+    func body(content: Content) -> some View {
+#if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        } else {
+            content
+        }
+#else
+        content
+#endif
+    }
 }
 
 enum RepositoryListLabels {
@@ -549,6 +845,8 @@ private struct SettingsSheet: View {
     @State private var filesInfo: String?
     @State private var showGitLabAccount = false
     @State private var showSSHImport = false
+    @State private var pendingDeleteSSHKey: SSHKey?
+    @State private var pendingDeleteAccount: RemoteAccount?
 
     var body: some View {
         NavigationStack {
@@ -572,7 +870,10 @@ private struct SettingsSheet: View {
                     }
                     Group {
                         if !FileProviderRegistration.usesProviderLocation {
-                            Text("Repositories are available in the Files app under On My iPhone → RepoShell.")
+                            Text(RepositoryListPresentation.filesLocationText(
+                                usesProviderLocation: false,
+                                isPad: UIDevice.current.userInterfaceIdiom == .pad
+                            ))
                         } else {
                             Text("In the Files app, open Browse, tap the More button, tap Edit, and turn on RepoShell.")
                         }
@@ -622,6 +923,42 @@ private struct SettingsSheet: View {
                     }
                 }
             }
+            .confirmationDialog(
+                "Remove SSH Key?",
+                isPresented: Binding(
+                    get: { pendingDeleteSSHKey != nil },
+                    set: { if !$0 { pendingDeleteSSHKey = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Remove", role: .destructive) {
+                    if let key = pendingDeleteSSHKey {
+                        store.removeSSHKey(key)
+                    }
+                    pendingDeleteSSHKey = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDeleteSSHKey = nil }
+            } message: {
+                Text("This deletes the key from the Keychain.")
+            }
+            .confirmationDialog(
+                "Remove Account?",
+                isPresented: Binding(
+                    get: { pendingDeleteAccount != nil },
+                    set: { if !$0 { pendingDeleteAccount = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Remove", role: .destructive) {
+                    if let account = pendingDeleteAccount {
+                        store.removeAccount(account)
+                    }
+                    pendingDeleteAccount = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDeleteAccount = nil }
+            } message: {
+                Text("Saved credentials for this account will be removed from the Keychain.")
+            }
         }
     }
 
@@ -643,7 +980,7 @@ private struct SettingsSheet: View {
                         }
                         Spacer()
                         Button(role: .destructive) {
-                            store.removeSSHKey(key)
+                            pendingDeleteSSHKey = key
                         } label: {
                             Image(systemName: "trash")
                         }
@@ -679,7 +1016,7 @@ private struct SettingsSheet: View {
                         }
                         Spacer(minLength: 4)
                         Button(role: .destructive) {
-                            store.removeAccount(account)
+                            pendingDeleteAccount = account
                         } label: {
                             Image(systemName: "trash")
                         }

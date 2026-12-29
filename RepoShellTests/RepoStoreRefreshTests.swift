@@ -203,6 +203,39 @@ final class RepositoryListReadinessTests: XCTestCase {
         XCTAssertFalse(recovered.unavailable)
         XCTAssertEqual(recovered.statusState, .ready)
     }
+
+    func testHomeScreenPresentationFilteringSortingSelectionAndLocationCopy() async throws {
+        let root = try root()
+        let unloadedStore = RepoStore(root: root, reloadOnStart: false)
+        XCTAssertTrue(unloadedStore.hasLoadedInitialRepos)
+
+        let autoStore = RepoStore(root: root, reloadOnStart: true)
+        XCTAssertFalse(autoStore.hasLoadedInitialRepos)
+        await autoStore.reload()
+        XCTAssertTrue(autoStore.hasLoadedInitialRepos)
+
+        let alpha = RepoSummary(name: "Alpha", branch: "main", isDirty: false, origin: "https://github.com/org/alpha.git", unavailable: false, statusState: .ready)
+        let beta = RepoSummary(name: "Beta", branch: "feature/ui", isDirty: true, origin: "https://gitlab.example.com/team/beta.git", unavailable: false, statusState: .ready)
+        let broken = RepoSummary(name: "Broken", branch: nil, isDirty: true, origin: nil, unavailable: true, statusState: .unavailable)
+        let repos = [beta, broken, alpha]
+
+        XCTAssertEqual(RepositoryListPresentation.dirtyCount(in: repos), 1)
+        XCTAssertEqual(RepositoryListPresentation.remoteHost(for: alpha), "github.com")
+        XCTAssertEqual(RepositoryListPresentation.filteredAndSorted(repos, query: "gitlab", dirtyOnly: false, sortOrder: .name).map(\.name), ["Beta"])
+        XCTAssertEqual(RepositoryListPresentation.filteredAndSorted(repos, query: "", dirtyOnly: true, sortOrder: .name).map(\.name), ["Beta"])
+        XCTAssertEqual(RepositoryListPresentation.filteredAndSorted(repos, query: "", dirtyOnly: false, sortOrder: .dirtyFirst).map(\.name), ["Beta", "Alpha", "Broken"])
+        XCTAssertEqual(RepositoryListPresentation.filteredAndSorted(repos, query: "", dirtyOnly: false, sortOrder: .name).map(\.name), ["Alpha", "Beta", "Broken"])
+
+        XCTAssertNil(RepositoryListPresentation.initialSelection(stored: "Beta", repos: repos, isRegularWidth: false))
+        XCTAssertEqual(RepositoryListPresentation.initialSelection(stored: "Alpha", repos: repos, isRegularWidth: true), "Alpha")
+        XCTAssertEqual(RepositoryListPresentation.initialSelection(stored: "Missing", repos: repos, isRegularWidth: true), "Beta")
+
+        let iphoneText = RepositoryListPresentation.filesLocationText(usesProviderLocation: false, isPad: false, locale: Locale(identifier: "en"))
+        let ipadText = RepositoryListPresentation.filesLocationText(usesProviderLocation: false, isPad: true, locale: Locale(identifier: "en"))
+        XCTAssertTrue(iphoneText.contains("iPhone"))
+        XCTAssertTrue(ipadText.contains("iPad"))
+        XCTAssertNotEqual(iphoneText, ipadText)
+    }
 }
 
 private final class SummaryGate: @unchecked Sendable {

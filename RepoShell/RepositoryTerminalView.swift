@@ -229,8 +229,8 @@ struct RepositoryTerminalView: View {
         .onChange(of: model.exited) { _, exited in
             if !exited { endedBannerDismissed = false }
         }
-        .onDisappear {
-            DispatchQueue.main.async { [weak model] in _ = model?.surface?.resignFirstResponder() }
+        .onDisappear { [weak model] in
+            DispatchQueue.main.async { _ = model?.surface?.resignFirstResponder() }
         }
         .sheet(isPresented: $showTerminalSettings) {
             TerminalSettingsSheet(

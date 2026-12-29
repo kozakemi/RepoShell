@@ -9,6 +9,7 @@ final class RepositoryAccessGateTests: XCTestCase {
         var first: RepoWriteLock.Hold? = try RepositoryAccessGate.holdNative(base: base)
         var second: RepoWriteLock.Hold? = try RepositoryAccessGate.holdNative(base: base)
         XCTAssertThrowsError(try RepositoryAccessGate.holdGuest(base: base))
+        withExtendedLifetime(first) {}
         first = nil
         XCTAssertThrowsError(try RepositoryAccessGate.holdGuest(base: base))
         withExtendedLifetime(second) {}
