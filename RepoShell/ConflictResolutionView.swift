@@ -220,9 +220,7 @@ private struct ConflictFilePage: View {
         let repo = store.repoURL(name), conflict = conflict
         do {
             try await Task.detached {
-                let data = try GitClient.conflictBlobData(at: repo, version: version)
-                let edit = try GitClient.conflictEdit(at: repo, conflict: conflict)
-                try GitClient.importConflictEdit(at: repo, edit: edit, contents: data)
+                try GitClient.writeConflictBlob(at: repo, conflict: conflict, version: version)
             }.value
             error = nil
             store.resolveConflict(name: name, conflict: conflict, delete: false)

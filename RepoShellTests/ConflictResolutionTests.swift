@@ -465,4 +465,34 @@ final class ConflictResolutionTests: XCTestCase {
         XCTAssertTrue(try GitClient.status(at: repo).isEmpty)
     }
 
+    func testWriteConflictBlobCreatesMissingFileAndParentDirectoryForDeleteModifyConflict() throws {
+        let repo = try repository()
+        let nestedDir = repo.appendingPathComponent("nested/sub")
+        try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+        try write("base nested\n", repo, path: "nested/sub/item.txt")
+        try commit(repo, "add nested")
+
+        try GitClient.createBranch(at: repo, name: "feature", checkout: true)
+        try write("theirs nested\n", repo, path: "nested/sub/item.txt")
+        try commit(repo, "modify nested")
+
+        try GitClient.checkout(at: repo, branch: "master")
+        try FileManager.default.removeItem(at: repo.appendingPathComponent("nested"))
+        try commit(repo, "delete nested")
+
+        try GitClient.mergeBranch(at: repo, branch: "feature", name: author, email: email)
+        let conflict = try XCTUnwrap(GitClient.operation(at: repo).conflicts.first { $0.path == "nested/sub/item.txt" })
+        XCTAssertNil(conflict.ours)
+        let theirs = try XCTUnwrap(conflict.theirs)
+        try FileManager.default.removeItem(at: repo.appendingPathComponent("nested"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: repo.appendingPathComponent("nested/sub/item.txt").path))
+
+        try GitClient.writeConflictBlob(at: repo, conflict: conflict, version: theirs)
+        try GitClient.resolveConflict(at: repo, conflict: conflict, delete: false)
+        try GitClient.continueOperation(at: repo, name: author, email: email)
+
+        XCTAssertEqual(try GitClient.readText(at: repo, relative: "nested/sub/item.txt"), "theirs nested\n")
+        XCTAssertTrue(try GitClient.status(at: repo).isEmpty)
+    }
+
 }
