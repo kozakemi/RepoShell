@@ -81,4 +81,30 @@ final class DiffPanelLayoutTests: XCTestCase {
             }
         }
     }
+
+    func testDiffFormattingCollapsesSingleFileHeaderAndDetectsTruncation() {
+        let sample = """
+        diff --git a/File.swift b/File.swift
+        index 1111111..2222222 100644
+        --- a/File.swift
+        +++ b/File.swift
+        @@ -1,2 +1,2 @@
+        -let old = 1
+        +let new = 2
+        """
+        let collapsed = DiffFormatting.process(sample, hideHeader: true)
+        XCTAssertTrue(collapsed.hasCollapsibleHeader)
+        XCTAssertFalse(collapsed.truncated)
+        XCTAssertTrue(collapsed.text.hasPrefix("@@ -1,2 +1,2 @@"))
+        XCTAssertFalse(collapsed.text.contains("diff --git"))
+
+        let full = DiffFormatting.process(sample, hideHeader: false)
+        XCTAssertTrue(full.hasCollapsibleHeader)
+        XCTAssertTrue(full.text.hasPrefix("diff --git"))
+
+        let longDiff = String(repeating: "+a\n", count: 30_000)
+        let truncated = DiffFormatting.process(longDiff, hideHeader: false, maxLength: 80_000)
+        XCTAssertTrue(truncated.truncated)
+        XCTAssertEqual(truncated.text.count, 80_000)
+    }
 }
