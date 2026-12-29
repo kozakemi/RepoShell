@@ -40,4 +40,20 @@ final class CommitGraphTests: XCTestCase {
         XCTAssertFalse(rows[0].merges.isEmpty)
         XCTAssertEqual(rows[3].outgoing.filter { !$0.isEmpty }, [])
     }
+
+    func testGraphMarkMetricsScaleDownInDenseGraphsWithoutDotOverlap() {
+        let standard = CommitGraphMark.metrics(slotWidth: 14)
+        XCTAssertEqual(standard.dotRadius, 4.0, accuracy: 0.001)
+        XCTAssertEqual(standard.lineWidth, 2.0, accuracy: 0.001)
+
+        let twelveLanes = CommitGraphMark.metrics(slotWidth: 84.0 / 12.0)
+        XCTAssertLessThan(twelveLanes.dotRadius, standard.dotRadius)
+        XCTAssertLessThan(twelveLanes.dotRadius * 2, 84.0 / 12.0)
+        XCTAssertLessThan(twelveLanes.lineWidth, standard.lineWidth)
+
+        let twentyLanes = CommitGraphMark.metrics(slotWidth: 84.0 / 20.0)
+        XCTAssertLessThan(twentyLanes.dotRadius * 2, 84.0 / 20.0)
+        XCTAssertGreaterThanOrEqual(twentyLanes.dotRadius, 1.5)
+        XCTAssertGreaterThanOrEqual(twentyLanes.lineWidth, 1.0)
+    }
 }

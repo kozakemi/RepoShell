@@ -2784,6 +2784,54 @@ extension GitClient {
             return .init(text: text.map { String($0.prefix(80_000)) }, byteCount: size, oid: version.oid)
         }
     }
+    private static func blobData(in repo: OpaquePointer, oidString: String) throws -> Data {
+        var oid = git_oid()
+        try check(git_oid_fromstr(&oid, oidString), operationError)
+        var blob: OpaquePointer?
+        try check(git_blob_lookup(&blob, repo, &oid), operationError)
+        defer { git_blob_free(blob) }
+        guard let blob else { throw GitFailure.message(operationError) }
+        let size = Int(git_blob_rawsize(blob))
+        guard size >= 0 else { throw GitFailure.message(operationError) }
+        if size == 0 { return Data() }
+        guard let pointer = git_blob_rawcontent(blob) else { throw GitFailure.message(operationError) }
+        return Data(bytes: pointer, count: size)
+    }
+    static func conflictBlobData(at repoURL: URL, version: ConflictVersion) throws -> Data {
+        try locked {
+            let opened = try open(repoURL)
+            defer { withExtendedLifetime(opened) {} }
+            return try blobData(in: opened.repo, oidString: version.oid)
+        }
+    }
+    static func writeConflictBlob(at repoURL: URL, conflict: ConflictFile, version: ConflictVersion) throws {
+        try writing(repoURL) {
+            let (opened, file, data) = try locked {
+                let opened = try open(repoURL)
+                try currentConflict(conflict, repo: opened.repo)
+                let file = try conflictURL(opened.repo, path: conflict.path)
+                let data = try blobData(in: opened.repo, oidString: version.oid)
+                return (opened, file, data)
+            }
+            defer { withExtendedLifetime(opened) {} }
+            let parent = file.deletingLastPathComponent()
+            if !FileManager.default.fileExists(atPath: parent.path) {
+                try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+            }
+            var coordinationError: NSError?
+            var writeError: Error?
+            NSFileCoordinator().coordinate(writingItemAt: file, options: .forReplacing, error: &coordinationError) { url in
+                do {
+                    let permissions = try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]
+                    try data.write(to: url, options: .atomic)
+                    if let permissions {
+                        try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path)
+                    }
+                } catch { writeError = error }
+            }
+            if let error = coordinationError ?? (writeError as NSError?) { throw error }
+        }
+    }
     private static func conflictURL(_ repo: OpaquePointer, path: String, deleting: Bool = false) throws -> URL {
         try requireFilePath(path)
         let root = try workDirectory(repo).resolvingSymlinksInPath().standardizedFileURL

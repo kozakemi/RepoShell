@@ -384,13 +384,21 @@ struct FileBlameList: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                 } else {
+                    let dates = blocks.compactMap(\.span.date)
                     List(blocks) { block in
+                        let intensity = BlameAgeHeatmap.intensity(for: block.span.date, in: dates)
                         VStack(alignment: .leading, spacing: 6) {
                             header(block.span)
                                 .padding(.horizontal, 16)
                             BlameCodeView(block: block, lineNumbers: lineNumbers, widest: widest)
                         }
                         .padding(.top, 10)
+                        .overlay(alignment: .leading) {
+                            Rectangle()
+                                .fill(ageColor(intensity))
+                                .frame(width: 3.5)
+                                .accessibilityHidden(true)
+                        }
                         // The code view brings its own side padding, so the line-number gutter can
                         // reach the edge of the card.
                         .listRowInsets(EdgeInsets())
@@ -429,13 +437,14 @@ struct FileBlameList: View {
 
     @ViewBuilder
     private func header(_ span: BlameSpan) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        let headerRow = HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let commitID = span.commitID {
                 CommitReferenceLabel(repo: repo, oid: commitID)
                     .font(.caption.monospaced())
                 Text(span.author)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             } else {
                 Text("Not committed")
                     .font(.caption.monospaced())
@@ -444,41 +453,53 @@ struct FileBlameList: View {
             Text(String(format: String(localized: "Lines %lld–%lld"), span.startLine, span.startLine + max(span.lineCount, 1) - 1))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if span.commit != nil, openFileRoute != nil {
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+            }
+        }
+
+        if let commit = span.commit, let openFileRoute {
+            Button { openFileRoute(.commit(commit)) } label: {
+                headerRow.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("View commit"))
+        } else {
+            headerRow
         }
         if span.originPath != path {
             Text(String(format: String(localized: "Renamed from %@"), span.originPath))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
         }
         if span.historyLimited {
             Text("History before this commit was not inspected, so these lines may be older.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
         }
-        if let commit = span.commit, let openFileRoute {
-            // A plain button rather than a NavigationLink: inside a row with no insets a link adds its
-            // own indent and no longer lines up with the commit id above it.
-            Button { openFileRoute(.commit(commit)) } label: {
-                HStack {
-                    Text("View commit")
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .font(.subheadline)
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 2)
-        }
+    }
+
+    private func ageColor(_ intensity: Double?) -> Color {
+        guard let intensity else { return Color.orange.opacity(0.65) }
+        return Color.accentColor.opacity(0.18 + 0.67 * intensity)
+    }
+}
+
+enum BlameAgeHeatmap {
+    /// Returns a normalized age intensity in `0.0...1.0` where `1.0` is the newest commit
+    /// in `dates` and `0.0` is the oldest. Returns `nil` when `date` is `nil` (uncommitted).
+    static func intensity(for date: Date?, in dates: [Date]) -> Double? {
+        guard let date else { return nil }
+        guard let oldest = dates.min(), let newest = dates.max() else { return 1.0 }
+        let span = newest.timeIntervalSince(oldest)
+        guard span > 0 else { return 1.0 }
+        let raw = date.timeIntervalSince(oldest) / span
+        return min(max(raw, 0), 1)
     }
 }
 

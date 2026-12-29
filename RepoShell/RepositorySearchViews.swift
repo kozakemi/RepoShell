@@ -51,17 +51,68 @@ struct HistorySearchFilters: View {
     @Binding var field: CommitSearchField
     @Binding var scope: HistorySearchScope
     let selectedReference: String?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                fieldMenu
+                scopeMenu
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                fieldMenu
+                scopeMenu
+            }
+        }
+    }
+
+    private var scopeTitle: String {
+        switch scope {
+        case .current: String(localized: "Current HEAD")
+        case .all: String(localized: "All branches and tags")
+        case .reference(let reference): reference
+        }
+    }
+
+    private var fieldMenu: some View {
+        Menu {
             Picker("Search field", selection: $field) {
                 ForEach(CommitSearchField.allCases) { Text($0.title).tag($0) }
-            }.pickerStyle(.menu)
+            }
+        } label: {
+            filterChip(icon: "line.3.horizontal.decrease.circle", title: field.title)
+        }
+        .accessibilityLabel(Text("Search field"))
+        .accessibilityValue(Text(field.title))
+    }
+
+    private var scopeMenu: some View {
+        Menu {
             Picker("History scope", selection: $scope) {
                 Text("Current HEAD").tag(HistorySearchScope.current)
                 Text("All branches and tags").tag(HistorySearchScope.all)
                 if let selectedReference { Text(selectedReference).tag(HistorySearchScope.reference(selectedReference)) }
-            }.pickerStyle(.menu)
+            }
+        } label: {
+            filterChip(icon: "point.3.connected.trianglepath.dotted", title: scopeTitle)
         }
+        .accessibilityLabel(Text("History scope"))
+        .accessibilityValue(Text(scopeTitle))
+    }
+
+    private func filterChip(icon: String, title: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .foregroundStyle(.secondary)
+            Text(title)
+                .lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(.tertiarySystemFill), in: Capsule())
     }
 }
 
@@ -88,8 +139,8 @@ struct HistorySearchPage: View {
         List {
             Section {
                 HistorySearchFilters(field: $field, scope: $scope, selectedReference: selectedReference)
-            } footer: {
-                Text("Searches the complete reachable history in this scope, including pages not loaded.")
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
             }
             if let error = model.error { Text(error).foregroundStyle(.red) }
             if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text("Enter a query to search history.").foregroundStyle(.secondary) }
