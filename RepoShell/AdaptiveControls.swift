@@ -64,6 +64,197 @@ extension EnvironmentValues {
     }
 }
 
+/// Computes left-aligned breadcrumb truncation candidates, ordered from fullest to most compact.
+enum BreadcrumbLayout {
+    struct Candidate: Equatable {
+        /// Whether the root segment (index 0) is shown at the leading edge.
+        let showsRoot: Bool
+        /// Segment indices (0 = root, 1...count-1 = directory parts) hidden behind the ellipsis menu.
+        let hiddenIndices: [Int]
+        /// Trailing directory segment indices (subset of 1...count-1) shown after the root or ellipsis.
+        let trailingIndices: [Int]
+    }
+
+    static func candidates(count: Int) -> [Candidate] {
+        guard count > 0 else { return [] }
+        if count == 1 {
+            return [Candidate(showsRoot: true, hiddenIndices: [], trailingIndices: [])]
+        }
+
+        var result: [Candidate] = []
+        // 1. Full path: A › B › C › ... › Z
+        result.append(Candidate(showsRoot: true, hiddenIndices: [], trailingIndices: Array(1..<count)))
+
+        // 2. Keep root A pinned + ellipsis + longest possible trailing suffix (>= 2 segments: ..., Y, Z).
+        if count >= 4 {
+            for start in 2...(count - 2) {
+                result.append(Candidate(
+                    showsRoot: true,
+                    hiddenIndices: Array(1..<start),
+                    trailingIndices: Array(start..<count)
+                ))
+            }
+        }
+
+        // 3. Cannot fit 3+ visible segments with root: follow priority Current > Parent > Root.
+        // Parent + Current (with root & earlier ancestors accessible via leading ellipsis menu).
+        if count >= 3 {
+            let parentStart = count - 2
+            result.append(Candidate(
+                showsRoot: false,
+                hiddenIndices: Array(0..<parentStart),
+                trailingIndices: [parentStart, count - 1]
+            ))
+        }
+
+        // 4. Current only with leading ellipsis menu for ancestors.
+        result.append(Candidate(
+            showsRoot: false,
+            hiddenIndices: Array(0..<(count - 1)),
+            trailingIndices: [count - 1]
+        ))
+
+        // 5. Extreme fallback: current folder name alone (middle-truncated if needed).
+        result.append(Candidate(
+            showsRoot: false,
+            hiddenIndices: [],
+            trailingIndices: [count - 1]
+        ))
+
+        return result
+    }
+}
+
+struct BreadcrumbStripView: View {
+    let rootName: String
+    let directory: String
+    var onSelectRoot: (() -> Void)? = nil
+    var onSelectDirectory: ((String) -> Void)? = nil
+
+    var body: some View {
+        let parts = directory.split(separator: "/").map(String.init)
+        let segments = [rootName] + parts
+        let candidates = BreadcrumbLayout.candidates(count: segments.count)
+        return fittingView(candidates: candidates[...], segments: segments)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.bar)
+    }
+
+    private func fittingView(candidates: ArraySlice<BreadcrumbLayout.Candidate>, segments: [String]) -> AnyView {
+        guard let first = candidates.first else {
+            return AnyView(EmptyView())
+        }
+        let rest = candidates.dropFirst()
+        if rest.isEmpty {
+            return AnyView(row(for: first, segments: segments, allowsTruncation: true))
+        }
+        return AnyView(
+            ViewThatFits(in: .horizontal) {
+                row(for: first, segments: segments, allowsTruncation: false)
+                    .fixedSize(horizontal: true, vertical: false)
+                fittingView(candidates: rest, segments: segments)
+            }
+        )
+    }
+
+    private func row(for candidate: BreadcrumbLayout.Candidate, segments: [String], allowsTruncation: Bool) -> some View {
+        HStack(spacing: 4) {
+            if candidate.showsRoot {
+                rootButton(name: segments[0])
+            }
+            if !candidate.hiddenIndices.isEmpty {
+                if candidate.showsRoot {
+                    chevron
+                }
+                ellipsisMenu(hiddenIndices: candidate.hiddenIndices, segments: segments)
+            }
+            ForEach(Array(candidate.trailingIndices.enumerated()), id: \.offset) { offset, segmentIndex in
+                if candidate.showsRoot || !candidate.hiddenIndices.isEmpty || offset > 0 {
+                    chevron
+                }
+                let name = segments[segmentIndex]
+                let isCurrent = segmentIndex == segments.count - 1
+                if isCurrent {
+                    Text(name)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(allowsTruncation ? .middle : .tail)
+                } else if let onSelectDirectory {
+                    let targetPath = segments[1...segmentIndex].joined(separator: "/")
+                    Button {
+                        onSelectDirectory(targetPath)
+                    } label: {
+                        Text(name)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(name)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func rootButton(name: String) -> some View {
+        let label = HStack(spacing: 4) {
+            Image(systemName: "folder")
+                .font(.caption2)
+            Text(name)
+                .lineLimit(1)
+        }
+        .contentShape(Rectangle())
+
+        if let onSelectRoot {
+            Button(action: onSelectRoot) { label }
+                .buttonStyle(.plain)
+        } else {
+            label
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
+    }
+
+    private func ellipsisMenu(hiddenIndices: [Int], segments: [String]) -> some View {
+        Menu {
+            ForEach(hiddenIndices, id: \.self) { index in
+                let label = segments[index]
+                let targetPath = index == 0 ? "" : segments[1...index].joined(separator: "/")
+                Button {
+                    if index == 0, let onSelectRoot {
+                        onSelectRoot()
+                    } else if let onSelectDirectory {
+                        onSelectDirectory(targetPath)
+                    }
+                } label: {
+                    Label(label, systemImage: "folder")
+                }
+            }
+        } label: {
+            Text(verbatim: "…")
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 2)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct RepositoryDetailNavigation<Content: View>: View {
     let selection: String?
     @ViewBuilder var content: () -> Content

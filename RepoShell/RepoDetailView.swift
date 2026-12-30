@@ -1358,66 +1358,12 @@ private struct FileBrowser: View {
     }
 
     private var breadcrumbStrip: some View {
-        let parts = directory.split(separator: "/").map(String.init)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                breadcrumbRootButton
-                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                    Image(systemName: "chevron.right")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                    if index == parts.count - 1 {
-                        Text(part)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                    } else if let navigateToFolder {
-                        let targetPath = parts.prefix(index + 1).joined(separator: "/")
-                        Button {
-                            navigateToFolder(targetPath)
-                        } label: {
-                            Text(part)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        Text(part)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-        }
-        .defaultScrollAnchor(.trailing)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
-    }
-
-    @ViewBuilder
-    private var breadcrumbRootButton: some View {
-        let label = HStack(spacing: 4) {
-            Image(systemName: "folder")
-                .font(.caption2)
-            Text(repo.lastPathComponent)
-                .lineLimit(1)
-        }
-        .contentShape(Rectangle())
-
-        if let popToTopLevel {
-            Button { popToTopLevel() } label: { label }
-                .buttonStyle(.plain)
-        } else if let navigateToFolder {
-            Button { navigateToFolder("") } label: { label }
-                .buttonStyle(.plain)
-        } else {
-            label
-        }
+        BreadcrumbStripView(
+            rootName: repo.lastPathComponent,
+            directory: directory,
+            onSelectRoot: popToTopLevel.map { action in { action() } } ?? navigateToFolder.map { action in { action("") } },
+            onSelectDirectory: navigateToFolder.map { action in { action($0) } }
+        )
     }
 
     private func clipboardBar(_ clipboard: RepoStore.FileClipboard) -> some View {

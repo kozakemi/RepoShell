@@ -201,4 +201,31 @@ final class AdaptiveLayoutTests: XCTestCase {
             ]
         )
     }
+
+    func testBreadcrumbLayoutPrioritizesRootAndTrailingThenCurrentParentRoot() {
+        // Depth 6: A / B / C / D / E / F
+        let deep = BreadcrumbLayout.candidates(count: 6)
+        XCTAssertEqual(deep, [
+            // Full path
+            .init(showsRoot: true, hiddenIndices: [], trailingIndices: [1, 2, 3, 4, 5]),
+            // Pinned root + ellipsis + trailing suffix shrinking from the left
+            .init(showsRoot: true, hiddenIndices: [1], trailingIndices: [2, 3, 4, 5]),
+            .init(showsRoot: true, hiddenIndices: [1, 2], trailingIndices: [3, 4, 5]),
+            .init(showsRoot: true, hiddenIndices: [1, 2, 3], trailingIndices: [4, 5]),
+            // Cannot fit 3+ with root: Parent + Current first (root inside ellipsis)
+            .init(showsRoot: false, hiddenIndices: [0, 1, 2, 3], trailingIndices: [4, 5]),
+            // Current only with ellipsis
+            .init(showsRoot: false, hiddenIndices: [0, 1, 2, 3, 4], trailingIndices: [5]),
+            // Extreme fallback: current only
+            .init(showsRoot: false, hiddenIndices: [], trailingIndices: [5]),
+        ])
+
+        // Depth 2: A / B
+        let shallow = BreadcrumbLayout.candidates(count: 2)
+        XCTAssertEqual(shallow, [
+            .init(showsRoot: true, hiddenIndices: [], trailingIndices: [1]),
+            .init(showsRoot: false, hiddenIndices: [0], trailingIndices: [1]),
+            .init(showsRoot: false, hiddenIndices: [], trailingIndices: [1]),
+        ])
+    }
 }
