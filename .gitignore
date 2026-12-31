@@ -22,3 +22,6 @@ Vendor/build/
 
 # Product identity belongs with the application sources.
 !/docs/RepoShell-branding.md
+
+# Python tooling cache
+__pycache__/

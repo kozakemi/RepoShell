@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="バージョン 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
+  <img alt="バージョン 0.2.0" src="https://img.shields.io/badge/version-0.2.0-248288?style=for-the-badge">
   <img alt="ライセンス GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
   <img alt="対応プラットフォーム iOS 17 以降" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 / 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
@@ -175,5 +175,5 @@ python3 scripts/check-localizations.py
 [GNU General Public License v3.0](LICENSE)。RepoShell は独立したアプリです。名称、アイコン、バンドル識別子、データモデルはこのプロジェクト独自のもので、他のクライアントからデータが自動的に移行されることはありません。
 
 <p align="center">
-  <sub>RepoShell 0.1.0 · iPhone + iPad · ネイティブ Git とオフライン Linux シェル</sub>
+  <sub>RepoShell 0.2.0 · iPhone + iPad · ネイティブ Git とオフライン Linux シェル</sub>
 </p>

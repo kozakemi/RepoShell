@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="版本 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
+  <img alt="版本 0.2.0" src="https://img.shields.io/badge/version-0.2.0-248288?style=for-the-badge">
   <img alt="许可证 GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
   <img alt="平台 iOS 17 或更高" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 或 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
@@ -175,5 +175,5 @@ python3 scripts/check-localizations.py
 [GNU General Public License v3.0](LICENSE)。RepoShell 是独立应用：名称、图标、bundle identifier 和数据模型都属于本项目，不会从其他客户端自动迁移数据。
 
 <p align="center">
-  <sub>RepoShell 0.1.0 · iPhone + iPad · 原生 Git 与离线 Linux 终端</sub>
+  <sub>RepoShell 0.2.0 · iPhone + iPad · 原生 Git 与离线 Linux 终端</sub>
 </p>

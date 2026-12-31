@@ -6,6 +6,7 @@ final class PagingGestureTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["--gesture-qa", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["--gesture-qa-first-terminal"]
         app.launch()
     }
     override func tearDownWithError() throws { app.terminate() }
@@ -23,9 +24,47 @@ final class PagingGestureTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
+    func testAlpineNoticesAreReadableBeforeInitialization() {
+        let console = app.tabBars.buttons["Console"].firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 15))
+        console.tap()
+        let licenses = app.buttons["terminal.licenses"]
+        XCTAssertTrue(licenses.waitForExistence(timeout: 5))
+        licenses.tap()
+        let alpine = app.buttons["licenses.alpine"]
+        XCTAssertTrue(alpine.waitForExistence(timeout: 5))
+        alpine.tap()
+        let base = app.buttons["alpine.rootfs.alpine-baselayout.3.4.3-r2"]
+        XCTAssertTrue(base.waitForExistence(timeout: 5))
+        base.tap()
+        let gpl = app.staticTexts["alpine.text.libidn2/COPYINGv2"]
+        XCTAssertTrue(gpl.waitForExistence(timeout: 5))
+        XCTAssertTrue(gpl.label.contains("GNU GENERAL PUBLIC LICENSE"))
+    }
+
+    func testTerminalSetupCanBeDeferred() {
+        let console = app.tabBars.buttons["Console"].firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 15))
+        console.tap()
+        let later = app.buttons["terminal.defer"]
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["gesture.qa.phase"].label, "stopped")
+        app.buttons["terminal.licenses"].tap()
+        XCTAssertTrue(app.navigationBars["Open Source Licenses"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        later.tap()
+        waitFor("selected == true", element: app.tabBars.buttons["Files"].firstMatch)
+        console.tap()
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["gesture.qa.phase"].label, "stopped")
+    }
+
     func testSwitchingTabsParksAndResumesTheSameShell() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        let initialize = app.buttons["terminal.initialize"]
+        XCTAssertTrue(initialize.waitForExistence(timeout: 5))
+        initialize.tap()
         let phase = app.staticTexts["gesture.qa.phase"]
         waitFor("label == 'running'", element: phase, timeout: 120)
         let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
@@ -376,6 +415,9 @@ final class PagingGestureTests: XCTestCase {
     private func openConsole() -> XCUIElement {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        let initialize = app.buttons["terminal.initialize"]
+        XCTAssertTrue(initialize.waitForExistence(timeout: 5))
+        initialize.tap()
         waitFor("label == 'running'", element: app.staticTexts["gesture.qa.phase"], timeout: 120)
         let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
         XCTAssertTrue(surface.waitForExistence(timeout: 10))
@@ -418,6 +460,9 @@ final class PagingGestureTests: XCTestCase {
     func testConsoleBranchAndControlsShareOneRow() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        let initialize = app.buttons["terminal.initialize"]
+        XCTAssertTrue(initialize.waitForExistence(timeout: 5))
+        initialize.tap()
         let branch = app.staticTexts["terminal.branch"].firstMatch
         XCTAssertTrue(branch.waitForExistence(timeout: 10), app.debugDescription)
         // Nothing has focus yet, so the keyboard button offers to show it.
@@ -450,6 +495,9 @@ final class PagingGestureTests: XCTestCase {
     func testReturningFromShellReloadsTheCachedFileTree() {
         let console = app.tabBars.buttons["Console"].firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 15)); console.tap()
+        let initialize = app.buttons["terminal.initialize"]
+        XCTAssertTrue(initialize.waitForExistence(timeout: 5))
+        initialize.tap()
         waitFor("label == 'running'", element: app.staticTexts["gesture.qa.phase"], timeout: 120)
         let surface = app.descendants(matching: .any).matching(identifier: "terminal.surface").firstMatch
         XCTAssertTrue(surface.waitForExistence(timeout: 10)); surface.tap()

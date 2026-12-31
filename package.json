@@ -1,6 +1,6 @@
 {
   "name": "reposhell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A native Git client for iPhone and iPad that pairs review, diff and commit with a persistent offline Linux shell.",
   "license": "GPL-3.0-only",

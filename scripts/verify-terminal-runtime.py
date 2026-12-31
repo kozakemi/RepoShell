@@ -14,7 +14,7 @@ def verify(read, names, app):
     prefix = app + '/TerminalRuntime/'
     manifest = json.loads(read(prefix + 'manifest.json'))
     expected = json.loads((ROOT / 'Prototypes/Ish/dependencies.json').read_text())
-    for key in ('kernel', 'rootfs', 'kernelSource', 'packages'):
+    for key in ('kernel', 'rootfs', 'kernelSource', 'packages', 'terminfo'):
         if manifest[key] != expected[key]:
             raise ValueError('Unexpected bundled runtime manifest: ' + key)
     expected_names = {row['name'] for row in expected['packages']}
@@ -42,7 +42,12 @@ def verify(read, names, app):
     for marker in (b'GIT_CONFIG_VALUE_0=/shared', b'GIT_DIR=/gitdata/.git', b'GIT_WORK_TREE=/shared'):
         if marker not in binary:
             raise ValueError('Production PTY bridge missing from application')
-    print('Verified production arm64 terminal, supervisor, fakefs, 25 offline APKs and source/license notices.')
+    licenses = ROOT / 'RepoShell/ThirdPartyLicenses'
+    for source in [licenses / 'Alpine-Notices.json', *licenses.glob('*.txt')]:
+        resource = app + '/' + source.name
+        if resource not in names or read(resource) != source.read_bytes():
+            raise ValueError('Missing or stale license resource: ' + source.name)
+    print(f'Verified production arm64 terminal, supervisor, fakefs, {len(expected_names)} offline APKs and source/license notices.')
 
 
 def main():

@@ -89,5 +89,6 @@ else
   rm -rf "$payload"
 fi
 
+python3 "$root/scripts/alpine-sources.py" check
 python3 "$root/scripts/verify-terminal-runtime.py" "$ipa"
 echo "Wrote $ipa"

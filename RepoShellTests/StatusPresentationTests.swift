@@ -83,4 +83,44 @@ final class StatusPresentationTests: XCTestCase {
         let result = BranchSwitcherPresentation.uncheckedOutRemoteBranches(from: branches)
         XCTAssertEqual(result.map(\.name), ["origin/feature/login", "upstream/release"])
     }
+
+    func testSectionTitlesIncludeCounts() {
+        XCTAssertTrue(StatusPresentation.stagedSectionTitle(count: 2).contains("2"))
+        XCTAssertTrue(StatusPresentation.unstagedSectionTitle(count: 5).contains("5"))
+    }
+
+    func testShouldShowCommitComposerHidesOnlyWhenLoadedCleanAndEmpty() {
+        XCTAssertFalse(StatusPresentation.shouldShowCommitComposer(statusLoaded: true, changes: [], message: ""))
+        XCTAssertTrue(StatusPresentation.shouldShowCommitComposer(statusLoaded: false, changes: [], message: ""))
+        XCTAssertTrue(StatusPresentation.shouldShowCommitComposer(statusLoaded: true, changes: [entry("a.txt", unstaged: true)], message: ""))
+        XCTAssertTrue(StatusPresentation.shouldShowCommitComposer(statusLoaded: true, changes: [], message: "Draft"))
+    }
+
+    func testAheadCommitCountOnlyAppliesToCurrentBranchHistory() {
+        XCTAssertEqual(StatusPresentation.aheadCommitCount(sync: SyncCounts(ahead: 3, behind: 1), isCurrentBranchHistory: true), 3)
+        XCTAssertEqual(StatusPresentation.aheadCommitCount(sync: SyncCounts(ahead: 3, behind: 1), isCurrentBranchHistory: false), 0)
+        XCTAssertEqual(StatusPresentation.aheadCommitCount(sync: SyncCounts(ahead: 0, behind: 2), isCurrentBranchHistory: true), 0)
+        XCTAssertEqual(StatusPresentation.aheadCommitCount(sync: nil, isCurrentBranchHistory: true), 0)
+    }
+
+    func testDraftStorePersistsAndClearsPerRepository() {
+        let suiteName = "StatusPresentationTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertEqual(StatusPresentation.draftKey(for: "RepoA"), "status.commit.draft.RepoA")
+        XCTAssertEqual(CommitDraftStore.load(for: "RepoA", defaults: defaults), "")
+
+        CommitDraftStore.save("feat: add status polish", for: "RepoA", defaults: defaults)
+        CommitDraftStore.save("fix: typo", for: "RepoB", defaults: defaults)
+        XCTAssertEqual(CommitDraftStore.load(for: "RepoA", defaults: defaults), "feat: add status polish")
+        XCTAssertEqual(CommitDraftStore.load(for: "RepoB", defaults: defaults), "fix: typo")
+
+        CommitDraftStore.clear(for: "RepoA", defaults: defaults)
+        XCTAssertEqual(CommitDraftStore.load(for: "RepoA", defaults: defaults), "")
+        XCTAssertEqual(CommitDraftStore.load(for: "RepoB", defaults: defaults), "fix: typo")
+
+        CommitDraftStore.save("", for: "RepoB", defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: StatusPresentation.draftKey(for: "RepoB")))
+    }
 }

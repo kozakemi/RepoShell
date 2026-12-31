@@ -1,0 +1,282 @@
+Alpine Linux • aarch64
+License identifiers from installed databases and APK metadata.
+Source links point to the exact Alpine recipes, patches and upstream download instructions.
+
+fs/data/lib/apk/db/installed (15)
+
+alpine-baselayout 3.4.3-r2
+License: GPL-2.0-only
+Origin: alpine-baselayout
+Upstream: https://git.alpinelinux.org/cgit/aports/tree/main/alpine-baselayout
+Source: https://github.com/alpinelinux/aports/tree/7749273fed55f6e1df7c9ee6a127f18099f98a94/main/alpine-baselayout
+
+alpine-baselayout-data 3.4.3-r2
+License: GPL-2.0-only
+Origin: alpine-baselayout
+Upstream: https://git.alpinelinux.org/cgit/aports/tree/main/alpine-baselayout
+Source: https://github.com/alpinelinux/aports/tree/7749273fed55f6e1df7c9ee6a127f18099f98a94/main/alpine-baselayout
+
+alpine-keys 2.4-r1
+License: MIT
+Origin: alpine-keys
+Upstream: https://alpinelinux.org
+Source: https://github.com/alpinelinux/aports/tree/aab68f8c9ab434a46710de8e12fb3206e2930a59/main/alpine-keys
+
+apk-tools 2.14.0-r5
+License: GPL-2.0-only
+Origin: apk-tools
+Upstream: https://gitlab.alpinelinux.org/alpine/apk-tools
+Source: https://github.com/alpinelinux/aports/tree/33283848034c9885d984c8e8697c645c57324938/main/apk-tools
+
+busybox 1.36.1-r15
+License: GPL-2.0-only
+Origin: busybox
+Upstream: https://busybox.net/
+Source: https://github.com/alpinelinux/aports/tree/d1b6f274f29076967826e0ecf6ebcaa5d360272f/main/busybox
+
+busybox-binsh 1.36.1-r15
+License: GPL-2.0-only
+Origin: busybox
+Upstream: https://busybox.net/
+Source: https://github.com/alpinelinux/aports/tree/d1b6f274f29076967826e0ecf6ebcaa5d360272f/main/busybox
+
+ca-certificates-bundle 20230506-r0
+License: MPL-2.0 AND MIT
+Origin: ca-certificates
+Upstream: https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/
+Source: https://github.com/alpinelinux/aports/tree/59534a02716a92a10d177a118c34066162eff4a6/main/ca-certificates
+
+libc-utils 0.7.2-r5
+License: BSD-2-Clause AND BSD-3-Clause
+Origin: libc-dev
+Upstream: https://alpinelinux.org
+Source: https://github.com/alpinelinux/aports/tree/988f183cc9d6699930c3e18ccf4a9e36010afb56/main/libc-dev
+
+libcrypto3 3.1.4-r5
+License: Apache-2.0
+Origin: openssl
+Upstream: https://www.openssl.org/
+Source: https://github.com/alpinelinux/aports/tree/b784a22cad0c452586b438cb7a597d846fc09ff4/main/openssl
+
+libssl3 3.1.4-r5
+License: Apache-2.0
+Origin: openssl
+Upstream: https://www.openssl.org/
+Source: https://github.com/alpinelinux/aports/tree/b784a22cad0c452586b438cb7a597d846fc09ff4/main/openssl
+
+musl 1.2.4_git20230717-r4
+License: MIT
+Origin: musl
+Upstream: https://musl.libc.org/
+Source: https://github.com/alpinelinux/aports/tree/ca7f2ab5e88794e4e654b40776f8a92256f50639/main/musl
+
+musl-utils 1.2.4_git20230717-r4
+License: MIT AND BSD-2-Clause AND GPL-2.0-or-later
+Origin: musl
+Upstream: https://musl.libc.org/
+Source: https://github.com/alpinelinux/aports/tree/ca7f2ab5e88794e4e654b40776f8a92256f50639/main/musl
+
+scanelf 1.3.7-r2
+License: GPL-2.0-only
+Origin: pax-utils
+Upstream: https://wiki.gentoo.org/wiki/Hardened/PaX_Utilities
+Source: https://github.com/alpinelinux/aports/tree/e65a4f2d0470e70d862ef2b5c412ecf2cb9ad0a6/main/pax-utils
+
+ssl_client 1.36.1-r15
+License: GPL-2.0-only
+Origin: busybox
+Upstream: https://busybox.net/
+Source: https://github.com/alpinelinux/aports/tree/d1b6f274f29076967826e0ecf6ebcaa5d360272f/main/busybox
+
+zlib 1.3.1-r0
+License: Zlib
+Origin: zlib
+Upstream: https://zlib.net/
+Source: https://github.com/alpinelinux/aports/tree/9406f6fc5fca057d990eb0d260d75839eeb34d83/main/zlib
+
+fs/data/srv/vms/.template/lib/apk/db/installed (15)
+Identical package list: fs/data/lib/apk/db/installed
+
+Offline APKs (29)
+
+brotli-libs 1.1.0-r1
+License: MIT
+Origin: brotli
+Upstream: https://github.com/google/brotli
+Source: https://github.com/alpinelinux/aports/tree/63284a52a10b5b56250d30784d1c549a5be3f02c/main/brotli
+
+c-ares 1.27.0-r0
+License: MIT
+Origin: c-ares
+Upstream: https://c-ares.org/
+Source: https://github.com/alpinelinux/aports/tree/03c4df03632f440e54e252aac4912b6f92d2e2a2/main/c-ares
+
+ca-certificates 20261020-r0
+License: MPL-2.0 AND MIT
+Origin: ca-certificates
+Upstream: https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/
+Source: https://github.com/alpinelinux/aports/tree/1db8ad40d4b1fb4947cc9ffe432085a336c8dd26/main/ca-certificates
+
+git 2.43.7-r0
+License: GPL-2.0-only
+Origin: git
+Upstream: https://www.git-scm.com/
+Source: https://github.com/alpinelinux/aports/tree/59af3bdc7fcfb443523615e81a8b46ef2da0107d/main/git
+
+libcrypto3 3.1.8-r1
+License: Apache-2.0
+Origin: openssl
+Upstream: https://www.openssl.org/
+Source: https://github.com/alpinelinux/aports/tree/59dc6ad54cd12356f84ae96ea096962101534141/main/openssl
+
+libcurl 8.14.1-r2
+License: curl
+Origin: curl
+Upstream: https://curl.se/
+Source: https://github.com/alpinelinux/aports/tree/1a2c278579367730e8291be26a5ccdd50d6e84af/main/curl
+
+libedit 20230828.3.1-r3
+License: BSD-3-Clause
+Origin: libedit
+Upstream: https://www.thrysoee.dk/editline
+Source: https://github.com/alpinelinux/aports/tree/cc241157b5a4671774441124107d7296e6bff3d8/main/libedit
+
+libexpat 2.7.3-r0
+License: MIT
+Origin: expat
+Upstream: https://libexpat.github.io/
+Source: https://github.com/alpinelinux/aports/tree/9424776b45c7222472facfb1136990cc6cc9af60/main/expat
+
+libformw 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+libidn2 2.3.4-r4
+License: GPL-2.0-or-later OR LGPL-3.0-or-later
+Origin: libidn2
+Upstream: https://www.gnu.org/software/libidn#libidn2
+Source: https://github.com/alpinelinux/aports/tree/3d07ca5b68892e5531f0cd7908d34e4ff0f18a99/main/libidn2
+
+libmenuw 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+libncursesw 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+libpanelw 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+libpsl 0.21.5-r0
+License: MIT
+Origin: libpsl
+Upstream: https://rockdaboot.github.io/libpsl
+Source: https://github.com/alpinelinux/aports/tree/30e43e6094dde56641b53800a9fe557797842d1d/main/libpsl
+
+libssl3 3.1.8-r1
+License: Apache-2.0
+Origin: openssl
+Upstream: https://www.openssl.org/
+Source: https://github.com/alpinelinux/aports/tree/59dc6ad54cd12356f84ae96ea096962101534141/main/openssl
+
+libunistring 1.1-r2
+License: GPL-2.0-or-later OR LGPL-3.0-or-later
+Origin: libunistring
+Upstream: https://www.gnu.org/software/libunistring/
+Source: https://github.com/alpinelinux/aports/tree/33283848034c9885d984c8e8697c645c57324938/main/libunistring
+
+musl 1.2.4_git20230717-r6
+License: MIT
+Origin: musl
+Upstream: https://musl.libc.org/
+Source: https://github.com/alpinelinux/aports/tree/e45b2348e7613bb06dc30a0ae0182f7e2c924768/main/musl
+
+nano 7.2-r1
+License: GPL-3.0-or-later
+Origin: nano
+Upstream: https://www.nano-editor.org
+Source: https://github.com/alpinelinux/aports/tree/84a227baf001b6e0208e3352b294e4d7a40e93de/main/nano
+
+ncurses-libs 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+ncurses-terminfo-base 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses
+
+nghttp2-libs 1.58.0-r0
+License: MIT
+Origin: nghttp2
+Upstream: https://nghttp2.org
+Source: https://github.com/alpinelinux/aports/tree/6ef35a3461df71065266d1706d0eebeac9755130/main/nghttp2
+
+openssh-client-common 9.6_p1-r3
+License: SSH-OpenSSH
+Origin: openssh
+Upstream: https://www.openssh.com/portable.html
+Source: https://github.com/alpinelinux/aports/tree/f9f17dad4aacb27ff1c72990793e086cacfe9b66/main/openssh
+
+openssh-client-default 9.6_p1-r3
+License: SSH-OpenSSH
+Origin: openssh
+Upstream: https://www.openssh.com/portable.html
+Source: https://github.com/alpinelinux/aports/tree/f9f17dad4aacb27ff1c72990793e086cacfe9b66/main/openssh
+
+openssh-keygen 9.6_p1-r3
+License: SSH-OpenSSH
+Origin: openssh
+Upstream: https://www.openssh.com/portable.html
+Source: https://github.com/alpinelinux/aports/tree/f9f17dad4aacb27ff1c72990793e086cacfe9b66/main/openssh
+
+pcre2 10.42-r2
+License: BSD-3-Clause
+Origin: pcre2
+Upstream: https://pcre.org/
+Source: https://github.com/alpinelinux/aports/tree/b28c327c836a7b50fe1fa5f92676a7bda303bb93/main/pcre2
+
+vim 9.0.2127-r0
+License: Vim
+Origin: vim
+Upstream: https://www.vim.org/
+Source: https://github.com/alpinelinux/aports/tree/b1d7efde08d638e6a32b911345179629f09e47ed/main/vim
+
+vim-common 9.0.2127-r0
+License: Vim
+Origin: vim
+Upstream: https://www.vim.org/
+Source: https://github.com/alpinelinux/aports/tree/b1d7efde08d638e6a32b911345179629f09e47ed/main/vim
+
+xxd 9.0.2127-r0
+License: Vim
+Origin: vim
+Upstream: https://www.vim.org/
+Source: https://github.com/alpinelinux/aports/tree/b1d7efde08d638e6a32b911345179629f09e47ed/main/vim
+
+zlib 1.3.1-r0
+License: Zlib
+Origin: zlib
+Upstream: https://zlib.net/
+Source: https://github.com/alpinelinux/aports/tree/9406f6fc5fca057d990eb0d260d75839eeb34d83/main/zlib
+
+Only etc/terminfo/x/xterm-256color (1)
+
+ncurses-terminfo-base 6.4_p20231125-r0
+License: X11
+Origin: ncurses
+Upstream: https://invisible-island.net/ncurses/
+Source: https://github.com/alpinelinux/aports/tree/6e07a4fb8681687ace8c822eb304d3d5bdb6ecf8/main/ncurses

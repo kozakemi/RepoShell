@@ -38,6 +38,7 @@ struct RepoDetailView: View {
     @State private var pendingSubmodules = false
     @State private var detachedOID: String?
     @State private var operation: GitOperationSnapshot?
+    @AppStorage("terminal.initializationConfirmed") private var terminalConfirmed = false
     @State private var localSection = 0
     private let selection: Binding<Int>?
     private var section: Int { sectionBinding.wrappedValue }
@@ -47,6 +48,7 @@ struct RepoDetailView: View {
     @State private var upstream: String?
     @State private var files: [WorkEntry] = []
     @State private var history: [CommitInfo] = []
+    @State private var graphRows: [CommitGraph.Row] = []
     @State private var historyHasMore = false
     @State private var historyResetNeeded = true
     @State private var cachedHistories: [String: [CommitInfo]] = [:]
@@ -60,7 +62,9 @@ struct RepoDetailView: View {
     @State private var secret = ""
     @State private var savedAccount: String?
     @State private var message = ""
+    @State private var draftRestoredFor: String?
     @State private var pendingCommitMessage: String?
+    @State private var stageHapticCount = 0
     @State private var loadError: String?
     @State private var linkedFolder: WorktreeLink.Location?
     @State private var pickFolder = false
@@ -114,27 +118,36 @@ struct RepoDetailView: View {
         }
         .onDisappear { refreshTask?.cancel(); terminal.setTerminalVisible(false) }
         .onAppear {
-            terminal.setTerminalVisible(section == 3)
+            restoreDraftIfNeeded()
+            terminal.setTerminalVisible(terminalConfirmed && section == 3)
             terminal.setForeground(scenePhase == .active)
             let repositoryName = name
             terminal.didFinish = { [weak store = store] safe in
                 guard safe, let store else { return }
                 Task { await store.refreshAfterTerminal(repository: repositoryName) }
             }
-            terminal.ensureStarted(repo: repoURL, visible: section == 3)
+            terminal.ensureStarted(repo: repoURL, visible: terminalConfirmed && section == 3)
+        }
+        .onChange(of: name) { _, _ in
+            restoreDraftIfNeeded()
+        }
+        .onChange(of: message) { _, newValue in
+            if draftRestoredFor == name {
+                CommitDraftStore.save(newValue, for: name)
+            }
         }
         .onChange(of: store.isBusy) { _, busy in
             if !busy, let pending = pendingCommitMessage {
                 pendingCommitMessage = nil
                 if store.alert == nil {
                     store.commit(name: name, message: pending)
-                    message = ""
+                    clearDraft()
                 }
             }
         }
         .onChange(of: scenePhase) { _, phase in
             terminal.setForeground(phase == .active)
-            if phase == .active { terminal.ensureStarted(repo: repoURL, visible: section == 3) }
+            if phase == .active { terminal.ensureStarted(repo: repoURL, visible: terminalConfirmed && section == 3) }
         }
         .onChange(of: terminal.nativeAccessReady) { _, ready in
             if ready && section != 3 {
@@ -147,9 +160,12 @@ struct RepoDetailView: View {
                 } else { requestLoad(showSpinner: false) }
             }
         }
+        .onChange(of: terminalConfirmed) { _, confirmed in
+            terminal.ensureStarted(repo: repoURL, visible: confirmed && section == 3)
+        }
         .onChange(of: section) { _, newSection in
             composerFocused = false
-            terminal.ensureStarted(repo: repoURL, visible: newSection == 3)
+            terminal.ensureStarted(repo: repoURL, visible: terminalConfirmed && newSection == 3)
             if newSection == 1 {
                 requestLoad(showSpinner: false)
                 Task { await loadTags() }
@@ -604,7 +620,11 @@ struct RepoDetailView: View {
     }
 
     private var historyList: some View {
-        let rows = CommitGraph.rows(from: history)
+        let rows = graphRows
+        let aheadCount = StatusPresentation.aheadCommitCount(
+            sync: sync,
+            isCurrentBranchHistory: displayedHistoryKey == currentHistoryKey
+        )
         return Group {
             if isLoadingHistory && rows.isEmpty {
                 VStack {
@@ -618,13 +638,17 @@ struct RepoDetailView: View {
             } else {
                 List {
                     Section {
-                        ForEach(rows) { row in
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             HStack(spacing: 4) {
                                 NavigationLink {
                                     CommitDetailView(repo: repoURL, commit: row.commit)
                                 } label: {
                                     CommitHistoryLabel(row: row, minimumHeight: commitRowHeight) {
-                                        branchChips(for: row.commit.id)
+                                        branchChips(
+                                            for: row.commit.id,
+                                            isAhead: index < aheadCount,
+                                            isMerge: row.commit.parents.count > 1
+                                        )
                                     }
                                 }
 
@@ -634,7 +658,7 @@ struct RepoDetailView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
-                            .listRowSeparator(.hidden)
+                            .listRowSeparator(row.columnCount <= 1 ? .visible : .hidden)
                         }
                         if historyHasMore {
                             HStack(spacing: 8) {
@@ -684,25 +708,73 @@ struct RepoDetailView: View {
     }
 
     @ViewBuilder
-    private func branchChips(for commitID: String) -> some View {
+    private func branchChips(for commitID: String, isAhead: Bool = false, isMerge: Bool = false) -> some View {
         let refs = branchRefs(for: commitID)
         let tags = commitTags[commitID] ?? []
-        if !refs.isEmpty || !tags.isEmpty {
-            let shownRefs = refs.prefix(2)
-            let shownTags = tags.prefix(max(0, 3 - shownRefs.count))
-            let hidden = refs.count + tags.count - shownRefs.count - shownTags.count
+        if isAhead || isMerge || !refs.isEmpty || !tags.isEmpty {
+            let shownRefs = Array(refs.prefix(2))
+            let shownTags = Array(tags.prefix(max(0, 3 - shownRefs.count)))
+            let hiddenRefs = Array(refs.dropFirst(shownRefs.count))
+            let hiddenTags = Array(tags.dropFirst(shownTags.count))
+            let hidden = hiddenRefs.count + hiddenTags.count
             HStack(spacing: 3) {
+                if isAhead {
+                    CommitRefChip(text: "↑", kind: .local)
+                        .accessibilityLabel(Text("Unpushed"))
+                }
+                if isMerge {
+                    Image(systemName: "arrow.triangle.merge")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 3)
+                        .background(Color(.secondarySystemFill), in: Capsule())
+                        .accessibilityLabel(Text("Merge"))
+                }
                 ForEach(shownRefs) { ref in
                     if ref.isCurrent {
                         CommitRefChip(text: "HEAD", kind: .head)
                     }
                     CommitRefChip(text: ref.name, kind: ref.isRemote ? .remote : .local)
                 }
-                ForEach(Array(shownTags), id: \.self) { tag in
+                ForEach(shownTags, id: \.self) { tag in
                     CommitRefChip(text: tag, kind: .tag)
                 }
                 if hidden > 0 {
-                    CommitRefChip(text: "+\(hidden)", kind: .more)
+                    Menu {
+                        if !hiddenRefs.isEmpty {
+                            Section("Branches") {
+                                ForEach(hiddenRefs) { ref in
+                                    Button {
+                                        if ref.isRemote {
+                                            store.checkoutRemote(name: name, branch: ref.name)
+                                        } else if !ref.isCurrent {
+                                            store.checkout(name: name, branch: ref.name)
+                                        }
+                                    } label: {
+                                        Label(
+                                            ref.name,
+                                            systemImage: ref.isCurrent ? "checkmark" : (ref.isRemote ? "cloud" : "arrow.triangle.branch")
+                                        )
+                                    }
+                                    .disabled(ref.isCurrent || store.isBusy || !terminal.nativeAccessReady)
+                                }
+                            }
+                        }
+                        if !hiddenTags.isEmpty {
+                            Section("Tags") {
+                                ForEach(hiddenTags, id: \.self) { tag in
+                                    Button {
+                                        UIPasteboard.general.string = tag
+                                    } label: {
+                                        Label(tag, systemImage: "tag.fill")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        CommitRefChip(text: "+\(hidden)", kind: .more)
+                    }
                 }
             }
             .layoutPriority(1)
@@ -734,9 +806,36 @@ struct RepoDetailView: View {
                                     .accessibilityIdentifier("repository.status.summary")
                             }
                             if let sync, sync.ahead > 0 || sync.behind > 0 {
-                                Text(String(format: String(localized: "Your branch is %@ ahead and %@ behind."), "\(sync.ahead)", "\(sync.behind)"))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 8) {
+                                    Text(String(format: String(localized: "Your branch is %@ ahead and %@ behind."), "\(sync.ahead)", "\(sync.behind)"))
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                    Spacer(minLength: 4)
+                                    if sync.behind > 0 {
+                                        Button {
+                                            store.pull(name: name, username: username, secret: secret)
+                                        } label: {
+                                            Label(pullTitle, systemImage: "arrow.down")
+                                                .font(.caption.weight(.medium))
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .buttonBorderShape(.capsule)
+                                        .controlSize(.small)
+                                        .disabled(!canSync)
+                                    }
+                                    if sync.ahead > 0 {
+                                        Button {
+                                            store.push(name: name, username: username, secret: secret, remoteName: remoteChoice)
+                                        } label: {
+                                            Label(pushTitle, systemImage: "arrow.up")
+                                                .font(.caption.weight(.medium))
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .buttonBorderShape(.capsule)
+                                        .controlSize(.small)
+                                        .disabled(!canSync)
+                                    }
+                                }
                             }
                         }
                     }
@@ -755,7 +854,7 @@ struct RepoDetailView: View {
                         statusRow(entry, staged: true)
                     }
                 } header: {
-                    bulkHeader("Staged Changes", action: "Unstage All", enabled: true) {
+                    bulkHeader(StatusPresentation.stagedSectionTitle(count: staged.count), action: "Unstage All", enabled: true) {
                         store.unstageAll(name: name)
                     }
                 }
@@ -766,7 +865,7 @@ struct RepoDetailView: View {
                         statusRow(entry, staged: false)
                     }
                 } header: {
-                    bulkHeader("Unstaged Changes", action: "Stage All", enabled: true) {
+                    bulkHeader(StatusPresentation.unstagedSectionTitle(count: unstaged.count), action: "Stage All", enabled: true) {
                         store.stageAll(name: name)
                     }
                 }
@@ -777,11 +876,16 @@ struct RepoDetailView: View {
         .contentMargins(.top, 4, for: .scrollContent)
         .refreshable { await reload() }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) { commitComposer }
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: stageHapticCount)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if StatusPresentation.shouldShowCommitComposer(statusLoaded: statusLoaded, changes: changes, message: message) {
+                commitComposer
+            }
+        }
     }
 
     /// Section title with a trailing bulk action, the way Settings and Mail pair a header with a button.
-    private func bulkHeader(_ title: LocalizedStringKey, action: LocalizedStringKey, enabled: Bool, perform: @escaping () -> Void) -> some View {
+    private func bulkHeader(_ title: String, action: LocalizedStringKey, enabled: Bool, perform: @escaping () -> Void) -> some View {
         HStack {
             Text(title)
             Spacer()
@@ -798,6 +902,7 @@ struct RepoDetailView: View {
         let unstagedCount = StatusPresentation.unstaged(changes).count
         let trimmedEmpty = message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let busyOrLocked = store.isBusy || !terminal.nativeAccessReady
+        let canCommit = stagedCount > 0 && !trimmedEmpty && !busyOrLocked
         return VStack(spacing: 8) {
             TextField("Commit message", text: $message, axis: .vertical)
                 .lineLimit(1...4)
@@ -809,6 +914,9 @@ struct RepoDetailView: View {
                 // so without this there is no way to reach the other tabs.
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
+                        Button("Commit") { submitCommit() }
+                            .fontWeight(.semibold)
+                            .disabled(!canCommit)
                         Spacer()
                         Button("Done") { composerFocused = false }
                     }
@@ -819,31 +927,44 @@ struct RepoDetailView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    if !trimmedEmpty {
-                        Button("Stage All & Commit") {
-                            pendingCommitMessage = message
-                            store.stageAll(name: name)
-                            composerFocused = false
-                        }
-                        .font(.caption.weight(.medium))
-                        .disabled(busyOrLocked)
+                    Button("Stage All & Commit") {
+                        pendingCommitMessage = message
+                        store.stageAll(name: name)
+                        composerFocused = false
                     }
+                    .font(.caption.weight(.medium))
+                    .disabled(trimmedEmpty || busyOrLocked)
                 }
             }
             Button {
-                store.commit(name: name, message: message)
-                message = ""
-                composerFocused = false
+                submitCommit()
             } label: {
                 Text(StatusPresentation.commitButtonTitle(stagedCount: stagedCount))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(stagedCount == 0 || trimmedEmpty || busyOrLocked)
+            .disabled(!canCommit)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+
+    private func submitCommit() {
+        store.commit(name: name, message: message)
+        clearDraft()
+        composerFocused = false
+    }
+
+    private func restoreDraftIfNeeded() {
+        guard draftRestoredFor != name else { return }
+        draftRestoredFor = name
+        message = CommitDraftStore.load(for: name)
+    }
+
+    private func clearDraft() {
+        message = ""
+        CommitDraftStore.clear(for: name)
     }
 
     @ViewBuilder
@@ -852,10 +973,27 @@ struct RepoDetailView: View {
             NavigationLink {
                 ConflictResolutionPage(name: name)
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.path).font(.body.monospaced())
-                    Label("Resolve conflicts", systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(StatusPresentation.fileName(for: entry.path))
+                            .font(.body)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                        if let detail = StatusPresentation.secondaryDetail(for: entry) {
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.head)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Text("Conflicted")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.red)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.red.opacity(0.14), in: Capsule())
                 }
             }
         } else {
@@ -870,16 +1008,18 @@ struct RepoDetailView: View {
         let toggleSymbol = staged ? "minus.circle" : "plus.circle"
         let buttonSymbol = staged ? "checkmark.circle.fill" : "plus.circle"
         let toggle = {
+            stageHapticCount += 1
             if staged { store.unstage(name: name, entry: entry) }
             else { store.stage(name: name, entry: entry) }
         }
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 4) {
                 Button(action: toggle) {
                     Image(systemName: buttonSymbol)
                         .foregroundStyle(staged ? Color("AccentText") : .secondary)
                         .imageScale(.large)
-                        .frame(minWidth: 28, minHeight: 28)
+                        .frame(minWidth: 40, minHeight: 40)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
@@ -957,8 +1097,16 @@ struct RepoDetailView: View {
         }
     }
 
-    private var consoleView: some View {
-        RepositoryTerminalView(repo: repoURL, model: terminal, branch: detachedOID == nil ? branch : "")
+    @ViewBuilder private var consoleView: some View {
+        if terminalConfirmed {
+            RepositoryTerminalView(repo: repoURL, model: terminal, branch: detachedOID == nil ? branch : "")
+        } else {
+            TerminalSetupView {
+                terminalConfirmed = true
+            } cancel: {
+                sectionBinding.wrappedValue = 0
+            }
+        }
     }
 
     private func label(_ entry: StatusEntry) -> String {
@@ -1008,6 +1156,7 @@ struct RepoDetailView: View {
             history = []
             historyHasMore = false
         }
+        graphRows = CommitGraph.rows(from: history)
         historyResetNeeded = true
         isLoadingMoreHistory = false
     }
@@ -1084,6 +1233,7 @@ struct RepoDetailView: View {
             loadError = historyData.error
             if historyData.error == nil {
                 history = historyData.commits
+                graphRows = CommitGraph.rows(from: history)
                 historyHasMore = historyData.commits.count >= historyPageSize
                 historyResetNeeded = false
                 cachedHistories[historyKey] = historyData.commits
@@ -1150,6 +1300,7 @@ struct RepoDetailView: View {
                 historyHasMore = false
             } else {
                 history.append(contentsOf: page.commits)
+                graphRows = CommitGraph.rows(from: history)
                 historyHasMore = page.commits.count >= historyPageSize
                 cachedHistories[key] = history
                 if var snapshot = RepoDetailCache.load(name) {

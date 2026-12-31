@@ -672,3 +672,22 @@ may consider it more useful to permit linking proprietary applications with
 the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
+
+------------------------------------------------------------------------------
+
+Copyright (C) 2026 kozakemi
+RepoShell
+
+Additional Permission for Apple App Store Distribution
+
+As an additional permission under GPLv3 Section 7, the copyright holders
+of RepoShell grant permission to distribute the compiled/linked form of
+this work through Apple's App Store and other Apple-operated distribution
+services, notwithstanding any terms of those services that may conflict
+with rights granted by GPLv3.
+
+This permission does not alter the GPLv3 obligations to provide Corresponding
+Source, preserve copyright and license notices, or allow further restrictions
+on the rights granted to recipients. It applies only to distribution through
+Apple-operated services and does not grant rights to use the RepoShell name,
+icon, trademarks, or bundle identifiers.

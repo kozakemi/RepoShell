@@ -49,6 +49,7 @@ jobs:
         if: steps.scope.outputs.build == 'true'
         run: |
           ./scripts/check-localizations.py
+          python3 -B -m unittest discover -s Prototypes/Ish -p test_alpine_notices.py
           sha256sum --check --quiet Vendor/git-sources/PREBUILT-SHA256SUMS
 
   archive:

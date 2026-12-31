@@ -87,8 +87,10 @@ current test inventory and the last recorded run.
 1. Branch from `develop` and keep the diff scoped to one concern.
 2. Include the commands you ran and their result in the PR description.
 3. Add a `CHANGELOG.md` entry under `## [Unreleased]` for user-visible changes.
-4. Link the issue the PR closes, if one exists.
-5. Make sure CI passes; the unsigned IPA job runs the same checks.
+4. Do not bump `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION` in feature PRs;
+   follow the iteration version rules in [PUBLISHING.md#versioning](PUBLISHING.md#versioning).
+5. Link the issue the PR closes, if one exists.
+6. Make sure CI passes; the unsigned IPA job runs the same checks.
 
 ## License
 

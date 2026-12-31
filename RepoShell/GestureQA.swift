@@ -23,6 +23,9 @@ struct GestureQAView: View {
             if phase == .running { terminal.surface?.feed(text: "\u{1b}[2 q") }
         }.task {
             guard store == nil else { return }
+            if ProcessInfo.processInfo.arguments.contains("--gesture-qa-first-terminal") {
+                UserDefaults.standard.removeObject(forKey: "terminal.initializationConfirmed")
+            }
             do {
                 let root = FileManager.default.temporaryDirectory.appendingPathComponent("gesture-qa-" + UUID().uuidString)
                 try GitClient.initialize(name: "Gesture QA", root: root)

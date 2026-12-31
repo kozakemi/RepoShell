@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-248288?style=for-the-badge">
+  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-248288?style=for-the-badge">
   <img alt="License GPLv3" src="https://img.shields.io/badge/license-GPLv3-15545A?style=for-the-badge">
   <img alt="Platform iOS 17 or later" src="https://img.shields.io/badge/platform-iOS%2017%2B-248288?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Xcode 26 or 27" src="https://img.shields.io/badge/Xcode-26%20%2F%2027-15545A?style=for-the-badge&logo=xcode&logoColor=white">
@@ -175,5 +175,5 @@ The suite grew after that recorded run; run `./scripts/test.sh` before quoting a
 [GNU General Public License v3.0](LICENSE). RepoShell is an independent app: its name, icon, bundle identifiers and data model are its own, and nothing migrates from another client automatically.
 
 <p align="center">
-  <sub>RepoShell 0.1.0 · iPhone + iPad · Native Git and an offline Linux shell</sub>
+  <sub>RepoShell 0.2.0 · iPhone + iPad · Native Git and an offline Linux shell</sub>
 </p>

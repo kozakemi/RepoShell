@@ -175,7 +175,7 @@ private final class RecordingTerminalDelegate: NSObject, @preconcurrency Termina
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(model.phase, .starting)
         XCTAssertNil(model.error)
-        XCTAssertEqual(model.status, String(localized: "Preparing Git…"))
+        XCTAssertEqual(model.status, String(localized: "Preparing offline shell…"))
         model.stop()
         for _ in 0..<40 {
             if !model.active { break }

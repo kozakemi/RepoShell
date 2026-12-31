@@ -43,7 +43,7 @@ import RepoShellIsh
         job = invocation
         invocation.suspend(!visible || !foreground)
         phase = .starting; nativeAccessReady = false; error = nil; exited = false
-        status = String(localized: "Preparing Git…")
+        status = String(localized: "Preparing offline shell…")
         let scopeDidFinish = didFinish
         invocation.run(repo: repo, rows: rows, cols: cols, output: { [weak self] data in
             DispatchQueue.main.async {
@@ -197,7 +197,7 @@ struct RepositoryTerminalView: View {
             if model.phase == .starting {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(model.status ?? String(localized: "Preparing Git…"))
+                    Text(model.status ?? String(localized: "Preparing offline shell…"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityIdentifier("terminal.preparing")

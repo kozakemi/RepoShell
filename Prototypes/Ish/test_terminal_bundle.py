@@ -30,6 +30,17 @@ class TerminalBundleTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             verifier.verify(self.archive.read, self.names, self.app)
 
+    def test_missing_alpine_notices_rejected(self):
+        names = [name for name in self.names if not name.endswith('/Alpine-Notices.json')]
+        with self.assertRaisesRegex(ValueError, 'Missing or stale license'):
+            verifier.verify(self.archive.read, names, self.app)
+
+    def test_modified_alpine_notices_rejected(self):
+        def read(name):
+            return b'{}' if name.endswith('/Alpine-Notices.json') else self.archive.read(name)
+        with self.assertRaisesRegex(ValueError, 'Missing or stale license'):
+            verifier.verify(read, self.names, self.app)
+
     def test_missing_dependency_rejected(self):
         names = [n for n in self.names if not n.endswith('/git-2.43.7-r0.apk')]
         with self.assertRaisesRegex(ValueError, 'Missing or unexpected'):

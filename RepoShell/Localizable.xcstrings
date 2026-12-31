@@ -816,6 +816,54 @@
         }
       }
     },
+    "Alpine licenses and copyrights" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine のライセンスと著作権表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine 许可证与版权声明"
+          }
+        }
+      }
+    },
+    "Alpine Linux" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine Linux"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine Linux"
+          }
+        }
+      }
+    },
+    "Alpine source recipes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine のソースとビルド手順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpine 源码与构建配方"
+          }
+        }
+      }
+    },
     "Annotated" : {
       "localizations" : {
         "en" : {
@@ -2220,7 +2268,36 @@
       }
     },
     "Clear" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリア"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空"
+          }
+        }
+      }
+    },
+    "Clear filter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込みをクリア"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除筛选"
+          }
+        }
+      }
     },
     "Clear Filter" : {
       "localizations" : {
@@ -2336,7 +2413,20 @@
       }
     },
     "Close and reopen RepoShell to restart the terminal." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルを再起動するには、RepoShell を閉じて開き直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请关闭并重新打开 RepoShell 以重启终端。"
+          }
+        }
+      }
     },
     "Close RepoShell and reopen it to finish resetting the terminal." : {
       "localizations" : {
@@ -2431,6 +2521,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提交 (%lld)"
+          }
+        }
+      }
+    },
+    "Commit Actions" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミット操作"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交操作"
           }
         }
       }
@@ -2589,6 +2695,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在提交…"
+          }
+        }
+      }
+    },
+    "Compare Against" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比較対象"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对比基准"
           }
         }
       }
@@ -3099,6 +3221,38 @@
         }
       }
     },
+    "Copy Commit Message" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミットメッセージをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制提交信息"
+          }
+        }
+      }
+    },
+    "Copy Full Hash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全なハッシュをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制完整哈希"
+          }
+        }
+      }
+    },
     "Copy Import" : {
       "localizations" : {
         "ja" : {
@@ -3143,6 +3297,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制远程 URL"
+          }
+        }
+      }
+    },
+    "Copy Short Hash" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短縮ハッシュをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制短哈希"
+          }
+        }
+      }
+    },
+    "Copy Subject" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "件名をコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制标题"
           }
         }
       }
@@ -3470,18 +3656,18 @@
         }
       }
     },
-    "Could not prepare offline Git." : {
+    "Could not prepare the offline terminal." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフライン Git を準備できませんでした。"
+            "value" : "オフラインターミナルを準備できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法准备离线 Git。"
+            "value" : "无法准备离线终端。"
           }
         }
       }
@@ -4675,7 +4861,20 @@
       }
     },
     "Dismiss" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
     },
     "Display Name (optional)" : {
       "localizations" : {
@@ -5426,6 +5625,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件位置"
+          }
+        }
+      }
+    },
+    "Filter changed files" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更ファイルを絞り込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选变更文件"
           }
         }
       }
@@ -6241,6 +6456,22 @@
         }
       }
     },
+    "Initialize Linux Terminal" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linux ターミナルを初期化"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初始化 Linux 终端"
+          }
+        }
+      }
+    },
     "Initialize Missing Submodules" : {
       "localizations" : {
         "en" : {
@@ -6329,6 +6560,22 @@
         }
       }
     },
+    "Initialize Terminal" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルを初期化"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初始化终端"
+          }
+        }
+      }
+    },
     "Initialized; not checked out" : {
       "localizations" : {
         "en" : {
@@ -6384,7 +6631,20 @@
       }
     },
     "Interrupt" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "割り込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断"
+          }
+        }
+      }
     },
     "Invalid comparison commit." : {
       "localizations" : {
@@ -6426,6 +6686,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比较资源上限无效。"
+          }
+        }
+      }
+    },
+    "iSH kernel source" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iSH カーネルのソース"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iSH 内核源码"
           }
         }
       }
@@ -6497,6 +6773,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "离开此页面或将应用切到后台会结束终端及其所有任务。"
+          }
+        }
+      }
+    },
+    "License data unavailable" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライセンス情報を読み込めません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取许可证数据"
+          }
+        }
+      }
+    },
+    "Licenses and Source Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライセンスとソースコード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "许可证与源代码"
           }
         }
       }
@@ -7797,6 +8105,22 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今はしない"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不初始化"
+          }
+        }
+      }
+    },
     "Not present on this side" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8318,6 +8642,28 @@
         }
       }
     },
+    "Open Source Licenses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Source Licenses"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オープンソースライセンス"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开源许可"
+          }
+        }
+      }
+    },
     "Open the file from the Files tab instead." : {
       "localizations" : {
         "ja" : {
@@ -8405,6 +8751,22 @@
         }
       }
     },
+    "Package or license" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パッケージまたはライセンス"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "软件包或许可证"
+          }
+        }
+      }
+    },
     "Parent" : {
       "localizations" : {
         "ja" : {
@@ -8417,6 +8779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "父提交"
+          }
+        }
+      }
+    },
+    "Parent %lld (%@)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "親 %lld（%@）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父提交 %lld（%@）"
           }
         }
       }
@@ -8604,7 +8982,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在暂停 Shell…"
+            "value" : "正在暂停终端…"
           }
         }
       }
@@ -8729,6 +9107,7 @@
       }
     },
     "Preparing Git…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -8767,7 +9146,6 @@
       }
     },
     "Preparing offline shell…" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -9776,6 +10154,38 @@
         }
       }
     },
+    "RepoShell release and source archives" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RepoShell のリリースとソースアーカイブ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RepoShell 发布版本与源码归档"
+          }
+        }
+      }
+    },
+    "RepoShell uses iSH to set up Alpine Linux, Git, Vim, nano and OpenSSH on this device. All installation files are included. No download is required." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iSH を使って、このデバイスに Alpine Linux、Git、Vim、nano、OpenSSH をセットアップします。必要なファイルは同梱されており、ダウンロードは不要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RepoShell 将通过 iSH 在本机安装 Alpine Linux、Git、Vim、nano 和 OpenSSH。安装文件已内置，无需下载。"
+          }
+        }
+      }
+    },
     "Repositories" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9837,6 +10247,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仓库只能在 RepoShell 里删除。"
+          }
+        }
+      }
+    },
+    "Repositories share one Linux environment. You can keep using Git without setting it up." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのリポジトリで同じ Linux 環境を使います。初期化しなくても Git は利用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有仓库共用一个 Linux 环境。跳过初始化仍可使用 Git 功能。"
           }
         }
       }
@@ -11052,6 +11478,22 @@
         }
       }
     },
+    "Source Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ソースコード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "源代码"
+          }
+        }
+      }
+    },
     "Source Folder" : {
       "localizations" : {
         "ja" : {
@@ -11263,6 +11705,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂存的修改"
+          }
+        }
+      }
+    },
+    "Staged Changes (%lld)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージされた変更 (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂存的更改 (%lld)"
           }
         }
       }
@@ -11897,7 +12355,20 @@
       }
     },
     "Terminal Actions" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナル操作"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端操作"
+          }
+        }
+      }
     },
     "Terminal reset is ready. Close RepoShell and reopen it to use the clean offline environment." : {
       "localizations" : {
@@ -13354,6 +13825,22 @@
         }
       }
     },
+    "This is a merge commit. Changes are shown against parent %lld." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはマージコミットです。親 %lld との変更を表示しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是一个合并提交。当前显示与第 %lld 个父提交的变更。"
+          }
+        }
+      }
+    },
     "This is the first commit. Open the full patch to see its contents." : {
       "localizations" : {
         "ja" : {
@@ -14001,6 +14488,22 @@
         }
       }
     },
+    "Unpushed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未プッシュ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未推送"
+          }
+        }
+      }
+    },
     "Unresolved files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14100,6 +14603,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未暂存的修改"
+          }
+        }
+      }
+    },
+    "Unstaged Changes (%lld)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステージされていない変更 (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未暂存的更改 (%lld)"
           }
         }
       }

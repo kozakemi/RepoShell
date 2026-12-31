@@ -64,6 +64,29 @@ enum StatusPresentation {
             : String(localized: "Commit")
     }
 
+    static func stagedSectionTitle(count: Int) -> String {
+        String(format: String(localized: "Staged Changes (%lld)"), count)
+    }
+
+    static func unstagedSectionTitle(count: Int) -> String {
+        String(format: String(localized: "Unstaged Changes (%lld)"), count)
+    }
+
+    /// Hide the bulky bottom composer when the repository is loaded, clean, and has no draft.
+    static func shouldShowCommitComposer(statusLoaded: Bool, changes: [StatusEntry], message: String) -> Bool {
+        !(statusLoaded && changes.isEmpty && message.isEmpty)
+    }
+
+    /// Number of leading history rows that are ahead of upstream (unpushed).
+    static func aheadCommitCount(sync: SyncCounts?, isCurrentBranchHistory: Bool) -> Int {
+        guard isCurrentBranchHistory, let ahead = sync?.ahead, ahead > 0 else { return 0 }
+        return ahead
+    }
+
+    static func draftKey(for repositoryName: String) -> String {
+        "status.commit.draft.\(repositoryName)"
+    }
+
     static func fileBadge(for path: String, in statusByPath: [String: StatusEntry]) -> FileGitBadge? {
         guard let entry = statusByPath[path] else { return nil }
         if entry.conflicted == true {
@@ -123,5 +146,24 @@ enum BranchSwitcherPresentation {
             let shortName = item.name.split(separator: "/", maxSplits: 1).dropFirst().first.map(String.init) ?? item.name
             return !localNames.contains(shortName)
         }
+    }
+}
+
+enum CommitDraftStore {
+    static func load(for repositoryName: String, defaults: UserDefaults = .standard) -> String {
+        defaults.string(forKey: StatusPresentation.draftKey(for: repositoryName)) ?? ""
+    }
+
+    static func save(_ draft: String, for repositoryName: String, defaults: UserDefaults = .standard) {
+        let key = StatusPresentation.draftKey(for: repositoryName)
+        if draft.isEmpty {
+            defaults.removeObject(forKey: key)
+        } else {
+            defaults.set(draft, forKey: key)
+        }
+    }
+
+    static func clear(for repositoryName: String, defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: StatusPresentation.draftKey(for: repositoryName))
     }
 }

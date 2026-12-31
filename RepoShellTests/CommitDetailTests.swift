@@ -111,4 +111,59 @@ final class CommitDetailTests: XCTestCase {
         XCTAssertNotEqual(recent, old)
         XCTAssertFalse(old.contains(":"), "Older commits show a calendar date without a time")
     }
+
+    func testCommitDetailSummaryTotals() {
+        XCTAssertEqual(CommitDetailSummary.totals(from: [:]).insertions, 0)
+        XCTAssertEqual(CommitDetailSummary.totals(from: [:]).deletions, 0)
+
+        let stats: [String: CommitFileStat] = [
+            "a.txt": CommitFileStat(insertions: 3, deletions: 1, binary: false),
+            "c.txt": CommitFileStat(insertions: 10, deletions: 4, binary: false),
+            "blob.bin": CommitFileStat(insertions: 99, deletions: 88, binary: true)
+        ]
+        let totals = CommitDetailSummary.totals(from: stats)
+        XCTAssertEqual(totals.insertions, 13)
+        XCTAssertEqual(totals.deletions, 5)
+    }
+
+    func testCommitDetailSummaryFilteredFiles() {
+        func makeFile(_ path: String, oldPath: String? = nil, change: ComparisonChangeKind = .modified) -> ComparisonFile {
+            ComparisonFile(
+                baseOID: "0000000000000000000000000000000000000001",
+                targetOID: "0000000000000000000000000000000000000002",
+                change: change,
+                oldPath: oldPath,
+                newPath: path,
+                oldMode: nil,
+                newMode: nil,
+                oldOID: nil,
+                newOID: nil,
+                oldSize: nil,
+                newSize: nil,
+                oldContent: .unknown,
+                newContent: .unknown,
+                similarity: nil
+            )
+        }
+
+        let files = [
+            makeFile("Sources/App/CommitDetailView.swift"),
+            makeFile("Sources/App/RepoDetailView.swift"),
+            makeFile("Tests/CommitDetailTests.swift"),
+            makeFile("Docs/new-name.md", oldPath: "Docs/legacy-guide.md", change: .renamed)
+        ]
+
+        XCTAssertEqual(CommitDetailSummary.filteredFiles(files, query: ""), files)
+        XCTAssertEqual(CommitDetailSummary.filteredFiles(files, query: "   \n "), files)
+
+        XCTAssertEqual(
+            CommitDetailSummary.filteredFiles(files, query: "commitdetail").map(\.path),
+            ["Sources/App/CommitDetailView.swift", "Tests/CommitDetailTests.swift"]
+        )
+        XCTAssertEqual(
+            CommitDetailSummary.filteredFiles(files, query: "legacy").map(\.path),
+            ["Docs/new-name.md"]
+        )
+        XCTAssertTrue(CommitDetailSummary.filteredFiles(files, query: "no-such-file").isEmpty)
+    }
 }

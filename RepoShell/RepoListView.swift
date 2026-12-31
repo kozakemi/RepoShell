@@ -890,6 +890,9 @@ private struct SettingsSheet: View {
                     LabeledContent("RepoShell") {
                         Text(version)
                     }
+                    NavigationLink("Open Source Licenses") {
+                        OpenSourceLicensesView()
+                    }
                     Text("GPLv3. Git operations use libgit2 (GPL-2.0 with Linking Exception).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -1056,7 +1059,7 @@ private struct SettingsSheet: View {
     }
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
     }
 }
 private struct GitLabAccountSheet: View {

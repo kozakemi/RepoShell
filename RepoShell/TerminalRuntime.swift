@@ -118,7 +118,7 @@ enum TerminalRuntime {
                 let checksum = SHA256.hash(data: try Data(contentsOf: source)).map { String(format: "%02x", $0) }.joined()
                 guard checksum == hash else { throw CocoaError(.fileReadCorruptFile) }
                 let status = source.path.withCString { host in name.withCString { gp_ish_install_package(host, $0) } }
-                guard status == 0 else { throw Failure(message: String(localized: "Could not prepare offline Git.") + " (\(status))") }
+                guard status == 0 else { throw Failure(message: String(localized: "Could not prepare the offline terminal.") + " (\(status))") }
             }
             let terminfo = assets.appendingPathComponent("xterm-256color")
             let terminfoChecksum = SHA256.hash(data: try Data(contentsOf: terminfo)).map { String(format: "%02x", $0) }.joined()
@@ -126,7 +126,7 @@ enum TerminalRuntime {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let terminfoStatus = terminfo.path.withCString { host in "xterm-256color".withCString { gp_ish_install_package(host, $0) } }
-            guard terminfoStatus == 0 else { throw Failure(message: String(localized: "Could not prepare offline Git.") + " (\(terminfoStatus))") }
+            guard terminfoStatus == 0 else { throw Failure(message: String(localized: "Could not prepare the offline terminal.") + " (\(terminfoStatus))") }
             // ncurses-terminfo-base contains one hardlink the guest filesystem rejects.
             // apk still installs vim and nano; the xterm-256color description is copied afterwards.
             let install = run("apk add --no-network /tmp/git-packages/*.apk; mkdir -p /etc/terminfo/x && cp /tmp/git-packages/xterm-256color /etc/terminfo/x/xterm-256color && git --version && vim --version && nano --version", timeout: 180_000, token: token)
@@ -134,7 +134,7 @@ enum TerminalRuntime {
                   install.output.contains("git version"),
                   install.output.contains("VIM - Vi IMproved"),
                   install.output.contains("GNU nano") else {
-                throw Failure(message: String(localized: "Could not prepare offline Git.") + "\n" + install.output, retainLease: install.code == -1001)
+                throw Failure(message: String(localized: "Could not prepare the offline terminal.") + "\n" + install.output, retainLease: install.code == -1001)
             }
             booted = true
         } catch {
