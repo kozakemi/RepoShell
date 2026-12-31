@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-zh-light.png?v=ios17">
-    <img src="assets/banner-zh.png?v=ios17" alt="RepoShell —— 把原生 Git 与离线 Linux 终端装进 iPhone 和 iPad" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-zh-light.png?v=0.2.0">
+    <img src="assets/banner-zh.png?v=0.2.0" alt="RepoShell —— 把原生 Git 与离线 Linux 终端装进 iPhone 和 iPad" width="100%">
   </picture>
 </p>
 
@@ -39,13 +39,13 @@
 
 | iPhone 16 Pro · 暂存与提交 | iPhone 16 Pro · 工作区差异 |
 | --- | --- |
-| <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone 上的 RepoShell「状态」页，显示已暂存与未暂存文件、单行摘要和提交输入框"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone 上 Routes.txt 的彩色工作区差异，标出删除与新增的行"> |
+| <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone 上的 RepoShell 0.2.0「状态」页，显示分支切换胶囊、显式暂存按钮、分组计数与全部暂存并提交"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone 上的 RepoShell 0.2.0 工作区差异，带有半透明语义底色、折叠头信息与顶栏暂存按钮"> |
 
-**iPhone 16 Pro · 文件操作.** 长按文件或文件夹可复制、剪切、重命名或删除，再到目标目录粘贴。
+**iPhone 16 Pro · 文件图标与面包屑导航。** 按扩展名区分的文件图标、Git 状态角标，以及左对齐、优先保留顶层与末尾层级的可点击面包屑。
 
-| 文件操作菜单 | 粘贴与导入菜单 |
+| 文件列表与状态角标 | 子目录面包屑路径 |
 | --- | --- |
-| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="文件操作菜单"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="粘贴与导入菜单"> |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="带有分支切换胶囊、文件类型图标与 Git 状态角标的文件列表"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="子目录视图，展示可点击左对齐面包屑与修改状态角标"> |
 
 **iPad Pro 13 英寸 · 逐行追溯。** 仓库侧栏、行号和所选行对应的提交同屏显示。
 

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-ja-light.png?v=ios17">
-    <img src="assets/banner-ja.png?v=ios17" alt="RepoShell — iPhone と iPad のためのネイティブ Git と常駐オフライン Linux シェル" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-ja-light.png?v=0.2.0">
+    <img src="assets/banner-ja.png?v=0.2.0" alt="RepoShell — iPhone と iPad のためのネイティブ Git と常駐オフライン Linux シェル" width="100%">
   </picture>
 </p>
 
@@ -39,13 +39,13 @@
 
 | iPhone 16 Pro · ステージとコミット | iPhone 16 Pro · ワークツリーの差分 |
 | --- | --- |
-| <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone の RepoShell ステータス画面。ステージ済み・未ステージのファイル、1 行のサマリー、コミット入力欄を表示"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone の RepoShell で Routes.txt のワークツリー差分を色付きで表示。削除行と追加行がある"> |
+| <img src="docs/images/readme/iphone-status.png" width="300" alt="iPhone の RepoShell 0.2.0 ステータス画面。ブランチ切替ピル、明示的なステージボタン、件数表示、すべてステージしてコミットを表示"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="iPhone の RepoShell 0.2.0 ワークツリー差分。半透明のセマンティック背景色、折りたたまれたヘッダー、ツールバーのステージボタンを表示"> |
 
-**iPhone 16 Pro · ファイル操作.** ファイルやフォルダを長押ししてコピー、カット、名前変更、削除を行い、移動先でペーストできます。
+**iPhone 16 Pro · ファイルアイコンとパンくずナビゲーション。** 拡張子別のファイルアイコン、Git ステータスバッジ、先頭と末尾を優先表示する左揃えのクリック可能なパンくずリスト。
 
-| ファイル操作メニュー | ペーストと読み込みのメニュー |
+| ファイル一覧とステータスバッジ | サブディレクトリのパンくず表示 |
 | --- | --- |
-| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="ファイル操作メニュー"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="ペーストと読み込みのメニュー"> |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="ブランチ切替ピル、ファイル種別アイコン、Git ステータスバッジを備えたファイル一覧"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="クリック可能な左揃えパンくずリストと変更バッジを備えたサブディレクトリ画面"> |
 
 **iPad Pro 13 インチ · 行単位の blame。** リポジトリのサイドバー、行番号、選択した行のコミットを 1 画面に表示します。
 

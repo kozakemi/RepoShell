@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png?v=ios17">
-    <img src="assets/banner.png?v=ios17" alt="RepoShell — native Git and a persistent offline Linux shell for iPhone and iPad" width="100%">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png?v=0.2.0">
+    <img src="assets/banner.png?v=0.2.0" alt="RepoShell — native Git and a persistent offline Linux shell for iPhone and iPad" width="100%">
   </picture>
 </p>
 
@@ -39,13 +39,13 @@
 
 | iPhone 16 Pro · Stage and commit | iPhone 16 Pro · Working-tree diff |
 | --- | --- |
-| <img src="docs/images/readme/iphone-status.png" width="300" alt="RepoShell Status tab on iPhone with staged and unstaged files, a one-line summary and a commit composer"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="Colorized working-tree diff of Routes.txt on iPhone with removed and added lines"> |
+| <img src="docs/images/readme/iphone-status.png" width="300" alt="RepoShell 0.2.0 Status tab on iPhone with branch switcher pill, explicit stage buttons, section counts and Stage All & Commit"> | <img src="docs/images/readme/iphone-diff.png" width="300" alt="RepoShell 0.2.0 working-tree diff on iPhone with translucent semantic backgrounds, collapsed header and toolbar Stage button"> |
 
-**iPhone 16 Pro · File actions.** Long-press a file or folder to copy, cut, rename or delete it, then paste it in the destination.
+**iPhone 16 Pro · Files and breadcrumbs.** Extension-based file icons, Git status badges, and left-aligned clickable breadcrumbs with root and trailing priority truncation.
 
-| File actions menu | Paste and import menu |
+| Files list with status badges | Subdirectory breadcrumb strip |
 | --- | --- |
-| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="File actions menu"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="Paste and import menu"> |
+| <img src="docs/images/readme/iphone-file-actions.png" width="300" alt="Files list with branch switcher pill, file-type icons and Git status badges"> | <img src="docs/images/readme/iphone-file-paste.png" width="300" alt="Subdirectory view with clickable left-aligned breadcrumb strip and modified badge"> |
 
 **iPad Pro 13-inch · Line-by-line blame.** The repository sidebar, line numbers and the commit behind the selected lines stay on one screen.
 

@@ -30,7 +30,7 @@
   <text x="72" y="250" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="25" letter-spacing="-0.2" fill="#E4DED3">and iPad app.</text>
     <g transform="translate(72 314)">
       <rect width="210" height="44" rx="22" fill="#0E3338" fill-opacity="1" stroke="#2A656B"/>
-      <text x="105" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#D7E8E8">v0.1.0</text>
+      <text x="105" y="29" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#D7E8E8">v0.2.0</text>
     </g>
     <g transform="translate(306 314)">
       <rect width="210" height="44" rx="22" fill="#0E3338" fill-opacity="1" stroke="#2A656B"/>

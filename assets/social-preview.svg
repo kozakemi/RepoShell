@@ -44,6 +44,6 @@
     <text x="105" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17" fill="#D7E8E8">iPhone + iPad</text>
   </g>
   <text x="88" y="600" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="14" letter-spacing="3" fill="#6E979A">ONE REPO · TWO MODES</text>
-  <text x="1192" y="600" text-anchor="end" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="14" letter-spacing="3" fill="#6E979A">REPOSHELL 0.1.0</text>
+  <text x="1192" y="600" text-anchor="end" font-family="Inter, 'Segoe UI', 'PingFang SC', sans-serif" font-size="14" letter-spacing="3" fill="#6E979A">REPOSHELL 0.2.0</text>
   <rect x="0" y="636" width="1280" height="4" fill="#248288"/>
 </svg>
